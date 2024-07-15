@@ -1,0 +1,105 @@
+// prisma/schema.prisma
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum PriorityStatus {
+  ONE
+  TWO
+  THREE
+  FOUR
+  FIVE
+}
+
+model User {
+  user_id           Int                @id @default(autoincrement())
+  email             String             @unique @db.VarChar(255)
+  password          String?            @db.VarChar(60)
+  is_super_admin    Boolean
+  created_on        DateTime           @default(now())
+  updated_on        DateTime           @updatedAt
+  status_id         Int
+  payment_method_id Int?
+
+  status Status @relation(fields: [status_id], references: [status_id])
+  tasks Task[]
+  notifications Notification[]
+
+  @@index([status_id], map: "User_statusId_idx")
+  @@index([payment_method_id], map: "User_paymentMethodId_idx")
+}
+
+model Task {
+  task_id      Int           @id @default(autoincrement())
+  table_name   String
+  payload      Json?
+  priority     PriorityStatus @default(ONE)
+  task_by_user Int    
+  created_at   DateTime @default(now())
+
+  user User @relation(fields: [task_by_user], references: [user_id])
+  taskQueues TaskQueue[]
+}
+
+model TaskQueue {
+  task_queue_id  Int   @id @default(autoincrement())
+  task_id        Int
+  record_id      Int
+  status_id      Int   
+  updated_at     DateTime @default(now())
+
+  task Task @relation(fields: [task_id], references: [task_id])
+  status Status @relation(fields: [status_id], references: [status_id])
+}
+
+model Status {
+  status_id   Int       @id @default(autoincrement())
+  status_name String    @db.VarChar(80)
+  status_desc String    @db.VarChar(255)
+
+  users User[]
+  taskQueues TaskQueue[]
+}
+
+model Notification {
+  notification_id     Int                @id @default(autoincrement())
+  user_id             Int
+  site_id             Int
+  type_id             Int
+  content             String
+  category_id         Int
+
+  user User @relation(fields: [user_id], references: [user_id])
+  site Site @relation(fields: [site_id], references: [site_id])
+  notificationtype NotificationType @relation(fields: [type_id], references: [type_id])
+  notificationCategory NotificationCategory @relation(fields: [category_id], references: [category_id])
+}
+
+model Site {
+  site_id    Int      @id @default(autoincrement())
+  site_name  String?  @db.VarChar(64)
+  created_on DateTime @default(now())
+  updated_on DateTime @updatedAt
+
+  notifications Notification[]
+}
+
+model NotificationType {
+  type_id    Int      @id @default(autoincrement())
+  type_name  String?  @db.VarChar(50)
+
+  notifications Notification[]
+}
+
+model NotificationCategory {
+  category_id    Int      @id @default(autoincrement())
+  category_name  String?  @db.VarChar(50)
+
+  notifications Notification[]
+}
