@@ -7,6 +7,3 @@ module.exports.retrieveByUserAccount = function retrieveByUserAccount(accountNo)
         return rows[0];
     });
 };
-
-// test
-var k;
