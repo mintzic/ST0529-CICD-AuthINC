@@ -17,23 +17,23 @@ enum PriorityStatus {
   FIVE
 }
 
-model um_user {
-  user_id           Int                @id @default(autoincrement())
-  email             String             @unique @db.VarChar(255)
-  password          String?            @db.VarChar(60)
-  is_super_admin    Boolean
-  created_on        DateTime           @default(now())
-  updated_on        DateTime           @updatedAt
-  status_id         Int
-  payment_method_id Int?
+// model um_user {
+//   user_id           Int                @id @default(autoincrement())
+//   email             String             @unique @db.VarChar(255)
+//   password          String?            @db.VarChar(60)
+//   is_super_admin    Boolean
+//   created_on        DateTime           @default(now())
+//   updated_on        DateTime           @updatedAt
+//   status_id         Int              
+//   payment_method_id Int?
 
-  status um_status @relation(fields: [status_id], references: [status_id])
-  tasks um_task[]
-  notifications um_notification[]
+//   status um_status @relation(fields: [status_id], references: [status_id])
+//   tasks um_task[]
+//   notifications um_notification[]
 
-  @@index([status_id], map: "User_statusId_idx")
-  @@index([payment_method_id], map: "User_paymentMethodId_idx")
-}
+//   @@index([status_id], map: "User_statusId_idx")
+//   @@index([payment_method_id], map: "User_paymentMethodId_idx")
+// }
 
 model um_task {
   task_id      Int           @id @default(autoincrement())
@@ -62,14 +62,14 @@ model um_task_queue {
   @@index([status_id], map: "um_task_queue_statusId_idx")
 }
 
-model um_status {
-  status_id   Int       @id @default(autoincrement())
-  status_name String    @db.VarChar(80)
-  status_desc String    @db.VarChar(255)
+// model um_status {
+//   status_id   Int       @id @default(autoincrement())
+//   status_name String    @db.VarChar(80)
+//   status_desc String    @db.VarChar(255)
 
-  users um_user[]
-  taskQueues um_task_queue[]
-}
+//   users um_user[]
+//   taskQueues um_task_queue[]
+// }
 
 model um_notification {
   notification_id     Int                @id @default(autoincrement())
@@ -88,14 +88,14 @@ model um_notification {
   @@index([site_id], map: "um_notification_siteId_idx")
 }
 
-model um_site {
-  site_id    Int      @id @default(autoincrement())
-  site_name  String?  @db.VarChar(64)
-  created_on DateTime @default(now())
-  updated_on DateTime @updatedAt
+// model um_site {
+//   site_id    Int      @id @default(autoincrement())
+//   site_name  String?  @db.VarChar(64)
+//   created_on DateTime @default(now())
+//   updated_on DateTime @updatedAt
 
-  notifications um_notification[]
-}
+//   notifications um_notification[]
+// }
 
 model um_notification_type {
   type_id    Int      @id @default(autoincrement())
