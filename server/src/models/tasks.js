@@ -40,3 +40,20 @@ module.exports.createTaskQueue = function (taskId, recordId, statusId) {
       prisma.$disconnect();
     });
 };
+
+module.exports.updateTaskQueue = function (taskId, statusId) {
+  return prisma.um_task_queue
+    .update({
+      where: { task_id: taskId },
+      data: { status_id: statusId },
+    })
+    .then(function (result) {
+      console.log("Task Queue updated", result);
+    })
+    .catch(function (error) {
+      throw error;
+    })
+    .finally(() => {
+      prisma.$disconnect();
+    });
+};
