@@ -12,6 +12,9 @@
   },
   "scripts": {
     "start": "node server.js",
+    "generate": "npx prisma generate",
+    "pullDB": "npx prisma db pull",
+    "updateDB": "npx prisma db push",
     "dev": "nodemon server.js",
     "eslint": "eslint ."
   },
