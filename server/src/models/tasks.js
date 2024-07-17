@@ -1,11 +1,37 @@
-const prisma = require("../models/prisma");
+const prisma = require("./prisma");
 
 module.exports.createTask = function createTask(tableName, payload, priority, taskByUser) {
-  const rawQuery = "CALL create_task($1, $2, $3, $4)";
-  return prisma
-    .$queryRaw(rawQuery, [tableName, payload, priority, taskByUser])
+  return prisma.um_task
+    .create({
+      data: {
+        table_name: tableName,
+        payload: payload || {},
+        priority: priority || "Low",
+        task_by_user: taskByUser,
+      },
+    })
     .then(function (result) {
       console.log("Task created", result);
+    })
+    .catch(function (error) {
+      throw error;
+    })
+    .finally(() => {
+      prisma.$disconnect();
+    });
+};
+
+module.exports.createTaskQueue = function (taskId, recordId, statusId) {
+  return prisma.um_task_queue
+    .create({
+      data: {
+        task_id: taskId,
+        record_id: recordId,
+        status_id: statusId,
+      },
+    })
+    .then(function (result) {
+      console.log("Task Queue created", result);
     })
     .catch(function (error) {
       throw error;
