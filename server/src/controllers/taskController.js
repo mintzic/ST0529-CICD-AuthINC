@@ -54,3 +54,19 @@ module.exports.createTask = function (req, res) {
       return res.status(500).json({ error: error.message });
     });
 };
+
+/**
+ * This is the middleware function to create a task queue
+ */
+module.exports.createTaskQueue = function (req, res) {
+  const { taskId, recordId, statusId } = res.locals;
+
+  return prisma
+    .createTaskQueue(taskId, recordId, statusId)
+    .then(function () {
+      return res.sendStatus(200);
+    })
+    .catch(function (error) {
+      return res.status(500).json({ error: error.message });
+    });
+};
