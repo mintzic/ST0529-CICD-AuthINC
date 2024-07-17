@@ -70,3 +70,19 @@ module.exports.createTaskQueue = function (req, res) {
       return res.status(500).json({ error: error.message });
     });
 };
+
+/**
+ * This is the middleware function to update a task queue
+ */
+module.exports.updateTaskQueue = function (req, res) {
+  const { taskId, statusId } = res.locals;
+
+  return prisma
+    .updateTaskQueue(taskId, statusId)
+    .then(function () {
+      return res.sendStatus(200);
+    })
+    .catch(function (error) {
+      return res.status(500).json({ error: error.message });
+    });
+};
