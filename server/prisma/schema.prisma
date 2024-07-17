@@ -414,13 +414,12 @@ model um_user_profile_field {
 
 model um_user_profile_field_details {
   profile_id    Int       @default(autoincrement())
-  field_key_id  Int
   field_value   String?   @db.VarChar(255)
   created_on    DateTime? @default(now()) @db.Timestamp(6)
   updated_on    DateTime? @default(now()) @db.Timestamp(6)
-  field_site_id Int?
+  field_site_id Int
 
-  @@id([profile_id, field_key_id])
+  @@id([profile_id, field_site_id])
 }
 
 model um_user_profile_field_site {
