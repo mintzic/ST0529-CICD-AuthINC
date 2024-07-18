@@ -1,4 +1,5 @@
 const prisma = require("../models/prisma");
+const model = require("../models/tasks");
 
 /**
  * Process a task from the task queue
@@ -45,7 +46,7 @@ module.exports.processTask = async function () {
 module.exports.createTask = function (req, res) {
   const { tableName, payload, priority, taskByUser } = res.locals;
 
-  return prisma
+  return model
     .createTask(tableName, payload, priority, taskByUser)
     .then(function () {
       return res.sendStatus(200);
@@ -61,7 +62,7 @@ module.exports.createTask = function (req, res) {
 module.exports.createTaskQueue = function (req, res) {
   const { taskId, recordId, statusId } = res.locals;
 
-  return prisma
+  return model
     .createTaskQueue(taskId, recordId, statusId)
     .then(function () {
       return res.sendStatus(200);
@@ -77,7 +78,7 @@ module.exports.createTaskQueue = function (req, res) {
 module.exports.updateTaskQueue = function (req, res) {
   const { taskId, statusId } = res.locals;
 
-  return prisma
+  return model
     .updateTaskQueue(taskId, statusId)
     .then(function () {
       return res.sendStatus(200);

@@ -1,6 +1,6 @@
 const prisma = require("./prisma");
 
-module.exports.createTask = function createTask(tableName, payload, priority, taskByUser) {
+module.exports.createTask = async function (tableName, payload, priority, taskByUser) {
   return prisma.um_task
     .create({
       data: {
@@ -21,7 +21,7 @@ module.exports.createTask = function createTask(tableName, payload, priority, ta
     });
 };
 
-module.exports.createTaskQueue = function (taskId, recordId, statusId) {
+module.exports.createTaskQueue = async function (taskId, recordId, statusId) {
   return prisma.um_task_queue
     .create({
       data: {
@@ -41,7 +41,7 @@ module.exports.createTaskQueue = function (taskId, recordId, statusId) {
     });
 };
 
-module.exports.updateTaskQueue = function (taskId, statusId) {
+module.exports.updateTaskQueue = async function (taskId, statusId) {
   return prisma.um_task_queue
     .update({
       where: { task_id: taskId },
