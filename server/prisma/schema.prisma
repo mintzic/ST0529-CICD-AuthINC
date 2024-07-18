@@ -135,7 +135,7 @@ model um_modification_log_detail {
 
 model um_notification_category {
   category_id               Int                         @id @default(autoincrement())
-  category_name             String?                     @db.VarChar(50)
+  category_type             String?                     @db.VarChar(50)
   um_notification_user_site um_notification_user_site[]
 }
 
