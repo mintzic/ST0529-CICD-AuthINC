@@ -1,5 +1,4 @@
-CREATE
-OR REPLACE PROCEDURE create_notification_category (
+CREATE OR REPLACE PROCEDURE create_notification_category (
     IN p_category_type TEXT,
     IN p_user_id INTEGER,
     IN p_site_id INTEGER
