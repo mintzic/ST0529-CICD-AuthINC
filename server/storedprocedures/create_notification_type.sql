@@ -22,3 +22,4 @@ BEGIN
         RAISE EXCEPTION 'Notification type already exists: %', p_type_name;
     END IF;
 END;
+$$;
