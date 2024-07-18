@@ -374,15 +374,6 @@ CREATE TABLE "um_site_report" (
 );
 
 -- CreateTable
-CREATE TABLE "um_site_role" (
-    "site_role_id" SERIAL NOT NULL,
-    "site_id" INTEGER,
-    "role_id" INTEGER,
-
-    CONSTRAINT "um_site_role_pkey" PRIMARY KEY ("site_role_id")
-);
-
--- CreateTable
 CREATE TABLE "um_site_setting" (
     "func_id" INTEGER NOT NULL,
     "site_id" INTEGER NOT NULL,
@@ -471,15 +462,26 @@ CREATE TABLE "um_user_gallery_role_permission" (
 );
 
 -- CreateTable
-CREATE TABLE "um_user_notification" (
-    "notification_id" SERIAL NOT NULL,
+CREATE TABLE "um_user_site_role_permission" (
+    "user_site_role_permission_id" SERIAL NOT NULL,
     "user_id" INTEGER NOT NULL,
     "site_id" INTEGER NOT NULL,
+    "role_permission_id" INTEGER NOT NULL,
+
+    CONSTRAINT "um_user_site_role_permission_pkey" PRIMARY KEY ("user_site_role_permission_id")
+);
+
+-- CreateTable
+CREATE TABLE "um_notification_user_site" (
+    "notification_id" SERIAL NOT NULL,
+    "user_notification_id" INTEGER NOT NULL,
     "type_id" INTEGER NOT NULL,
     "content" TEXT NOT NULL,
     "category_id" INTEGER NOT NULL,
+    "um_siteSite_id" INTEGER,
+    "um_userUser_id" INTEGER,
 
-    CONSTRAINT "um_user_notification_pkey" PRIMARY KEY ("notification_id")
+    CONSTRAINT "um_notification_user_site_pkey" PRIMARY KEY ("notification_id")
 );
 
 -- CreateTable
@@ -514,13 +516,12 @@ CREATE TABLE "um_user_profile_field" (
 -- CreateTable
 CREATE TABLE "um_user_profile_field_details" (
     "profile_id" SERIAL NOT NULL,
-    "field_key_id" INTEGER NOT NULL,
     "field_value" VARCHAR(255),
     "created_on" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
     "updated_on" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
-    "field_site_id" INTEGER,
+    "field_site_id" INTEGER NOT NULL,
 
-    CONSTRAINT "um_user_profile_field_details_pkey" PRIMARY KEY ("profile_id","field_key_id")
+    CONSTRAINT "um_user_profile_field_details_pkey" PRIMARY KEY ("profile_id","field_site_id")
 );
 
 -- CreateTable
@@ -582,12 +583,6 @@ CREATE INDEX "um_task_queue_statusid_idx" ON "um_task_queue"("status_id");
 CREATE UNIQUE INDEX "um_user_email_key" ON "um_user"("email");
 
 -- CreateIndex
-CREATE INDEX "um_user_notification_siteid_idx" ON "um_user_notification"("site_id");
-
--- CreateIndex
-CREATE INDEX "um_user_notification_userid_idx" ON "um_user_notification"("user_id");
-
--- CreateIndex
 CREATE UNIQUE INDEX "um_user_profile_profile_name_key" ON "um_user_profile"("profile_name");
 
 -- CreateIndex
@@ -630,13 +625,25 @@ ALTER TABLE "um_task_queue" ADD CONSTRAINT "um_task_queue_status_id_fkey" FOREIG
 ALTER TABLE "um_task_queue" ADD CONSTRAINT "um_task_queue_task_id_fkey" FOREIGN KEY ("task_id") REFERENCES "um_task"("task_id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "um_user_notification" ADD CONSTRAINT "um_user_notification_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "um_notification_category"("category_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "um_user_site_role_permission" ADD CONSTRAINT "um_user_site_role_permission_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "um_user"("user_id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "um_user_notification" ADD CONSTRAINT "um_user_notification_site_id_fkey" FOREIGN KEY ("site_id") REFERENCES "um_site"("site_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "um_user_site_role_permission" ADD CONSTRAINT "um_user_site_role_permission_site_id_fkey" FOREIGN KEY ("site_id") REFERENCES "um_site"("site_id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "um_user_notification" ADD CONSTRAINT "um_user_notification_type_id_fkey" FOREIGN KEY ("type_id") REFERENCES "um_notification_type"("type_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "um_user_site_role_permission" ADD CONSTRAINT "um_user_site_role_permission_role_permission_id_fkey" FOREIGN KEY ("role_permission_id") REFERENCES "um_permission"("permission_id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "um_user_notification" ADD CONSTRAINT "um_user_notification_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "um_user"("user_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "um_notification_user_site" ADD CONSTRAINT "um_notification_user_site_user_notification_id_fkey" FOREIGN KEY ("user_notification_id") REFERENCES "um_user_site_role_permission"("user_site_role_permission_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "um_notification_user_site" ADD CONSTRAINT "um_notification_user_site_category_id_fkey" FOREIGN KEY ("category_id") REFERENCES "um_notification_category"("category_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "um_notification_user_site" ADD CONSTRAINT "um_notification_user_site_type_id_fkey" FOREIGN KEY ("type_id") REFERENCES "um_notification_type"("type_id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "um_notification_user_site" ADD CONSTRAINT "um_notification_user_site_um_siteSite_id_fkey" FOREIGN KEY ("um_siteSite_id") REFERENCES "um_site"("site_id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "um_notification_user_site" ADD CONSTRAINT "um_notification_user_site_um_userUser_id_fkey" FOREIGN KEY ("um_userUser_id") REFERENCES "um_user"("user_id") ON DELETE SET NULL ON UPDATE CASCADE;
