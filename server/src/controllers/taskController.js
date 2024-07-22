@@ -43,11 +43,11 @@ module.exports.processTask = async function () {
 /**
  * This is the middleware function to create a task
  */
-module.exports.createTask = function (req, res) {
-  const { tableName, payload, priority, taskByUser } = res.locals;
+module.exports.createTask = async function (req, res) {
+  const { userId, siteId, typeId, categoryId, contentMessage, contentPayload, priorityStatus, taskByUser } = res.locals;
 
   return model
-    .createTask(tableName, payload, priority, taskByUser)
+    .createTaskModel(userId, siteId, typeId, categoryId, contentMessage, contentPayload, priorityStatus, taskByUser)
     .then(function () {
       return res.sendStatus(200);
     })
