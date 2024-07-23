@@ -7,7 +7,7 @@ const model = require("../models/tasks");
  */
 module.exports.processTask = async function () {
   try {
-    const QueryLimit = 10;
+    const QueryLimit = 100;
 
     // Fetching the status_id of "PENDING" and "INACTIVE" status
     const pendingStatus = await prisma.um_status.findUnique({ where: { status_name: "PENDING" } });
