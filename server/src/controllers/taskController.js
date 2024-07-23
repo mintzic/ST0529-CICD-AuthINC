@@ -2,18 +2,19 @@ const prisma = require("../models/prisma");
 const model = require("../models/tasks");
 
 /**
- * Process a task from the task queue
+ * Query tasks from the task queue
  * Assuming the status of the task is PENDING or INACTIVE
  */
-module.exports.processTask = async function () {
+module.exports.queryTasks = async function () {
   try {
-    const QueryLimit = 10;
+    const QueryLimit = 100;
 
     // Fetching the status_id of "PENDING" and "INACTIVE" status
     const pendingStatus = await prisma.um_status.findUnique({ where: { status_name: "PENDING" } });
     const inactiveStatus = await prisma.um_status.findUnique({ where: { status_name: "INACTIVE" } });
 
     if (!pendingStatus || !inactiveStatus) {
+      return; // if the status is not found, exit the function
       throw new Error("Status not found");
     }
 
@@ -26,6 +27,7 @@ module.exports.processTask = async function () {
     await Promise.all(
       tasks.map(async (task) => {
         // Call the function or endpoint to process the task
+
         // Update the task status to "INACTIVE" after processing
         await prisma.um_task_queue.update({
           where: { task_id: task.task_id },
