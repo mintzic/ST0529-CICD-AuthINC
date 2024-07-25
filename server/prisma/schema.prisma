@@ -385,7 +385,8 @@ model um_status {
 model um_task {
   task_id       Int             @id @default(autoincrement())
   table_name    String
-  payload       Json?
+  pk_name       String          @db.VarChar(80)
+  payload_msg   Json?
   task_by_user  Int
   created_at    DateTime        @default(now())
   priority      PriorityStatus  @default(Low)
@@ -398,6 +399,7 @@ model um_task {
 model um_task_queue {
   task_queue_id Int       @id @default(autoincrement())
   task_id       Int
+  user_id       Int
   record_id     Int
   status_id     Int
   updated_at    DateTime  @default(now())
