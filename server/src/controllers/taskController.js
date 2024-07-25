@@ -2,10 +2,10 @@ const prisma = require("../models/prisma");
 const model = require("../models/tasks");
 
 /**
- * Process a task from the task queue
+ * Query tasks from the task queue
  * Assuming the status of the task is PENDING or INACTIVE
  */
-module.exports.processTask = async function () {
+module.exports.queryTasks = async function () {
   try {
     const QueryLimit = 100;
 
@@ -14,6 +14,7 @@ module.exports.processTask = async function () {
     const inactiveStatus = await prisma.um_status.findUnique({ where: { status_name: "INACTIVE" } });
 
     if (!pendingStatus || !inactiveStatus) {
+      return; // if the status is not found, exit the function
       throw new Error("Status not found");
     }
 
@@ -26,6 +27,7 @@ module.exports.processTask = async function () {
     await Promise.all(
       tasks.map(async (task) => {
         // Call the function or endpoint to process the task
+
         // Update the task status to "INACTIVE" after processing
         await prisma.um_task_queue.update({
           where: { task_id: task.task_id },
@@ -43,11 +45,23 @@ module.exports.processTask = async function () {
 /**
  * This is the middleware function to create a task
  */
-module.exports.createTask = function (req, res) {
-  const { tableName, payload, priority, taskByUser } = res.locals;
+module.exports.createTaskQueue = async function (req, res) {
+  const { p_user_notification_id,
+    p_site_id,
+    p_type_name,
+    p_content,
+    p_category_type,
+    task_id,
+    status_id } = res.locals;
 
   return model
-    .createTask(tableName, payload, priority, taskByUser)
+    .createTaskQueueModel(p_user_notification_id,
+      p_site_id,
+      p_type_name,
+      p_content,
+      p_category_type,
+      task_id,
+      status_id)
     .then(function () {
       return res.sendStatus(200);
     })
@@ -59,13 +73,28 @@ module.exports.createTask = function (req, res) {
 /**
  * This is the middleware function to create a task queue
  */
-module.exports.createTaskQueue = function (req, res) {
-  const { taskId, recordId, statusId } = res.locals;
+module.exports.createTask = async function (req, res) {
+  const { tableName, payloadContent, priorityStatus, taskByUser } = res.locals;
 
   return model
-    .createTaskQueue(taskId, recordId, statusId)
+    .createTaskModel(tableName, payloadContent, priorityStatus, taskByUser)
     .then(function () {
-      return res.sendStatus(200);
+      
+      next();
+    })
+    .catch(function (error) {
+      return res.status(500).json({ error: error.message });
+    });
+};
+
+module.exports.createTaskInvite = async function (req, res) {
+  const { emailList, tableName, payloadContent, priorityStatus, taskByUser } = res.locals;
+
+  return model
+    .createTaskInviteModel(emailList, tableName, payloadContent, priorityStatus, taskByUser)
+    .then(function () {
+      
+      next();
     })
     .catch(function (error) {
       return res.status(500).json({ error: error.message });
@@ -75,7 +104,7 @@ module.exports.createTaskQueue = function (req, res) {
 /**
  * This is the middleware function to update a task queue
  */
-module.exports.updateTaskQueue = function (req, res) {
+module.exports.updateTaskQueue = async function (req, res) {
   const { taskId, statusId } = res.locals;
 
   return model
