@@ -20,7 +20,7 @@ BEGIN
             VALUES (p_type_name)
             RETURNING type_id INTO v_type_id;
     
-            PERFORM log_creation(p_user_id, p_site_id, 'um_notification_type', v_type_id);
+            CALL log_creation(p_user_id, p_site_id, 'um_notification_type', v_type_id);
         ELSE
             RAISE EXCEPTION 'Notification type already exists: %', p_type_name;
         END IF;

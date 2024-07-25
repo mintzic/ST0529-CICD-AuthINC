@@ -24,7 +24,7 @@ BEGIN
         VALUES (p_table_name, p_pk_name, p_payload, COALESCE(p_priority, 'Low'), p_task_by_user)
         RETURNING task_id INTO v_task_id;
 
-        PERFORM log_creation(p_task_by_user, p_site_id, 'um_task', v_task_id);
+        CALL log_creation(p_task_by_user, p_site_id, 'um_task', v_task_id);
     ELSE
         
         RAISE EXCEPTION 'Access Denied for user id: %', p_user_id;
