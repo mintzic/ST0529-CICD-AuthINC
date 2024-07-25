@@ -21,39 +21,27 @@ const prisma = require("./prisma");
 //     });
 // };
 
-module.exports.createTaskModel = async function (userId, siteId, typeId, categoryId, contentMessage, contentPayload, priorityStatus, taskByUser) {
-  return prisma.$transaction(async () => {
+module.exports.createTaskQueueModel = async function (
+  p_user_notification_array_of_id,
+  p_site_id,
+  p_type_name,
+  p_content,
+  p_category_type,
+  task_id,
+  status_id) {
+  return prisma.$transaction(async (tx) => {
     // Create a notification row
-    const notification = await prisma.um_user_notification.create({
-      data: {
-        user_id: userId,
-        site_id: siteId,
-        type_id: typeId,
-        category_id: categoryId,
-        content: contentMessage,
-      },
-    });
+    const [{ array_of_user_record }] = await tx.$executeRaw`
+    SELECT create_notification(${p_user_notification_array_of_id}, ${p_site_id}, ${p_type_name}, ${p_content},${p_category_type});
+  `;
 
-    // Create a task row
-    const task = await prisma.um_task.create({
-      data: {
-        table_name: 'UM_NOTIFICATION',
-        payload: contentPayload,
-        priority: priorityStatus,
-        task_by_user: taskByUser,
-        created_at: new Date(),
-      },
-    });
+    console.log("Notification records array:", array_of_user_record);
 
     // Create a task queue row
-    await prisma.um_task_queue.create({
-      data: {
-        task_id: task.task_id,
-        record_id: notification.notification_id,
-        status_id: statusId,
-        updated_at: new Date(),
-      },
-    });
+    await tx.$executeRaw`
+    CALL create_task_queue(${task_id}, ${array_of_user_record} ${status_id});
+  `;
+
   })
     .then(function (result) {
       console.log("Task created", result);
@@ -66,24 +54,25 @@ module.exports.createTaskModel = async function (userId, siteId, typeId, categor
     });
 };
 
-module.exports.createTaskQueue = async function (taskId, recordId, statusId) {
-  return prisma.um_task_queue
-    .create({
+module.exports.createTaskModel = async function (tableName, payloadContent, priorityStatus, taskByUser) {
+  try {
+    const result = await prisma.um_task.create({
       data: {
-        task_id: taskId,
-        record_id: recordId,
-        status_id: statusId,
+        table_name: tableName,
+        payload_message: payloadContent,
+        priority: priorityStatus,
+        task_by_user: taskByUser,
+        created_at: new Date(),
       },
-    })
-    .then(function (result) {
-      console.log("Task Queue created", result);
-    })
-    .catch(function (error) {
-      throw error;
-    })
-    .finally(() => {
-      prisma.$disconnect();
     });
+
+    console.log("Task Queue created", result);
+
+    // Return the newly created task ID
+    return result.id;
+  } finally {
+    prisma.$disconnect();
+  }
 };
 
 module.exports.updateTaskQueue = async function (taskId, statusId) {

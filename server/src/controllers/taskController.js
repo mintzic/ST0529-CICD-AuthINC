@@ -45,11 +45,23 @@ module.exports.queryTasks = async function () {
 /**
  * This is the middleware function to create a task
  */
-module.exports.createTask = async function (req, res) {
-  const { userId, siteId, typeId, categoryId, contentMessage, contentPayload, priorityStatus, taskByUser } = res.locals;
+module.exports.createTaskQueue = async function (req, res) {
+  const { p_user_notification_id,
+    p_site_id,
+    p_type_name,
+    p_content,
+    p_category_type,
+    task_id,
+    status_id } = res.locals;
 
   return model
-    .createTaskModel(userId, siteId, typeId, categoryId, contentMessage, contentPayload, priorityStatus, taskByUser)
+    .createTaskQueueModel(p_user_notification_id,
+      p_site_id,
+      p_type_name,
+      p_content,
+      p_category_type,
+      task_id,
+      status_id)
     .then(function () {
       return res.sendStatus(200);
     })
@@ -61,13 +73,28 @@ module.exports.createTask = async function (req, res) {
 /**
  * This is the middleware function to create a task queue
  */
-module.exports.createTaskQueue = function (req, res) {
-  const { taskId, recordId, statusId } = res.locals;
+module.exports.createTask = async function (req, res) {
+  const { tableName, payloadContent, priorityStatus, taskByUser } = res.locals;
 
   return model
-    .createTaskQueue(taskId, recordId, statusId)
+    .createTaskModel(tableName, payloadContent, priorityStatus, taskByUser)
     .then(function () {
-      return res.sendStatus(200);
+      
+      next();
+    })
+    .catch(function (error) {
+      return res.status(500).json({ error: error.message });
+    });
+};
+
+module.exports.createTaskInvite = async function (req, res) {
+  const { emailList, tableName, payloadContent, priorityStatus, taskByUser } = res.locals;
+
+  return model
+    .createTaskInviteModel(emailList, tableName, payloadContent, priorityStatus, taskByUser)
+    .then(function () {
+      
+      next();
     })
     .catch(function (error) {
       return res.status(500).json({ error: error.message });
@@ -77,7 +104,7 @@ module.exports.createTaskQueue = function (req, res) {
 /**
  * This is the middleware function to update a task queue
  */
-module.exports.updateTaskQueue = function (req, res) {
+module.exports.updateTaskQueue = async function (req, res) {
   const { taskId, statusId } = res.locals;
 
   return model
