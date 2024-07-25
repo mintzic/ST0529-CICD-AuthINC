@@ -22,10 +22,10 @@ app.use(function (err, req, res, next) {
   return res.status(err.status || 500).json({ error: err.message || "Unknown Server Error!" });
 });
 
-// Schedule a task to run every minute
-cron.schedule("* * * * *", function () {
-  queryTasks();
-  console.log("Running a task every minute");
+// Schedule a task to run every 2 seconds
+cron.schedule("* * * *", function () {
+  processTask();
+  // console.log("Running a task every 2 seconds");
 });
 
 module.exports = app;

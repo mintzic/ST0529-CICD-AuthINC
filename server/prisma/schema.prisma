@@ -11,7 +11,7 @@ model um_album {
   album_id                      Int                             @id @default(autoincrement())
   gallery_id                    Int?
   status_id                     Int?
-  album_name                    String                          @unique @db.VarChar(50)
+  album_name                    String                          @db.VarChar(50)
   album_description             String
   created_at                    DateTime?                       @default(now()) @db.Timestamp(6)
   updated_at                    DateTime?                       @default(now()) @db.Timestamp(6)
@@ -386,7 +386,7 @@ model um_task {
   task_id       Int             @id @default(autoincrement())
   table_name    String
   payload       Json?
-  priority      prioritystatus  @default(Low)
+  priority      PriorityStatus  @default(Low)
   task_by_user  Int
   created_at    DateTime        @default(now())
   um_user       um_user         @relation(fields: [task_by_user], references: [user_id])
@@ -589,13 +589,6 @@ enum StatusType {
 }
 
 enum PriorityStatus {
-  Low
-  Medium
-  High
-  Critical
-}
-
-enum prioritystatus {
   Low
   Medium
   High
