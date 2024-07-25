@@ -153,15 +153,15 @@ model um_modification_log_detail {
 }
 
 model um_notification_category {
-  category_id          Int                    @id @default(autoincrement())
-  category_name        String?                @unique @db.VarChar(50)
-  um_user_notification um_user_notification[]
+  category_id               Int                         @id @default(autoincrement())
+  category_name             String?                     @unique @db.VarChar(50)
+  um_notification_user_site um_notification_user_site[]
 }
 
 model um_notification_type {
-  type_id              Int                    @id @default(autoincrement())
-  type_name            String?                @unique @db.VarChar(50)
-  um_user_notification um_user_notification[]
+  type_id                   Int                         @id @default(autoincrement())
+  type_name                 String?                     @unique @db.VarChar(50)
+  um_notification_user_site um_notification_user_site[]
 }
 
 model um_oauth_key {
@@ -325,7 +325,7 @@ model um_site {
   um_site_payment                 um_site_payment[]
   um_site_report                  um_site_report[]
   um_site_setting                 um_site_setting[]
-  um_user_notification            um_user_notification[]
+  um_notification_user_site       um_notification_user_site[]
   um_user_profile_field_site      um_user_profile_field_site[]
   um_user_site_role_permission    um_user_site_role_permission[]
 }
@@ -428,7 +428,7 @@ model um_user {
   um_user_album_role_permission   um_user_album_role_permission[]
   um_user_gallery_role_permission um_user_gallery_role_permission[]
   um_user_image_role_permission   um_user_image_role_permission[]
-  um_user_notification            um_user_notification[]
+  um_notification_user_site       um_notification_user_site[]
   um_user_profile                 um_user_profile[]
   um_user_site_role_permission    um_user_site_role_permission[]
 }
@@ -566,7 +566,7 @@ model um_user_image_role_permission {
   @@id([user_id, image_id])
 }
 
-model um_user_notification {
+model um_notification_user_site {
   notification_id          Int                      @id @default(autoincrement())
   user_id                  Int
   site_id                  Int
@@ -578,8 +578,15 @@ model um_user_notification {
   um_notification_type     um_notification_type     @relation(fields: [type_id], references: [type_id])
   um_user                  um_user                  @relation(fields: [user_id], references: [user_id])
 
-  @@index([site_id], map: "um_user_notification_siteid_idx")
-  @@index([user_id], map: "um_user_notification_userid_idx")
+  @@index([site_id], map: "um_notification_user_site_siteid_idx")
+  @@index([user_id], map: "um_notification_user_site_userid_idx")
+}
+
+enum PriorityStatus {
+  Low
+  Medium
+  High
+  Critical
 }
 
 enum StatusType {
@@ -588,11 +595,4 @@ enum StatusType {
   SUSPENEDED
   PENDING
   REJECTED
-}
-
-enum PriorityStatus {
-  Low
-  Medium
-  High
-  Critical
 }
