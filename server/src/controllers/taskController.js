@@ -46,22 +46,10 @@ module.exports.queryTasks = async function () {
  * This is the middleware function to create a task
  */
 module.exports.createTaskQueue = async function (req, res) {
-  const { p_user_notification_id,
-    p_site_id,
-    p_type_name,
-    p_content,
-    p_category_type,
-    task_id,
-    status_id } = res.locals;
+  const { p_user_notification_id, p_site_id, p_type_name, p_content, p_category_type, task_id, status_id } = res.locals;
 
   return model
-    .createTaskQueueModel(p_user_notification_id,
-      p_site_id,
-      p_type_name,
-      p_content,
-      p_category_type,
-      task_id,
-      status_id)
+    .createTaskQueueModel(p_user_notification_id, p_site_id, p_type_name, p_content, p_category_type, task_id, status_id)
     .then(function () {
       return res.sendStatus(200);
     })
@@ -74,12 +62,11 @@ module.exports.createTaskQueue = async function (req, res) {
  * This is the middleware function to create a task queue
  */
 module.exports.createTask = async function (req, res) {
-  const { tableName, payloadContent, priorityStatus, taskByUser } = res.locals;
+  const { tableName, pkName, payloadContent, priorityStatus, taskByUser } = res.locals;
 
   return model
-    .createTaskModel(tableName, payloadContent, priorityStatus, taskByUser)
+    .createTaskModel(tableName, pkName, payloadContent, priorityStatus, taskByUser)
     .then(function () {
-      
       next();
     })
     .catch(function (error) {
@@ -93,7 +80,6 @@ module.exports.createTaskInvite = async function (req, res) {
   return model
     .createTaskInviteModel(emailList, tableName, payloadContent, priorityStatus, taskByUser)
     .then(function () {
-      
       next();
     })
     .catch(function (error) {
