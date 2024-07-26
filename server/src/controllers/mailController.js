@@ -61,12 +61,12 @@ module.exports.sendVerification = (req, res) => {
  */
 module.exports.createInviteTask = async (req, res) => {
   try {
-    const { emails, userId, siteId } = res.locals;
+    const { contact, userId, siteId } = res.locals;
     const { url } = req.params;
     const data = {
       tableName: null,
       pkName: null,
-      payloadMsg: { emails: emails.Emails, msg: url },
+      payloadMsg: { emails: contact.validContacts, msg: url },
       priorityStatus: "HIGH",
       taskByUser: userId,
       siteId: siteId,
@@ -134,11 +134,11 @@ module.exports.getEmails = function (req, res) {
     };
 
     data.forEach((row) => {
-      const {Email, "First Name": firstName, "Last Name": lastName} = row;
+      const {Email, "First Name": firstName, "Last Name": lastName, siteId} = row;
       if(Email && typeof Email === "string" && validator.isEmail(Email)) {
-        result.validContacts.push({Email, firstName, lastName});
+        result.validContacts.push({Email, firstName, lastName, siteId});
       } else {
-        result.invalidContacts.push({Email, firstName, lastName});
+        result.invalidContacts.push({Email, firstName, lastName, siteId});
       }
     });
 
