@@ -55,6 +55,10 @@ module.exports.sendVerification = (req, res) => {
   });
 };
 
+/**
+ * Create a task in the task table and send invites to multiple emails
+ * using the task queue table
+ */
 module.exports.createInviteTask = async (req, res) => {
   try {
     const { emails, userId, siteId } = res.locals;
@@ -71,24 +75,27 @@ module.exports.createInviteTask = async (req, res) => {
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
     const status_id = await taskModel.getStatusId("PENDING");
-    const array = [emails.Emails.map((i, idx) => [null, idx])];
+    const array = [emails.Emails.map((i, idx) => [idx, null])];
 
     await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
-      res.status(200).send();
+      res.status(200).json({ validEmails: emails.Emails, invalidEmails: emails.invalidEmails });
     });
   } catch (error) {
     res.status(500).send("Error creating task");
   }
 };
 
+/**
+ * Create a task in the task table and send verification emails to multiple emails
+ */
 module.exports.createVerificationTask = async (req, res) => {
   try {
-    const { reqId } = req.params;
+    const { reqIds } = req.body;
     const { userId } = res.locals;
     const data = {
       tableName: "um_request",
       pkName: "request_id",
-      payloadMsg: { request_id: reqId },
+      payloadMsg: {},
       priorityStatus: "HIGH",
       taskByUser: userId,
       siteId: null,
@@ -97,7 +104,7 @@ module.exports.createVerificationTask = async (req, res) => {
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
     const status_id = await taskModel.getStatusId("PENDING");
-    const array = [[null, reqId]];
+    const array = [reqIds.map((i, idx) => [i, null])];
 
     await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
       res.status(200).send();
