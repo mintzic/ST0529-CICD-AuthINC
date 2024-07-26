@@ -75,7 +75,7 @@ module.exports.createInviteTask = async (req, res) => {
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
     const status_id = await taskModel.getStatusId("PENDING");
-    const array = [emails.Emails.map((i, idx) => [idx, null])];
+    const array = emails.Emails.map((i, idx) => [idx, null]);
 
     await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
       res.status(200).json({ validEmails: emails.Emails, invalidEmails: emails.invalidEmails });
@@ -104,7 +104,7 @@ module.exports.createVerificationTask = async (req, res) => {
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
     const status_id = await taskModel.getStatusId("PENDING");
-    const array = [reqIds.map((i, idx) => [i, null])];
+    const array = reqIds.map((i, idx) => [i, null]);
 
     await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
       res.status(200).send();
