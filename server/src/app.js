@@ -2,7 +2,7 @@ const express = require("express");
 const createHttpError = require("http-errors");
 
 const cron = require("node-cron");
-const { queryTasks } = require("./controllers/taskController");
+const { cronjob } = require("./cron/cron");
 
 const authRoute = require("./routes/auth");
 
@@ -24,8 +24,7 @@ app.use(function (err, req, res, next) {
 
 // Schedule a task to run every 2 seconds
 cron.schedule("* * * *", function () {
-  processTask();
-  // console.log("Running a task every 2 seconds");
+  cronjob(4);
 });
 
 module.exports = app;

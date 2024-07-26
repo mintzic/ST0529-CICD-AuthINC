@@ -95,7 +95,7 @@ module.exports.createVerificationTask = async (req, res) => {
     const data = {
       tableName: "um_request",
       pkName: "request_id",
-      payloadMsg: {},
+      payloadMsg: null,
       priorityStatus: "HIGH",
       taskByUser: userId,
       siteId: null,
