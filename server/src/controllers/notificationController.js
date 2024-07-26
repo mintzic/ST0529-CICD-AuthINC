@@ -1,85 +1,109 @@
-const model = require('../models/notification');
+const model = require("../models/notification");
+const taskModel = require("../models/tasks");
 
-module.exports.createNotification = function (req, res) {
-    const { userid, siteid, typeid, categoryid } = req.body;
+module.exports.createNotificationTask = async function (req, res) {
+  try {
+    const { type_name, category_name, content, priority, userIds } = res.body;
+    const { userId, siteId } = res.locals;
+    const data = {
+      tableName: "um_notification_user_site",
+      pkName: "notification_id",
+      payloadMsg: { content: content, type_name: type_name, category_name: category_name },
+      priorityStatus: priority.toUpperCase(),
+      taskByUser: userId,
+      siteId: siteId,
+      userId: userId,
+    };
 
-    res.locals.userid = userid; // Example user ID
-    res.locals.siteid = siteid; // Example site ID
-    res.locals.typeid = typeid; // Example type ID
-    res.locals.categoryid = categoryid; // Example category ID
-    next();
-};
-
-module.exports.getAllNotification = async (req, res, next) => {
-    try {
-        const notifications = await model.getAllNotificationModel();
-        return res.status(200).json(notifications);
-      } catch (error) {
-        return res.status(500).json({ error: error.message });
-      }
-};
-
-module.exports.getNotificationById = async (req, res, next) => {
-    const notificationId = parseInt(req.params.id, 10); // Extract and parse notification ID from route parameters
-
-    return model
-      .getNotificationByCategoryModel(notificationId)
-      .then(function () {
-        return res.sendStatus(200);
+    const task_id = await taskModel.createTaskModel(...Object.values(data));
+    const status_id = await taskModel.getStatusId("PENDING");
+    const array = Promise.all(
+      userIds.map(async (i, idx) => {
+        const user_site_role_id = await model.getUserSiteRoleId(i, siteId);
+        return [null, user_site_role_id];
       })
-      .catch(function (error) {
-        return res.status(500).json({ error: error.message });
-      });
+    );
+
+    await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
+      res.status(200).send();
+    });
+  } catch (error) {
+    res.status(500).send("Error creating task");
+  }
 };
 
-module.exports.getNotificationByType = async (req, res, next) => {
-    const {notificationType} = res.locals; // Extract and parse notification ID from route parameters
+module.exports.deleteNotification = async function (req, res) {
+  try {
+    const { userId, siteId } = res.locals;
+    const { id } = req.params;
+    const user_site_role_id = await model.getUserSiteRoleId(userId, siteId);
 
-    return model
-      .getNotificationByCategoryModel(notificationType)
-      .then(function () {
-        return res.sendStatus(200);
-      })
-      .catch(function (error) {
-        return res.status(500).json({ error: error.message });
-      });
+    const notification = await model.deleteNotification(id, user_site_role_id, siteId);
+    res.status(200).json(notification);
+  } catch (error) {
+    res.status(500).send("Error deleting notification");
+  }
 };
 
-module.exports.getNotificationByCategory = async (req, res, next) => {
-    const {notificationCategory} = res.locals; // Extract and parse notification ID from route parameters
-
-    return model
-      .getNotificationByCategoryModel(notificationCategory)
-      .then(function () {
-        return res.sendStatus(200);
-      })
-      .catch(function (error) {
-        return res.status(500).json({ error: error.message });
-      });
+module.exports.getAllNotifications = async function (req, res) {
+  try {
+    const notifications = await model.getAllNotifications();
+    res.status(200).json(notifications);
+  } catch (error) {
+    res.status(500).send("Error fetching notifications");
+  }
 };
 
-module.exports.deleteNotificationById = async (req, res, next) => {
-    const {notificationId} = res.locals; // Extract and parse notification ID from route parameters
-
-    return model
-      .deleteNotificationByIdModel(notificationId)
-      .then(function () {
-        return res.sendStatus(200);
-      })
-      .catch(function (error) {
-        return res.status(500).json({ error: error.message });
-      });
+module.exports.getNotificationById = async function (req, res) {
+  try {
+    const notification = await model.getNotificationById(req.params.id);
+    res.status(200).json(notification);
+  } catch (error) {
+    res.status(500).send("Error fetching notification");
+  }
 };
 
-module.exports.updateNotificationById = async (req, res, next) => {
-    const {notificationId, notificationMessage} = res.locals; // Extract and parse notification ID from route parameters
+module.exports.getNotificationByType = async function (req, res) {
+  try {
+    const notification = await model.getNotificationByType(req.params.type);
+    res.status(200).json(notification);
+  } catch (error) {
+    res.status(500).send("Error fetching notification");
+  }
+};
 
-    return model
-      .updateNotificationByIdModel(notificationId, notificationMessage)
-      .then(function () {
-        return res.sendStatus(200);
-      })
-      .catch(function (error) {
-        return res.status(500).json({ error: error.message });
-      });
+module.exports.getNotificationByCategory = async function (req, res) {
+  try {
+    const notification = await model.getNotificationByCategory(req.params.category);
+    res.status(200).json(notification);
+  } catch (error) {
+    res.status(500).send("Error fetching notification");
+  }
+};
+
+module.exports.getNotificationBySite = async function (req, res) {
+  try {
+    const notification = await model.getNotificationBySite(req.params.id);
+    res.status(200).json(notification);
+  } catch (error) {
+    res.status(500).send("Error fetching notification");
+  }
+};
+
+module.exports.getNotificationBySiteType = async function (req, res) {
+  try {
+    const notification = await model.getNotificationBySiteType(req.params.id, req.params.type);
+    res.status(200).json(notification);
+  } catch (error) {
+    res.status(500).send("Error fetching notification");
+  }
+};
+
+module.exports.getNotificationBySiteCategory = async function (req, res) {
+  try {
+    const notification = await model.getNotificationBySiteCategory(req.params.id, req.params.category);
+    res.status(200).json(notification);
+  } catch (error) {
+    res.status(500).send("Error fetching notification");
+  }
 };
