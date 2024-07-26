@@ -1,51 +1,55 @@
 const prisma = require("./prisma");
 
-// module.exports.createTask = async function (tableName, payload, priority, taskByUser) {
-//   return prisma.um_task
-//     .create({
-//       data: {
-//         table_name: tableName,
-//         payload: payload || {},
-//         priority: priority || "Low",
-//         task_by_user: taskByUser,
-//       },
-//     })
-//     .then(function (result) {
-//       console.log("Task created", result);
-//     })
-//     .catch(function (error) {
-//       throw error;
-//     })
-//     .finally(() => {
-//       prisma.$disconnect();
-//     });
-// };
+module.exports.createTaskQueueModel = async function (array_of_user_record_id, task_id, status_id) {
+  try {
+    // Convert JavaScript 2D array to PostgreSQL array syntax
+    const pgArray = `{${array_of_user_record_id.map((row) => `{${row.join(",")}}`).join(",")}}`;
 
-module.exports.createTaskQueueModel = async function (
-  p_user_notification_array_of_id,
-  p_site_id,
-  p_type_name,
-  p_content,
-  p_category_type,
-  task_id,
-  status_id
-) {
-  return prisma
-    .$transaction(async (tx) => {
-      // Create a notification row
-      const [{ array_of_user_record }] = await tx.$executeRaw`
-    SELECT create_notification(${p_user_notification_array_of_id}, ${p_site_id}, ${p_type_name}, ${p_content},${p_category_type});
-  `;
+    const result = await prisma.$queryRaw`
+      CALL create_task_queue(${task_id}, ${pgArray}::INT[][], ${status_id});
+    `;
 
-      console.log("Notification records array:", array_of_user_record);
+    console.log("Task queue created", result);
+    return result;
+  } catch (error) {
+    console.error(error);
+  } finally {
+    prisma.$disconnect();
+  }
+};
 
-      // Create a task queue row
-      await tx.$executeRaw`
-    CALL create_task_queue(${task_id}, ${array_of_user_record} ${status_id});
-  `;
+module.exports.createTaskModel = async function (tableName, pkName, payloadMsg, priorityStatus, taskByUser, siteId, userId) {
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      const response = await tx.$queryRaw`
+        CALL create_task(${tableName}, ${pkName}, ${payloadMsg}, ${priorityStatus}, ${taskByUser}, ${siteId}, ${userId}, @p_task_id);
+        SELECT @p_task_id AS task_id;
+      `;
+
+      return response[1][0].task_id;
+    });
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.getAllTaskQueue = async function () {
+  return prisma.um_task_queue
+    .findMany()
+    .catch(function (error) {
+      throw error;
     })
-    .then(function (result) {
-      console.log("Task created", result);
+    .finally(() => {
+      prisma.$disconnect();
+    });
+};
+
+module.exports.getTaskQueueById = async function (taskQueueId) {
+  return prisma.um_task_queue
+    .findUnique({
+      where: { task_queue_id: taskQueueId },
     })
     .catch(function (error) {
       throw error;
@@ -55,18 +59,54 @@ module.exports.createTaskQueueModel = async function (
     });
 };
 
-module.exports.createTaskModel = async function (tableName, pkName, payloadContent, priorityStatus, taskByUser) {
-  return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`
-    CALL create_task(${tableName}, ${pkName}, ${payloadContent}, ${priorityStatus}, ${taskByUser});
-    `
-      .catch(function (error) {
-        throw error;
-      })
-      .finally(() => {
-        prisma.$disconnect();
-      });
-  });
+module.exports.deleteTaskQueue = async function (taskQueueId) {
+  return prisma.um_task_queue
+    .delete({
+      where: { task_queue_id: taskQueueId },
+    })
+    .catch(function (error) {
+      throw error;
+    })
+    .finally(() => {
+      prisma.$disconnect();
+    });
+};
+
+module.exports.getAllTasks = async function () {
+  return prisma.um_task
+    .findMany()
+    .catch(function (error) {
+      throw error;
+    })
+    .finally(() => {
+      prisma.$disconnect();
+    });
+};
+
+module.exports.getTaskById = async function (taskId) {
+  return prisma.um_task
+    .findUnique({
+      where: { task_id: taskId },
+    })
+    .catch(function (error) {
+      throw error;
+    })
+    .finally(() => {
+      prisma.$disconnect();
+    });
+};
+
+module.exports.deleteTask = async function (taskId) {
+  return prisma.um_task
+    .delete({
+      where: { task_id: taskId },
+    })
+    .catch(function (error) {
+      throw error;
+    })
+    .finally(() => {
+      prisma.$disconnect();
+    });
 };
 
 module.exports.updateTaskQueue = async function (taskId, statusId) {
@@ -74,9 +114,6 @@ module.exports.updateTaskQueue = async function (taskId, statusId) {
     .update({
       where: { task_id: taskId },
       data: { status_id: statusId },
-    })
-    .then(function (result) {
-      console.log("Task Queue updated", result);
     })
     .catch(function (error) {
       throw error;
