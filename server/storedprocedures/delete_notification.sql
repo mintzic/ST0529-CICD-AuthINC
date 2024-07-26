@@ -1,6 +1,6 @@
 CREATE OR REPLACE PROCEDURE delete_notification(
     IN p_notification_id INT, 
-    IN p_user_id INT,
+    IN p_user_row_site_id INT,
     IN p_site_id INT
 )
 LANGUAGE plpgsql
@@ -8,7 +8,6 @@ AS $$
 DECLARE
     v_notification_exists BOOLEAN;
     v_delete_access BOOLEAN;
-    v_is_recipient BOOLEAN;
     v_field_names TEXT[] := '{notification_id, user_notification_id, type_id, content, category_id}';
     v_field_values RECORD;
 BEGIN
@@ -25,17 +24,10 @@ BEGIN
     SELECT p.delete_access INTO v_delete_access
     FROM um_permission p
     JOIN um_user_site_role_permission pt ON p.permission_id = pt.role_permission_id
-    WHERE pt.user_id = p_user_id AND pt.site_id = p_site_id;
-
-    -- Check if the user is a recipient of the notification
-    SELECT EXISTS (
-        SELECT *
-        FROM um_notification_user_site n
-        WHERE n.user_notification_id = p_site_id AND n.notification_id = p_notification_id
-    ) INTO v_is_recipient;
+    WHERE pt.user_site_role_permission_id = p_user_row_site_id AND pt.site_id = p_site_id;
 
     -- If user does not have an access, it will raise an exception
-    IF (v_delete_access AND v_is_recipient) THEN
+    IF v_delete_access THEN
         -- Delete the notification from the um_notification_user_site table
         DELETE FROM um_notification_user_site WHERE notification_id = p_notification_id
         RETURNING 
