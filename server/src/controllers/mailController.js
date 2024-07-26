@@ -128,21 +128,21 @@ module.exports.getEmails = function (req, res) {
     const sheet = workbook.Sheets[sheetName];
     const data = xlsx.utils.sheet_to_json(sheet);
 
-    const emails = { Emails: [], invalidEmails: [] };
+    const result = {
+      validContacts: [],
+      invalidContacts: []
+    };
 
-    for (let i = 0; i < data.length; i++) {
-      if (data[i].Email && typeof data[i].Email === "string") {
-        if (validator.isEmail(data[i].Email)) {
-          emails.Emails.push(data[i].Email);
-        } else {
-          emails.invalidEmails.push(data[i].Email);
-        }
+    data.forEach((row) => {
+      const {Email, "First Name": firstName, "Last Name": lastName} = row;
+      if(Email && typeof Email === "string" && validator.isEmail(Email)) {
+        result.validContacts.push({Email, firstName, lastName});
       } else {
-        emails.invalidEmails.push(data[i].Email);
+        result.invalidContacts.push({Email, firstName, lastName});
       }
-    }
+    });
 
-    res.locals.emails = emails;
+    res.locals.contact = result;
     next();
   } catch (error) {
     console.error("Error processing file:", error);
