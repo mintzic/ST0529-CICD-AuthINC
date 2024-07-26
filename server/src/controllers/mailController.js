@@ -1,0 +1,144 @@
+require("dotenv").config();
+const nodemailer = require("nodemailer");
+const xlsx = require("xlsx");
+const validator = require("validator");
+
+const { inviteTemplate, verificationTemplate } = require("../templates/mailTemplates");
+const taskModel = require("../models/tasks");
+
+// using SMTP transport
+const transporter = nodemailer.createTransport({
+  host: process.env.EMAIL_HOST,
+  port: process.env.EMAIL_PORT,
+  secure: false, // True for 465, false for other ports
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
+
+module.exports.sendInvite = function (req, res) {
+  const { email } = res.locals;
+
+  // send mail with defined transport object
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Invitation to join our platform",
+    html: inviteTemplate,
+  };
+
+  transporter.sendMail(mailOptions, (error, info) => {
+    if (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    return res.sendStatus(200);
+  });
+};
+
+module.exports.sendVerification = (req, res) => {
+  const { email } = res.locals;
+
+  // send mail with defined transport object
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Verify Email",
+    html: verificationTemplate,
+  };
+
+  transporter.sendMail(mailOptions, (error, info) => {
+    if (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    return res.sendStatus(200);
+  });
+};
+
+module.exports.createInviteTask = async (req, res) => {
+  try {
+    const { emails, userId, siteId } = res.locals;
+    const { url } = req.params;
+    const data = {
+      tableName: null,
+      pkName: null,
+      payloadMsg: { emails: emails.Emails, msg: url },
+      priorityStatus: "HIGH",
+      taskByUser: userId,
+      siteId: siteId,
+      userId: userId,
+    };
+
+    const task_id = await taskModel.createTaskModel(...Object.values(data));
+    const status_id = await taskModel.getStatusId("PENDING");
+    const array = [emails.Emails.map((i, idx) => [null, idx])];
+
+    await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
+      res.status(200).send();
+    });
+  } catch (error) {
+    res.status(500).send("Error creating task");
+  }
+};
+
+module.exports.createVerificationTask = async (req, res) => {
+  try {
+    const { reqId } = req.params;
+    const { userId } = res.locals;
+    const data = {
+      tableName: "um_request",
+      pkName: "request_id",
+      payloadMsg: { request_id: reqId },
+      priorityStatus: "HIGH",
+      taskByUser: userId,
+      siteId: null,
+      userId: userId,
+    };
+
+    const task_id = await taskModel.createTaskModel(...Object.values(data));
+    const status_id = await taskModel.getStatusId("PENDING");
+    const array = [[null, reqId]];
+
+    await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
+      res.status(200).send();
+    });
+  } catch (error) {
+    res.status(500).send("Error creating task");
+  }
+};
+
+/**
+ * Get emails from uploaded file
+ */
+module.exports.getEmails = function (req, res) {
+  if (!req.file || !req.file.buffer) {
+    return res.status(400).send("No file uploaded.");
+  }
+
+  try {
+    const workbook = xlsx.read(req.file.buffer, { type: "buffer" });
+    const sheetName = workbook.SheetNames[0];
+    const sheet = workbook.Sheets[sheetName];
+    const data = xlsx.utils.sheet_to_json(sheet);
+
+    const emails = { Emails: [], invalidEmails: [] };
+
+    for (let i = 0; i < data.length; i++) {
+      if (data[i].Email && typeof data[i].Email === "string") {
+        if (validator.isEmail(data[i].Email)) {
+          emails.Emails.push(data[i].Email);
+        } else {
+          emails.invalidEmails.push(data[i].Email);
+        }
+      } else {
+        emails.invalidEmails.push(data[i].Email);
+      }
+    }
+
+    res.locals.emails = emails;
+    next();
+  } catch (error) {
+    console.error("Error processing file:", error);
+    res.status(500).send("Error processing file.");
+  }
+};
