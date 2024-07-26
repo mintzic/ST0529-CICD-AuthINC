@@ -2,7 +2,9 @@ require("dotenv").config();
 const nodemailer = require("nodemailer");
 const xlsx = require("xlsx");
 const validator = require("validator");
-const fs = require("fs");
+
+const { inviteTemplate, verificationTemplate } = require("../templates/mailTemplates");
+const taskModel = require("../models/tasks");
 
 // using SMTP transport
 const transporter = nodemailer.createTransport({
@@ -15,15 +17,15 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-module.exports.sendEmail = async function (req, res) {
+module.exports.sendInvite = function (req, res) {
   const { email } = res.locals;
 
   // send mail with defined transport object
   const mailOptions = {
-    from: "spsocinc@gmail.com",
+    from: process.env.EMAIL_USER,
     to: email,
-    subject: "Test Email",
-    html: emailtemplate,
+    subject: "Invitation to join our platform",
+    html: inviteTemplate,
   };
 
   transporter.sendMail(mailOptions, (error, info) => {
@@ -34,8 +36,54 @@ module.exports.sendEmail = async function (req, res) {
   });
 };
 
+module.exports.sendVerification = (req, res) => {
+  const { email } = res.locals;
+
+  // send mail with defined transport object
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Verify Email",
+    html: verificationTemplate,
+  };
+
+  transporter.sendMail(mailOptions, (error, info) => {
+    if (error) {
+      return res.status(500).json({ error: error.message });
+    }
+    return res.sendStatus(200);
+  });
+};
+
+module.exports.createInviteTask = async (req, res) => {
+  try {
+    const { emails, userId } = res.locals;
+    const { url } = req.params;
+    const data = {
+      tableName: null,
+      pkName: null,
+      payloadMsg: { emails: emails.Emails, msg: url },
+      priorityStatus: "HIGH",
+      taskByUser: userId,
+    };
+
+    const task_id = await taskModel.createTaskModel(data);
+    const status_id = await taskModel.getStatusId("PENDING");
+    const array = [emails.Emails.map((i, idx) => [null, idx])];
+
+    await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
+      res.status(200).send();
+    });
+  } catch (error) {
+    res.status(500).send("Error creating task");
+  }
+};
+
+/**
+ * Get emails from uploaded file
+ */
 module.exports.getEmails = function (req, res) {
-  if (!req.file) {
+  if (!req.file || !req.file.buffer) {
     return res.status(400).send("No file uploaded.");
   }
 
@@ -45,39 +93,21 @@ module.exports.getEmails = function (req, res) {
     const sheet = workbook.Sheets[sheetName];
     const data = xlsx.utils.sheet_to_json(sheet);
 
-    const emails = { email: [] };
-    const invalidEmails = [];
+    const emails = { Emails: [], invalidEmails: [] };
 
     for (let i = 0; i < data.length; i++) {
       if (data[i].Email && typeof data[i].Email === "string") {
         if (validator.isEmail(data[i].Email)) {
-          emails.email.push(data[i].Email);
+          emails.Emails.push(data[i].Email);
         } else {
-          invalidEmails.push(data[i].Email);
+          emails.invalidEmails.push(data[i].Email);
         }
       } else {
-        invalidEmails.push(data[i].Email || "Undefined or non-string value");
+        emails.invalidEmails.push(data[i].Email);
       }
     }
 
-    // Write invalid emails to a text file asynchronously
-    // Create a formatted date and time string
-    const now = new Date();
-    const formattedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-    const formattedTime = `${String(now.getHours()).padStart(2, "0")}-${String(now.getMinutes()).padStart(2, "0")}-${String(
-      now.getSeconds()
-    ).padStart(2, "0")}`;
-    const fileName = `${formattedDate}_${formattedTime}_invalid_emails.txt`;
-
-    fs.writeFile(`${fileName}_invalid_emails.txt`, invalidEmails.join("\n"), "utf-8", (err) => {
-      if (err) {
-        console.error("Error writing invalid emails to file:", err);
-      } else {
-        console.log("Invalid emails written to invalid_emails.txt");
-      }
-    });
-
-    res.json({ emails });
+    res.locals.emails = emails;
     next();
   } catch (error) {
     console.error("Error processing file:", error);
