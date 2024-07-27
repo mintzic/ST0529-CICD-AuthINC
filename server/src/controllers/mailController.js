@@ -3,7 +3,8 @@ const nodemailer = require("nodemailer");
 const xlsx = require("xlsx");
 const validator = require("validator");
 
-const { inviteTemplate, verificationTemplate } = require("../templates/mailTemplates");
+const inviteTemplate = require("../templates/inviteTemplate");
+const verificationTemplate = require("../templates/verificationTemplate");
 const taskModel = require("../models/tasks");
 
 // using SMTP transport
@@ -17,41 +18,37 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-module.exports.sendInvite = function (req, res) {
-  const { email } = res.locals;
-
+module.exports.sendInvite = async (email, payload) => {
   // send mail with defined transport object
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
     subject: "Invitation to join our platform",
-    html: inviteTemplate,
+    html: inviteTemplate.replace("{{fname}}", payload.fname).replace("{{lname}}", payload.lname).replace("{{url}}", payload.url),
   };
 
   transporter.sendMail(mailOptions, (error, info) => {
     if (error) {
-      return res.status(500).json({ error: error.message });
+      throw error;
     }
-    return res.sendStatus(200);
+    console.log("Email sent: " + info.response);
   });
 };
 
-module.exports.sendVerification = (req, res) => {
-  const { email } = res.locals;
-
+module.exports.sendVerification = async (email, payload) => {
   // send mail with defined transport object
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
     subject: "Verify Email",
-    html: verificationTemplate,
+    html: verificationTemplate.replace("{{code}}", payload.code),
   };
 
   transporter.sendMail(mailOptions, (error, info) => {
     if (error) {
-      return res.status(500).json({ error: error.message });
+      throw error;
     }
-    return res.sendStatus(200);
+    console.log("Email sent: " + info.response);
   });
 };
 
@@ -61,12 +58,12 @@ module.exports.sendVerification = (req, res) => {
  */
 module.exports.createInviteTask = async (req, res) => {
   try {
-    const { emails, userId, siteId } = res.locals;
+    const { contact, userId, siteId } = res.locals;
     const { url } = req.params;
     const data = {
       tableName: null,
       pkName: null,
-      payloadMsg: { emails: emails.Emails, msg: url },
+      payloadMsg: { task: "sendInvite", contact: contact.validContacts, msg: url },
       priorityStatus: "HIGH",
       taskByUser: userId,
       siteId: siteId,
@@ -75,10 +72,10 @@ module.exports.createInviteTask = async (req, res) => {
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
     const status_id = await taskModel.getStatusId("PENDING");
-    const array = emails.Emails.map((i, idx) => [idx, null]);
+    const array = contact.validContacts.map((i, idx) => [idx, null]);
 
     await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
-      res.status(200).json({ validEmails: emails.Emails, invalidEmails: emails.invalidEmails });
+      res.status(200).json({ validEmails: contact.validContacts, invalidEmails: contact.invalidContacts });
     });
   } catch (error) {
     res.status(500).send("Error creating task");
@@ -95,7 +92,7 @@ module.exports.createVerificationTask = async (req, res) => {
     const data = {
       tableName: "um_request",
       pkName: "request_id",
-      payloadMsg: null,
+      payloadMsg: { task: "sendVerification" },
       priorityStatus: "HIGH",
       taskByUser: userId,
       siteId: null,
@@ -128,21 +125,21 @@ module.exports.getEmails = function (req, res) {
     const sheet = workbook.Sheets[sheetName];
     const data = xlsx.utils.sheet_to_json(sheet);
 
-    const emails = { Emails: [], invalidEmails: [] };
+    const result = {
+      validContacts: [],
+      invalidContacts: [],
+    };
 
-    for (let i = 0; i < data.length; i++) {
-      if (data[i].Email && typeof data[i].Email === "string") {
-        if (validator.isEmail(data[i].Email)) {
-          emails.Emails.push(data[i].Email);
-        } else {
-          emails.invalidEmails.push(data[i].Email);
-        }
+    data.forEach((row) => {
+      const { Email, "First Name": firstName, "Last Name": lastName, siteId } = row;
+      if (Email && typeof Email === "string" && validator.isEmail(Email)) {
+        result.validContacts.push({ Email, firstName, lastName, siteId });
       } else {
-        emails.invalidEmails.push(data[i].Email);
+        result.invalidContacts.push({ Email, firstName, lastName, siteId });
       }
-    }
+    });
 
-    res.locals.emails = emails;
+    res.locals.contact = result;
     next();
   } catch (error) {
     console.error("Error processing file:", error);
