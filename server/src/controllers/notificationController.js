@@ -3,12 +3,12 @@ const taskModel = require("../models/tasks");
 
 module.exports.createNotificationTask = async function (req, res) {
   try {
-    const { type_name, category_name, content, priority, userIds } = res.body;
+    const { type_name, category_name, content, priority, userIds } = req.body;
     const { userId, siteId } = res.locals;
     const data = {
       tableName: "um_notification_user_site",
-      pkName: "notification_id",
-      payloadMsg: { content: content, type_name: type_name, category_name: category_name },
+      pkName: null,
+      payloadMsg: { task: "sendNotification", content: content, type_name: type_name, category_name: category_name, currentSiteId: siteId },
       priorityStatus: priority.toUpperCase(),
       taskByUser: userId,
       siteId: siteId,
@@ -29,6 +29,14 @@ module.exports.createNotificationTask = async function (req, res) {
     });
   } catch (error) {
     res.status(500).send("Error creating task");
+  }
+};
+
+module.exports.createNotification = async function (notification_user_id, user_id, site_id, type_name, content, category_type) {
+  try {
+    return await model.createNotification(notification_user_id, user_id, site_id, type_name, content, category_type);
+  } catch (error) {
+    console.error("Error creating notification", error);
   }
 };
 
