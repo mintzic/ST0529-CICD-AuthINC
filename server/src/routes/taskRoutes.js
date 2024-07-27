@@ -4,14 +4,14 @@ const taskController = require("../controllers/taskController");
 
 const router = express.Router();
 
-// All routes in this file will use the jwtMiddleware to verify the token and check if the user is an admin.
-// Here the jwtMiddleware is applied at the router level to apply to all routes in this file
-// But you can also apply the jwtMiddleware to individual routes
-// router.use(jwtMiddleware.verifyToken, jwtMiddleware.verifyIsAdmin);
+router.get("/", taskController.getAllTasks);
+router.get("/:id", taskController.getTaskById);
+router.delete("/:id", taskController.deleteTask);
 
-// router.get("/", studentsController.retrieveAll);
+router.get("/q", taskController.getAllQueue);
+router.get("/:id", taskController.getQueueById);
+router.delete("/:id", taskController.deleteQueue);
 
-router.post("/createNewTask", taskController.createTask, taskController.createTaskQueue);
-router.post("/createInvitation",)
+// router.post("/", taskController.createTask);
 
 module.exports = router;

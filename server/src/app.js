@@ -2,16 +2,16 @@ const express = require("express");
 const createHttpError = require("http-errors");
 
 const cron = require("node-cron");
-const { queryTasks } = require("./controllers/taskController");
+const { cronjob } = require("./cron/cron");
 
-const authRoute = require("./routes/auth");
+const mainRoute = require("./routes/mainRoutes");
 
 const app = express();
 app.use(express.json()); // to process JSON in request body
 
 app.use(express.static("public"));
 
-app.use("/auth", authRoute);
+app.use("/api", mainRoute);
 
 app.use(function (req, res, next) {
   return next(createHttpError(404, `Unknown Resource ${req.method} ${req.originalUrl}`));
@@ -22,10 +22,8 @@ app.use(function (err, req, res, next) {
   return res.status(err.status || 500).json({ error: err.message || "Unknown Server Error!" });
 });
 
-// Schedule a task to run every 2 seconds
-cron.schedule("* * * *", function () {
-  processTask();
-  // console.log("Running a task every 2 seconds");
+cron.schedule("*/5 * * * * *", function () {
+  cronjob(4);
 });
 
 module.exports = app;
