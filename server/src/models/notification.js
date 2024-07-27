@@ -1,12 +1,9 @@
 const prisma = require("./prisma");
 
-module.exports.createNotification = async (notification_user_id_array, user_id, site_id, type_name, content, category_type) => {
+module.exports.createNotification = async (notification_user_id, user_id, site_id, type_name, content, category_type) => {
   try {
-    // convert array to PostgreSQL array syntax
-    const pgArray = `{${notification_user_id_array.join(",")}}`;
-
     const result = await prisma.$queryRaw`
-      CALL create_notification( ${pgArray}::INT[], ${user_id}, ${site_id}, ${type_name}, ${content}, ${category_type} );
+      CALL create_notification( ${notification_user_id}, ${user_id}, ${site_id}, ${type_name}, ${content}, ${category_type} );
     `;
 
     console.log("Notification created", result);
