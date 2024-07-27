@@ -1,18 +1,18 @@
 const prisma = require("../models/prisma");
 const model = require("../models/tasks");
 
-module.exports.createTask = async (req, res) => {
-  const { tableName, pkName, payloadMsg, priorityStatus, taskByUser, siteId, userId } = res.body;
+// module.exports.createTask = async (req, res) => {
+//   const { tableName, pkName, payloadMsg, priorityStatus, taskByUser, siteId, userId } = res.body;
 
-  return model
-    .createTaskModel(tableName, pkName, payloadMsg, priorityStatus, taskByUser, siteId, userId)
-    .then(() => {
-      next();
-    })
-    .catch((error) => {
-      return res.status(500).json({ error: error.message });
-    });
-};
+//   return model
+//     .createTaskModel(tableName, pkName, payloadMsg, priorityStatus, taskByUser, siteId, userId)
+//     .then(() => {
+//       next();
+//     })
+//     .catch((error) => {
+//       return res.status(500).json({ error: error.message });
+//     });
+// };
 
 module.exports.createTaskQueue = async (req, res) => {
   const { notification_user_id_array, site_id, type_name, content, category_type, task_id, status_id } = res.locals;
