@@ -28,6 +28,7 @@ module.exports.createTaskModel = async function (tableName, pkName, payloadMsg, 
 
       return response[1][0].task_id;
     });
+    return result;
   } catch (error) {
     throw error;
   } finally {
@@ -109,10 +110,10 @@ module.exports.deleteTask = async function (taskId) {
     });
 };
 
-module.exports.updateTaskQueue = async function (taskId, statusId) {
+module.exports.updateTaskQueue = async function (taskQueueId, statusId) {
   return prisma.um_task_queue
     .update({
-      where: { task_id: taskId },
+      where: { task_queue_id: taskQueueId },
       data: { status_id: statusId },
     })
     .catch(function (error) {
