@@ -36,6 +36,20 @@ module.exports.createTaskModel = async function (tableName, pkName, payloadMsg, 
   }
 };
 
+module.exports.getStatusId = async function (statusName) {
+  try {
+    const result = await prisma.um_status.findFirst({
+      where: { status_name: statusName },
+    });
+
+    return result.status_id;
+  } catch (error) {
+    throw error;
+  } finally {
+    prisma.$disconnect();
+  }
+};
+
 module.exports.getAllTaskQueue = async function () {
   return prisma.um_task_queue
     .findMany()
