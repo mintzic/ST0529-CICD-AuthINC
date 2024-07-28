@@ -2,9 +2,13 @@ require("dotenv").config();
 const nodemailer = require("nodemailer");
 const xlsx = require("xlsx");
 const validator = require("validator");
+const fs = require("fs");
+const path = require("path");
 
-const inviteTemplate = require("../templates/inviteTemplate");
-const verificationTemplate = require("../templates/verificationTemplate");
+const inviteTemplate = path.join(__dirname, "../templates/inviteTemplate.html");
+const verificationTemplate = path.join(__dirname, "../templates/verificationTemplate");
+const resetTemplate = path.join(__dirname, "../templates/resetTemplate");
+
 const taskModel = require("../models/tasks");
 
 // using SMTP transport
@@ -19,12 +23,29 @@ const transporter = nodemailer.createTransport({
 });
 
 module.exports.sendInvite = async (email, payload) => {
+  const htmlContent = inviteTemplate
+    .replace("{{fname}}", payload.fname)
+    .replace("{{lname}}", payload.lname)
+    .replace("{{url}}", payload.url);
+
   // send mail with defined transport object
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
     subject: "Invitation to join our platform",
-    html: inviteTemplate.replace("{{fname}}", payload.fname).replace("{{lname}}", payload.lname).replace("{{url}}", payload.url),
+    html: htmlContent,
+    attachments: [
+      {
+        filename: "image-1.png",
+        path: path.join(__dirname, "../templates/inviteTemplate/images/image-1.png"),
+        cid: "image-1",
+      },
+      {
+        filename: "image-2.png",
+        path: path.join(__dirname, "../templates/inviteTemplate/images/image-2.png"),
+        cid: "image-2",
+      },
+    ],
   };
 
   transporter.sendMail(mailOptions, (error, info) => {
@@ -37,11 +58,26 @@ module.exports.sendInvite = async (email, payload) => {
 
 module.exports.sendVerification = async (email, payload) => {
   // send mail with defined transport object
+
+  const htmlContent = verificationTemplate.replace("{{code}}", payload.code);
+
   const mailOptions = {
     from: process.env.EMAIL_USER,
     to: email,
     subject: "Verify Email",
-    html: verificationTemplate.replace("{{code}}", payload.code),
+    html: htmlContent,
+    attachments: [
+      {
+        filename: "image-1.png",
+        path: path.join(__dirname, "../templates/verificationTemplate/images/image-1.png"),
+        cid: "image-1",
+      },
+      {
+        filename: "image-2.png",
+        path: path.join(__dirname, "../templates/verificationTemplate/images/image-2.png"),
+        cid: "image-2",
+      },
+    ],
   };
 
   transporter.sendMail(mailOptions, (error, info) => {
