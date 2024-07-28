@@ -5,13 +5,17 @@ const validator = require("validator");
 const fs = require("fs");
 const path = require("path");
 
-const inviteTemplate = path.join(__dirname, "../templates/inviteTemplate.html");
-const verificationTemplate = path.join(__dirname, "../templates/verificationTemplate");
-const resetTemplate = path.join(__dirname, "../templates/resetTemplate");
+const inviteTemplatePath = path.join(__dirname, "../templates/inviteTemplate/invite.html");
+const verificationTemplatePath = path.join(__dirname, "../templates/verificationTemplate/index.html");
+const resetTemplatePath = path.join(__dirname, "../templates/resetTemplate/reset_password.html");
+
+const inviteTemplate = fs.readFileSync(inviteTemplatePath, "utf-8");
+const verificationTemplate = fs.readFileSync(verificationTemplatePath, "utf-8");
+const resetTemplate = fs.readFileSync(resetTemplatePath, "utf-8");
 
 const taskModel = require("../models/tasks");
 
-// using SMTP transport
+// using MailerSend SMTP transport
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST,
   port: process.env.EMAIL_PORT,
@@ -22,17 +26,27 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+transporter.verify((error, success) => {
+  if (error) {
+    console.error("Error connecting to the mail server:", error);
+  } else {
+    console.log("Mail server connected successfully 📬");
+  }
+});
+
 module.exports.sendInvite = async (email, payload) => {
   const htmlContent = inviteTemplate
+    .replace("{{site}}", payload.site)
+    .replace("{{site-desc}}", payload.site)
     .replace("{{fname}}", payload.fname)
-    .replace("{{lname}}", payload.lname)
     .replace("{{url}}", payload.url);
 
   // send mail with defined transport object
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
     to: email,
-    subject: "Invitation to join our platform",
+    subject: "AuthINC Test Email",
+    text: "You have been invited to join our platform",
     html: htmlContent,
     attachments: [
       {
@@ -50,19 +64,21 @@ module.exports.sendInvite = async (email, payload) => {
 
   transporter.sendMail(mailOptions, (error, info) => {
     if (error) {
-      throw error;
+      console.log("Error sending email:", error);
     }
-    console.log("Email sent: " + info.response);
+    console.log("Email sent: " + info);
   });
 };
 
 module.exports.sendVerification = async (email, payload) => {
-  // send mail with defined transport object
-
-  const htmlContent = verificationTemplate.replace("{{code}}", payload.code);
+  const htmlContent = verificationTemplate
+    .replace("{{fname}}", payload.fname)
+    .replace("{{code}}", payload.code)
+    .replace("{{site}}", payload.site)
+    .replace("{{site-foo}}", payload.site);
 
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: "Verify Email",
     html: htmlContent,
@@ -89,10 +105,13 @@ module.exports.sendVerification = async (email, payload) => {
 };
 
 module.exports.sendResetPassword = async (email, payload) => {
-  const htmlContent = resetTemplate.replace("{{url}}", payload.url);
+  const htmlContent = resetTemplate
+    .replace("{{site}}", payload.site)
+    .replace("{{site-desc}}", payload.site)
+    .replace("{{url}}", payload.url);
 
   const mailOptions = {
-    from: process.env.EMAIL_USER,
+    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: "Reset Password",
     html: htmlContent,
@@ -122,7 +141,7 @@ module.exports.sendResetPassword = async (email, payload) => {
  * Create a task in the task table and send invites to multiple emails
  * using the task queue table
  */
-module.exports.createInviteTask = async (req, res) => {
+module.exports.createInviteTask = async (req, res, next) => {
   try {
     const { contact, userId, siteId } = res.locals;
     const { url } = req.body;
@@ -130,10 +149,10 @@ module.exports.createInviteTask = async (req, res) => {
       tableName: null,
       pkName: null,
       payloadMsg: { task: "sendInvite", contact: contact.validContacts, msg: url },
-      priorityStatus: "HIGH",
-      taskByUser: userId,
-      siteId: siteId,
-      userId: userId,
+      priorityStatus: "High",
+      taskByUser: parseInt(userId),
+      siteId: parseInt(siteId),
+      userId: parseInt(userId),
     };
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
@@ -153,21 +172,21 @@ module.exports.createInviteTask = async (req, res) => {
  */
 module.exports.createVerificationTask = async (req, res) => {
   try {
-    const { reqIds } = req.body;
-    const { userId } = res.locals;
+    const { firstName, siteId, email, code } = req.body;
+
     const data = {
-      tableName: "um_request",
-      pkName: "request_id",
-      payloadMsg: { task: "sendVerification" },
-      priorityStatus: "HIGH",
-      taskByUser: userId,
-      siteId: null,
-      userId: userId,
+      tableName: null,
+      pkName: null,
+      payloadMsg: { task: "sendVerification", siteId: siteId, firstName: firstName, email: email, code: code },
+      priorityStatus: "High",
+      taskByUser: null,
+      siteId: parseInt(siteId),
+      userId: null,
     };
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
     const status_id = await taskModel.getStatusId("Pending");
-    const array = reqIds.map((i, idx) => [i, null]);
+    const array = [[null, null]];
 
     await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
       res.status(200).send();
@@ -185,10 +204,10 @@ module.exports.createResetPasswordTask = async (req, res) => {
       tableName: null,
       pkName: null,
       payloadMsg: { task: "sendResetPassword", msg: url },
-      priorityStatus: "HIGH",
-      taskByUser: userId,
-      siteId: siteId,
-      userId: userId,
+      priorityStatus: "High",
+      taskByUser: parseInt(userId),
+      siteId: parseInt(siteId),
+      userId: parseInt(userId),
     };
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
@@ -206,7 +225,7 @@ module.exports.createResetPasswordTask = async (req, res) => {
 /**
  * Get emails from uploaded file
  */
-module.exports.getEmails = function (req, res) {
+module.exports.getEmails = function (req, res, next) {
   if (!req.file || !req.file.buffer) {
     return res.status(400).send("No file uploaded.");
   }
@@ -223,11 +242,11 @@ module.exports.getEmails = function (req, res) {
     };
 
     data.forEach((row) => {
-      const { Email, "First Name": firstName, "Last Name": lastName, siteId } = row;
-      if (Email && typeof Email === "string" && validator.isEmail(Email)) {
-        result.validContacts.push({ Email, firstName, lastName, siteId });
+      const { email, firstName, lastName, site_id: siteId } = row;
+      if (email && typeof email === "string" && validator.isEmail(email)) {
+        result.validContacts.push({ email, firstName, lastName, siteId });
       } else {
-        result.invalidContacts.push({ Email, firstName, lastName, siteId });
+        result.invalidContacts.push({ email, firstName, lastName, siteId });
       }
     });
 
