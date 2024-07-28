@@ -15,7 +15,7 @@ DECLARE
     v_task_id INT;
     v_create_access BOOLEAN;
 BEGIN
-    IF p_site_id IS NOT NULL THEN
+    IF p_site_id IS NOT NULL AND p_user_id IS NOT NULL THEN
         SELECT p.create_access INTO v_create_access
         FROM um_permission p
         JOIN um_user_site_role_permission pt ON p.permission_id = pt.role_permission_id
