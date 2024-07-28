@@ -16,7 +16,7 @@ module.exports.createNotificationTask = async function (req, res) {
     };
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
-    const status_id = await taskModel.getStatusId("PENDING");
+    const status_id = await taskModel.getStatusId("Pending");
     const array = Promise.all(
       userIds.map(async (i, idx) => {
         const user_site_role_id = await model.getUserSiteRoleId(i, siteId);

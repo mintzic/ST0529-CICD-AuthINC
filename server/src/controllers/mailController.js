@@ -88,6 +88,36 @@ module.exports.sendVerification = async (email, payload) => {
   });
 };
 
+module.exports.sendResetPassword = async (email, payload) => {
+  const htmlContent = resetTemplate.replace("{{url}}", payload.url);
+
+  const mailOptions = {
+    from: process.env.EMAIL_USER,
+    to: email,
+    subject: "Reset Password",
+    html: htmlContent,
+    attachments: [
+      {
+        filename: "image-1.png",
+        path: path.join(__dirname, "../templates/resetTemplate/images/image-1.png"),
+        cid: "image-1",
+      },
+      {
+        filename: "image-2.png",
+        path: path.join(__dirname, "../templates/resetTemplate/images/image-2.png"),
+        cid: "image-2",
+      },
+    ],
+  };
+
+  transporter.sendMail(mailOptions, (error, info) => {
+    if (error) {
+      throw error;
+    }
+    console.log("Email sent: " + info.response);
+  });
+};
+
 /**
  * Create a task in the task table and send invites to multiple emails
  * using the task queue table
@@ -95,7 +125,7 @@ module.exports.sendVerification = async (email, payload) => {
 module.exports.createInviteTask = async (req, res) => {
   try {
     const { contact, userId, siteId } = res.locals;
-    const { url } = req.params;
+    const { url } = req.body;
     const data = {
       tableName: null,
       pkName: null,
@@ -107,7 +137,7 @@ module.exports.createInviteTask = async (req, res) => {
     };
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
-    const status_id = await taskModel.getStatusId("PENDING");
+    const status_id = await taskModel.getStatusId("Pending");
     const array = contact.validContacts.map((i, idx) => [idx, null]);
 
     await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
@@ -136,8 +166,34 @@ module.exports.createVerificationTask = async (req, res) => {
     };
 
     const task_id = await taskModel.createTaskModel(...Object.values(data));
-    const status_id = await taskModel.getStatusId("PENDING");
+    const status_id = await taskModel.getStatusId("Pending");
     const array = reqIds.map((i, idx) => [i, null]);
+
+    await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
+      res.status(200).send();
+    });
+  } catch (error) {
+    res.status(500).send("Error creating task");
+  }
+};
+
+module.exports.createResetPasswordTask = async (req, res) => {
+  try {
+    const { url } = res.body;
+    const { userId, siteId } = res.locals;
+    const data = {
+      tableName: null,
+      pkName: null,
+      payloadMsg: { task: "sendResetPassword", msg: url },
+      priorityStatus: "HIGH",
+      taskByUser: userId,
+      siteId: siteId,
+      userId: userId,
+    };
+
+    const task_id = await taskModel.createTaskModel(...Object.values(data));
+    const status_id = await taskModel.getStatusId("Pending");
+    const array = [[null, userId]];
 
     await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
       res.status(200).send();

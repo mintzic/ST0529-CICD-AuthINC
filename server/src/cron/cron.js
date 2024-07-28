@@ -8,37 +8,37 @@ async function queryTasks() {
   try {
     const QueryLimit = 100;
 
-    // Fetching the status_id of "PENDING" and "COMPLETED" status
+    // Fetching the status_id of "Pending" and "Completed" status
     const pendingStatus = await prisma.um_status.findFirst({
-      where: { status_type: "PENDING" },
+      where: { status_name: "Pending" },
     });
     const completedStatus = await prisma.um_status.findFirst({
-      where: { status_type: "COMPLETED" },
+      where: { status_name: "Completed" },
     });
 
     // Check if the statuses exist, create them if not, and refetch
     if (!pendingStatus || !completedStatus) {
       if (!pendingStatus) {
         await prisma.um_status.create({
-          data: { status_type: "PENDING" },
+          data: { status_name: "Pending" },
         });
       }
       if (!completedStatus) {
         await prisma.um_status.create({
-          data: { status_type: "COMPLETED" },
+          data: { status_name: "Completed" },
         });
       }
 
       // Refetch the statuses after creation
       pendingStatus = await prisma.um_status.findFirst({
-        where: { status_type: "PENDING" },
+        where: { status_name: "Pending" },
       });
       completedStatus = await prisma.um_status.findFirst({
-        where: { status_type: "COMPLETED" },
+        where: { status_name: "Completed" },
       });
     }
 
-    // Fetching the task with status_id of "PENDING" and order by PriorityStatus in descending order
+    // Fetching the task with status_id of "Pending" and order by PriorityStatus in descending order
     const tasks = await prisma.um_task_queue.findMany({
       where: { status_id: pendingStatus.status_id },
       orderBy: {
@@ -55,13 +55,13 @@ async function queryTasks() {
       return;
     }
 
-    // Fetching the task_queue with status_id of "PENDING" and order by PriorityStatus in descending order
+    // Fetching the task_queue with status_id of "Pending" and order by PriorityStatus in descending order
 
     await Promise.all(
       tasks.map(async (task) => {
         // Call the function or endpoint to process the task
         await processTask(task, pendingStatus.status_id);
-        // Update the task status to "COMPLETED" after processing
+        // Update the task status to "Completed" after processing
         await updateTaskQueue(task.task_queue_id, { status_id: completedStatus.status_id });
       })
     );
@@ -82,7 +82,7 @@ async function processTask(task, pendingStatus) {
       await MailController.sendInvite(contact[record_id].Email, {
         fname: contact[record_id]["First Name"],
         lname: contact[record_id]["Last Name"],
-        url: msg,
+        url: payload_msg.msg,
       });
     } else if (payload_msg.task === "sendVerification") {
       // Send verification email
@@ -98,6 +98,9 @@ async function processTask(task, pendingStatus) {
         payload_msg.content,
         payload_msg.category_name
       );
+    } else if (payload_msg.task === "sendResetPassword") {
+      const email = await prisma.um_user.findFirst({ where: { user_id: user_id }, select: { email: true } });
+      await MailController.sendResetPassword(email.email, { url: payload_msg.msg });
     }
   } catch (error) {
     await updateTaskQueue(task.task_queue_id, { status_id: pendingStatus });
