@@ -45,8 +45,6 @@ module.exports.createTaskModel = async function (tableName, pkName, payloadMsg, 
   } catch (error) {
     console.error("Error creating task:", error);
     throw error;
-  } finally {
-    await prisma.$disconnect();
   }
 };
 
