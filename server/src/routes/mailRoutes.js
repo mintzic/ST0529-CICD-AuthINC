@@ -1,9 +1,15 @@
 const express = require("express");
+const multer = require("multer");
 const router = express.Router();
 const mailController = require("../controllers/mailController");
-const jwtMiddleware = require("../middleware/jwtMiddleware");
 
-router.post("/i/:url", jwtMiddleware.verifyToken, mailController.getEmails, mailController.createInviteTask);
-router.post("/v", jwtMiddleware.verifyToken, mailController.createVerificationTask);
+const jwtMiddleware = require("../middleware/jwtMiddleware");
+const siteMiddleware = require("../middleware/siteMiddleware");
+
+const upload = multer();
+
+router.post("/i", upload.single("file"), mailController.getEmails, mailController.createInviteTask);
+router.post("/v", mailController.createVerificationTask);
+router.post("/r", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, mailController.createResetPasswordTask);
 
 module.exports = router;

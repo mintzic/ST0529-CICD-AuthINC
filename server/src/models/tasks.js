@@ -3,36 +3,62 @@ const prisma = require("./prisma");
 module.exports.createTaskQueueModel = async function (array_of_user_record_id, task_id, status_id) {
   try {
     // Convert JavaScript 2D array to PostgreSQL array syntax
-    const pgArray = `{${array_of_user_record_id.map((row) => `{${row.join(",")}}`).join(",")}}`;
+    const pgArray = `{${array_of_user_record_id.map((row) => `{${row.map((col) => (col === null ? "NULL" : col)).join(",")}}`).join(",")}}`;
 
     const result = await prisma.$queryRaw`
-      CALL create_task_queue(${task_id}, ${pgArray}::INT[][], ${status_id});
+      CALL create_task_queue(${task_id}::INT, ${pgArray}::INT[][], ${status_id}::INT);
     `;
 
     console.log("Task queue created", result);
     return result;
   } catch (error) {
     console.error(error);
+    throw error;
   } finally {
-    prisma.$disconnect();
+    await prisma.$disconnect();
   }
 };
 
 module.exports.createTaskModel = async function (tableName, pkName, payloadMsg, priorityStatus, taskByUser, siteId, userId) {
   try {
+    console.log("Creating task");
+
     const result = await prisma.$transaction(async (tx) => {
       const response = await tx.$queryRaw`
-        CALL create_task(${tableName}, ${pkName}, ${payloadMsg}, ${priorityStatus}, ${taskByUser}, ${siteId}, ${userId}, @p_task_id);
-        SELECT @p_task_id AS task_id;
+        SELECT create_task(
+          ${tableName}::VARCHAR,
+          ${pkName}::VARCHAR,
+          ${payloadMsg}::JSON,
+          ${priorityStatus}::VARCHAR,
+          ${taskByUser}::INT,
+          ${siteId}::INT,
+          ${userId}::INT
+        ) AS task_id;
       `;
 
-      return response[1][0].task_id;
+      console.log(response);
+
+      return response[0].task_id;
     });
+
     return result;
+  } catch (error) {
+    console.error("Error creating task:", error);
+    throw error;
+  }
+};
+
+module.exports.getStatusId = async function (statusName) {
+  try {
+    const result = await prisma.um_status.findFirst({
+      where: { status_name: statusName },
+    });
+
+    return result.status_id;
   } catch (error) {
     throw error;
   } finally {
-    await prisma.$disconnect();
+    prisma.$disconnect();
   }
 };
 

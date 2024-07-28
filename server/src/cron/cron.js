@@ -8,37 +8,59 @@ async function queryTasks() {
   try {
     const QueryLimit = 100;
 
-    // Fetching the status_id of "PENDING" and "COMPLETED" status
+    // Fetching the status_id of "Pending", "Processing" and "Completed" status
     const pendingStatus = await prisma.um_status.findFirst({
-      where: { status_type: "PENDING" },
+      where: { status_name: "Pending" },
+    });
+    const processingStatus = await prisma.um_status.findFirst({
+      where: { status_name: "Processing" },
     });
     const completedStatus = await prisma.um_status.findFirst({
-      where: { status_type: "COMPLETED" },
+      where: { status_name: "Completed" },
+    });
+    const failedStatus = await prisma.um_status.findFirst({
+      where: { status_name: "Failed" },
     });
 
     // Check if the statuses exist, create them if not, and refetch
-    if (!pendingStatus || !completedStatus) {
+    if (!pendingStatus || !processingStatus || !completedStatus || !failedStatus) {
       if (!pendingStatus) {
         await prisma.um_status.create({
-          data: { status_type: "PENDING" },
+          data: { status_name: "Pending" },
+        });
+      }
+      if (!processingStatus) {
+        await prisma.um_status.create({
+          data: { status_name: "Processing" },
         });
       }
       if (!completedStatus) {
         await prisma.um_status.create({
-          data: { status_type: "COMPLETED" },
+          data: { status_name: "Completed" },
+        });
+      }
+      if (!failedStatus) {
+        await prisma.um_status.create({
+          data: { status_name: "Failed" },
         });
       }
 
       // Refetch the statuses after creation
       pendingStatus = await prisma.um_status.findFirst({
-        where: { status_type: "PENDING" },
+        where: { status_name: "Pending" },
+      });
+      processingStatus = await prisma.um_status.findFirst({
+        where: { status_name: "Processing" },
       });
       completedStatus = await prisma.um_status.findFirst({
-        where: { status_type: "COMPLETED" },
+        where: { status_name: "Completed" },
+      });
+      failedStatus = await prisma.um_status.findFirst({
+        where: { status_name: "Failed" },
       });
     }
 
-    // Fetching the task with status_id of "PENDING" and order by PriorityStatus in descending order
+    // Fetching the task with status_id of "Pending" and order by PriorityStatus in descending order
     const tasks = await prisma.um_task_queue.findMany({
       where: { status_id: pendingStatus.status_id },
       orderBy: {
@@ -51,18 +73,20 @@ async function queryTasks() {
     });
 
     if (!tasks.length) {
-      console.log("No tasks to process\n");
+      // console.log("No tasks to process\n");
       return;
     }
 
-    // Fetching the task_queue with status_id of "PENDING" and order by PriorityStatus in descending order
+    // Fetching the task_queue with status_id of "Pending" and order by PriorityStatus in descending order
 
     await Promise.all(
       tasks.map(async (task) => {
         // Call the function or endpoint to process the task
-        await processTask(task, pendingStatus.status_id);
-        // Update the task status to "COMPLETED" after processing
-        await updateTaskQueue(task.task_queue_id, { status_id: completedStatus.status_id });
+        await processTask(task, completedStatus.status_id).then(() => {
+          console.log(`Task ${task.task_queue_id} processed successfully`);
+        });
+        // Update the task status to "Processing"
+        await updateTaskQueue(task.task_queue_id, processingStatus.status_id);
       })
     );
   } catch (error) {
@@ -72,42 +96,67 @@ async function queryTasks() {
   }
 }
 
-async function processTask(task, pendingStatus) {
+async function processTask(task, completedStatus, failedStatus) {
   try {
-    const { table_name, pk_name, payload_msg, user_id, record_id, task_by_user, currentSiteId } = task;
+    const { task_queue_id, task_id, record_id, user_id, um_task } = task;
+    const { table_name, pk_name, payload_msg, task_by_user } = um_task;
+
+    // Check if payload_msg is defined
+    if (!payload_msg) {
+      console.error(`Task ${task_id} has no payload_msg`);
+      return;
+    }
 
     if (payload_msg.task === "sendInvite") {
-      // Send invites to multiple email
+      // Send invite email
+      console.log(`Processing task ${task_queue_id} with task_id ${task_id}`);
       const { contact, msg } = payload_msg;
-      await MailController.sendInvite(contact[record_id].Email, {
-        fname: contact[record_id]["First Name"],
-        lname: contact[record_id]["Last Name"],
-        url: msg,
-      });
+
+      if (contact && contact[record_id]) {
+        const site = await prisma.um_site.findFirst({ where: { site_id: content[record_id].site_id } }).then((site) => site.site_name);
+
+        await MailController.sendInvite(contact[record_id].email, {
+          fname: contact[record_id].firstName,
+          site: site,
+          url: msg,
+        });
+      } else {
+        console.error(`Contact not found for record_id ${record_id} in task ${task_id}`);
+      }
     } else if (payload_msg.task === "sendVerification") {
+      const { email, siteId, code, firstName } = payload_msg;
+      const site = await prisma.um_site.findFirst({ where: { site_id: siteId } }).then((site) => site.site_name);
+
       // Send verification email
-      const req = await prisma[table_name].findFirst({ where: { [pk_name]: record_id } });
-      const email = await prisma.um_user.findFirst({ where: { user_id: req.user_id }, select: { email: true } });
-      await MailController.sendVerification(email.email, { code: req.code });
+      await MailController.sendVerification(email, { fname: firstName, site: site, code: code });
     } else if (payload_msg.task === "sendNotification") {
       await NotificationController.createNotification(
-        user_id,
         task_by_user,
-        currentSiteId,
+        payload_msg.user_id,
+        payload_msg.site_id,
         payload_msg.type_name,
         payload_msg.content,
         payload_msg.category_name
       );
+    } else if (payload_msg.task === "sendResetPassword") {
+      const email = await prisma.um_user.findFirst({ where: { user_id: payload_msg.user_id }, select: { email: true } });
+      await MailController.sendResetPassword(email.email, { url: payload_msg.msg });
+    } else {
+      console.log(`Unknown task ${payload_msg.task} for task_id ${task_id}`);
+      return;
     }
+
+    // Update the task status to "Completed"
+    await updateTaskQueue(task_queue_id, completedStatus);
   } catch (error) {
-    await updateTaskQueue(task.task_queue_id, { status_id: pendingStatus });
-    console.log(error);
+    await updateTaskQueue(task_queue_id, failedStatus);
+    console.error(error);
   }
 }
 
 module.exports.cronjob = async function (num_of_jobs) {
   for (let i = 0; i < num_of_jobs; i++) {
     await queryTasks();
-    console.log(`Cron job ${i + 1} executed`);
+    // console.log(`Cron job ${i + 1} executed`);
   }
 };
