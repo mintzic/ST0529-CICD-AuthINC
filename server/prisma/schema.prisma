@@ -22,21 +22,21 @@ model um_album {
 }
 
 model um_authentication {
-  auth_id           Int               @id @default(autoincrement())
+  auth_id           Int                @id @default(autoincrement())
   user_id           Int
   site_id           Int
-  password          String?           @db.VarChar(72)
-  provider_id       Int
-  access_token      String?           @db.VarChar(550)
-  refresh_token     String?           @db.VarChar(550)
-  email_verified_at DateTime?         @db.Timestamp(6)
-  two_fa_enabled_at DateTime?         @db.Timestamp(6)
-  created_at        DateTime          @default(now()) @db.Timestamp(6)
-  updated_at        DateTime?         @db.Timestamp(6)
-  oauth_sub_id      Decimal?          @db.Decimal
-  um_oauth_provider um_oauth_provider @relation(fields: [provider_id], references: [provider_id], onDelete: Cascade, map: "fk_provider_id")
-  um_site           um_site           @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_site_id")
-  um_user           um_user           @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_user_id")
+  password          String?            @db.VarChar(72)
+  provider_id       Int?
+  email_verified_at DateTime?          @db.Timestamp(6)
+  created_at        DateTime           @default(now()) @db.Timestamp(6)
+  updated_at        DateTime?          @db.Timestamp(6)
+  access_token      String?            @db.VarChar(550)
+  oauth_sub_id      Decimal?           @db.Decimal
+  refresh_token     String?            @db.VarChar(550)
+  two_fa_enabled_at DateTime?          @db.Timestamp(6)
+  um_oauth_provider um_oauth_provider? @relation(fields: [provider_id], references: [provider_id], onDelete: Cascade, map: "fk_provider_id")
+  um_site           um_site            @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_site_id")
+  um_user           um_user            @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_user_id")
   um_request        um_request[]
 }
 
@@ -92,13 +92,14 @@ model um_forgot_password {
 }
 
 model um_functionalities {
-  func_id                   Int                        @id @default(autoincrement())
-  func_name                 String                     @db.VarChar(100)
-  endpoint_url              String                     @db.VarChar(255)
-  pfunc_id                  Int?
-  func_description          String?
-  method                    String                     @db.VarChar(10)
-  um_parent_functionalities um_parent_functionalities? @relation(fields: [pfunc_id], references: [pfunc_id], map: "um_functionalities_parent_fk")
+  func_id                   Int                       @id @default(autoincrement())
+  func_name                 String                    @db.VarChar(100)
+  endpoint_url              String                    @db.VarChar(255)
+  pfunc_id                  Int
+  func_description          String
+  method                    String                    @db.VarChar(10)
+  body                      String?                   @db.VarChar(255)
+  um_parent_functionalities um_parent_functionalities @relation(fields: [pfunc_id], references: [pfunc_id], onDelete: SetNull, map: "um_functionalities_parent_fk")
   um_site_setting           um_site_setting[]
 }
 
@@ -127,7 +128,7 @@ model um_image {
   status_id                     Int?
   provider_id                   Int?
   image_name                    String                          @db.VarChar(50)
-  public_id                     Int
+  public_id                     String                          @db.VarChar(255)
   image_path                    String
   created_at                    DateTime?                       @default(now()) @db.Timestamp(6)
   updated_at                    DateTime?                       @default(now()) @db.Timestamp(6)
@@ -320,8 +321,8 @@ model um_reset_user {
 model um_role {
   role_id            Int                 @id @default(autoincrement())
   role_name          String              @db.VarChar(50)
-  role_type          String              @db.VarChar(50)
   role_description   String
+  role_type          String              @db.VarChar(50)
   um_role_permission um_role_permission?
 }
 
@@ -345,23 +346,24 @@ model um_service {
 }
 
 model um_session {
-  session_id Int      @id @default(autoincrement())
-  user_id    Int
-  site_id    Int
-  login_at   DateTime @db.Timestamp(6)
-  logout_at  DateTime @db.Timestamp(6)
-  um_site    um_site  @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_site_id")
-  um_user    um_user  @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_user_id")
+  session_id    Int       @id @default(autoincrement())
+  user_id       Int
+  site_id       Int
+  login_at      DateTime  @default(now()) @db.Timestamp(6)
+  logout_at     DateTime? @db.Timestamp(6)
+  refresh_token String    @map(" refresh_token") @db.VarChar(255)
+  um_site       um_site   @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_site_id")
+  um_user       um_user   @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_user_id")
 }
 
 model um_site {
   site_id                         Int                               @id @default(autoincrement())
   site_name                       String                            @unique @db.VarChar(50)
-  site_description                String?                           @db.VarChar(255)
-  site_api_key                    String                            @db.VarChar(64)
-  status_id                       Int
   created_at                      DateTime                          @default(now()) @db.Timestamp(6)
   updated_at                      DateTime                          @default(now()) @db.Timestamp(6)
+  site_api_key                    String                            @db.VarChar(64)
+  site_description                String?                           @db.VarChar(255)
+  status_id                       Int
   um_authentication               um_authentication[]
   um_creation_log                 um_creation_log[]
   um_deletion_log                 um_deletion_log[]
@@ -479,8 +481,8 @@ model um_user {
   user_id                         Int                               @id @default(autoincrement())
   email                           String?                           @unique @db.VarChar(255)
   created_on                      DateTime?                         @default(now()) @db.Timestamp(6)
-  updated_on                      DateTime?                         @default(now()) @db.Timestamp(6)
   status_id                       Int?
+  updated_on                      DateTime?                         @default(now()) @db.Timestamp(6)
   um_authentication               um_authentication[]
   um_creation_log                 um_creation_log[]
   um_deletion_log                 um_deletion_log[]
@@ -581,7 +583,7 @@ model um_user_site_role_permission {
   role_permission_id           Int?
   um_notification_user_site    um_notification_user_site[]
   um_site_user_group           um_site_user_group[]
-  um_user                      um_user?                    @relation(fields: [user_id], references: [user_id], onDelete: Restrict, map: "fk_um_user_site_role_permission_um_user")
+  um_user                      um_user?                    @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_um_user_site_role_permission_um_user")
   um_role_permission           um_role_permission?         @relation(fields: [role_permission_id], references: [role_permission_id], onDelete: Restrict, map: "fk_um_user_site_role_um_role_permission")
   um_site                      um_site?                    @relation(fields: [site_id], references: [site_id], onDelete: Restrict, map: "fk_um_user_site_role_um_site")
 }

@@ -43,7 +43,7 @@ module.exports.createNotification = async function (notification_user_id, user_i
 module.exports.deleteNotification = async function (req, res) {
   try {
     const { userId, siteId } = res.locals;
-    const { id } = req.params;
+    const { id } = req.body;
     const user_site_role_id = await model.getUserSiteRoleId(userId, siteId);
 
     const notification = await model.deleteNotification(id, user_site_role_id, siteId);
@@ -64,7 +64,9 @@ module.exports.getAllNotifications = async function (req, res) {
 
 module.exports.getNotificationById = async function (req, res) {
   try {
-    const notification = await model.getNotificationById(req.params.id);
+    const { id } = req.body;
+
+    const notification = await model.getNotificationById(id);
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -73,7 +75,9 @@ module.exports.getNotificationById = async function (req, res) {
 
 module.exports.getNotificationByType = async function (req, res) {
   try {
-    const notification = await model.getNotificationByType(req.params.type);
+    const { type } = req.body;
+
+    const notification = await model.getNotificationByType(type);
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -82,7 +86,9 @@ module.exports.getNotificationByType = async function (req, res) {
 
 module.exports.getNotificationByCategory = async function (req, res) {
   try {
-    const notification = await model.getNotificationByCategory(req.params.category);
+    const { category } = req.body;
+
+    const notification = await model.getNotificationByCategory(category);
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -91,7 +97,9 @@ module.exports.getNotificationByCategory = async function (req, res) {
 
 module.exports.getNotificationByTypeCategory = async function (req, res) {
   try {
-    const notification = await model.getNotificationByTypeCategory(req.params.type, req.params.category);
+    const { type, category } = req.body;
+
+    const notification = await model.getNotificationByTypeCategory(type, category);
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -100,7 +108,9 @@ module.exports.getNotificationByTypeCategory = async function (req, res) {
 
 module.exports.getNotificationBySite = async function (req, res) {
   try {
-    const notification = await model.getNotificationBySite(req.params.id);
+    const siteId = res.body.siteId || res.locals.siteId;
+
+    const notification = await model.getNotificationBySite(siteId);
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -109,7 +119,10 @@ module.exports.getNotificationBySite = async function (req, res) {
 
 module.exports.getNotificationBySiteType = async function (req, res) {
   try {
-    const notification = await model.getNotificationBySiteType(req.params.id, req.params.type);
+    const siteId = res.body.siteId || res.locals.siteId;
+    const { type } = res.body;
+
+    const notification = await model.getNotificationBySiteType(siteId, type);
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -118,7 +131,10 @@ module.exports.getNotificationBySiteType = async function (req, res) {
 
 module.exports.getNotificationBySiteCategory = async function (req, res) {
   try {
-    const notification = await model.getNotificationBySiteCategory(req.params.id, req.params.category);
+    const siteId = res.body.siteId || res.locals.siteId;
+    const { category } = res.body;
+
+    const notification = await model.getNotificationBySiteCategory(siteId, category);
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -127,7 +143,10 @@ module.exports.getNotificationBySiteCategory = async function (req, res) {
 
 module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
   try {
-    const notification = await model.getNotificationBySiteTypeCategory(req.params.id, req.params.type, req.params.category);
+    const siteId = res.body.siteId || res.locals.siteId;
+    const { type, category } = res.body;
+
+    const notification = await model.getNotificationBySiteTypeCategory(siteId, type, category);
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
