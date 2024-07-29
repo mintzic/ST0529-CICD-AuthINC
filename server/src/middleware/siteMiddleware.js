@@ -71,7 +71,7 @@ module.exports.getSiteIdBySiteApiKey = async (req, res, next) => {
       return res.status(404).json({ error: "Invalid Site API key" });
     }
 
-    res.locals.siteId = site.siteId;
+    res.locals.siteId = site.site_id;
     //console.log(site.siteId);
     next();
   } catch (error) {

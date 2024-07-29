@@ -6,17 +6,17 @@ const jwtMiddleware = require("../middleware/jwtMiddleware");
 const siteMiddleware = require("../middleware/siteMiddleware");
 
 router.get("/", notificationController.getAllNotifications);
-router.get("/:id", notificationController.getNotificationById);
-router.get("/:type/:category", notificationController.getNotificationByTypeCategory);
-router.get("/t/:type", notificationController.getNotificationByType);
-router.get("/c/:category", notificationController.getNotificationByCategory);
+router.get("/i", notificationController.getNotificationById);
+router.get("/t", notificationController.getNotificationByType);
+router.get("/c", notificationController.getNotificationByCategory);
+router.get("/t/c", notificationController.getNotificationByTypeCategory);
 
 router.get("/s", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySite);
-router.get("/s/:type/:category", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteTypeCategory);
-router.get("/s/t/:type", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteType);
-router.get("/s/c/:category", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteCategory);
+router.get("/s/t", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteType);
+router.get("/s/c", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteCategory);
+router.get("/s/t/c", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteTypeCategory);
 
 router.post("/", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, notificationController.createNotificationTask);
-router.delete("/:id", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, notificationController.deleteNotification);
+router.delete("/", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, notificationController.deleteNotification);
 
 module.exports = router;
