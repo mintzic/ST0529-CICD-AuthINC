@@ -9,16 +9,16 @@ async function queryTasks() {
     const QueryLimit = 100;
 
     // Fetching the status_id of "Pending", "Processing" and "Completed" status
-    const pendingStatus = await prisma.um_status.findFirst({
+    let pendingStatus = await prisma.um_status.findFirst({
       where: { status_name: "Pending" },
     });
-    const processingStatus = await prisma.um_status.findFirst({
+    let processingStatus = await prisma.um_status.findFirst({
       where: { status_name: "Processing" },
     });
-    const completedStatus = await prisma.um_status.findFirst({
+    let completedStatus = await prisma.um_status.findFirst({
       where: { status_name: "Completed" },
     });
-    const failedStatus = await prisma.um_status.findFirst({
+    let failedStatus = await prisma.um_status.findFirst({
       where: { status_name: "Failed" },
     });
 
@@ -72,23 +72,20 @@ async function queryTasks() {
       take: QueryLimit,
     });
 
-    if (!tasks.length) {
-      // console.log("No tasks to process\n");
-      return;
+    if (tasks.length) {
+      await Promise.all(
+        tasks.map(async (task) => {
+          // Call the function or endpoint to process the task
+          await processTask(task, completedStatus.status_id, failedStatus.status_id).then(() => {
+            console.log(`Task ${task.task_queue_id} processed successfully`);
+          });
+          // Update the task status to "Processing"
+          await updateTaskQueue(task.task_queue_id);
+        })
+      );
     }
 
     // Fetching the task_queue with status_id of "Pending" and order by PriorityStatus in descending order
-
-    await Promise.all(
-      tasks.map(async (task) => {
-        // Call the function or endpoint to process the task
-        await processTask(task, completedStatus.status_id).then(() => {
-          console.log(`Task ${task.task_queue_id} processed successfully`);
-        });
-        // Update the task status to "Processing"
-        await updateTaskQueue(task.task_queue_id, processingStatus.status_id);
-      })
-    );
   } catch (error) {
     console.error(error);
   } finally {
@@ -98,22 +95,23 @@ async function queryTasks() {
 
 async function processTask(task, completedStatus, failedStatus) {
   try {
-    const { task_queue_id, task_id, record_id, user_id, um_task } = task;
-    const { table_name, pk_name, payload_msg, task_by_user } = um_task;
-
-    // Check if payload_msg is defined
-    if (!payload_msg) {
-      console.error(`Task ${task_id} has no payload_msg`);
+    if (!task) {
+      console.error("Task not found");
       return;
     }
 
+    const { task_id, record_id, user_id, um_task } = task;
+    const { table_name, pk_name, payload_msg, task_by_user } = um_task;
+
+    // Check if payload_msg is defined
+
     if (payload_msg.task === "sendInvite") {
       // Send invite email
-      console.log(`Processing task ${task_queue_id} with task_id ${task_id}`);
+      // console.log(`Processing task ${task_queue_id} with task_id ${task_id}`);
       const { contact, msg } = payload_msg;
 
       if (contact && contact[record_id]) {
-        const site = await prisma.um_site.findFirst({ where: { site_id: content[record_id].site_id } }).then((site) => site.site_name);
+        const site = await prisma.um_site.findFirst({ where: { site_id: contact[record_id].site_id } }).then((site) => site.site_name);
 
         await MailController.sendInvite(contact[record_id].email, {
           fname: contact[record_id].firstName,
@@ -147,9 +145,9 @@ async function processTask(task, completedStatus, failedStatus) {
     }
 
     // Update the task status to "Completed"
-    await updateTaskQueue(task_queue_id, completedStatus);
+    await updateTaskQueue(task.task_queue_id, completedStatus);
   } catch (error) {
-    await updateTaskQueue(task_queue_id, failedStatus);
+    await updateTaskQueue(task.task_queue_id, failedStatus);
     console.error(error);
   }
 }
@@ -157,6 +155,6 @@ async function processTask(task, completedStatus, failedStatus) {
 module.exports.cronjob = async function (num_of_jobs) {
   for (let i = 0; i < num_of_jobs; i++) {
     await queryTasks();
-    // console.log(`Cron job ${i + 1} executed`);
+    console.log(`Cron job ${i + 1} executed`);
   }
 };
