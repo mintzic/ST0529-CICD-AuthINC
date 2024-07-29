@@ -21,21 +21,9 @@ BEGIN
             RAISE EXCEPTION 'Task ID % does not exist', p_task_id;
         END IF;
 
-        -- Check if the record_id exists in the specified table
-        IF NOT EXISTS (
-            SELECT 1 
-            FROM (
-                SELECT pk_name FROM um_task 
-                WHERE task_id = p_task_id
-            ) AS subquery
-            WHERE pk_name = v_record_id
-        ) THEN
-            RAISE EXCEPTION 'Record ID % does not exist', v_record_id;
-        END IF;
-
         -- Insert into task_queue
-        INSERT INTO task_queue (task_id, user_id, record_id, status_id, updated_at) 
-        VALUES (p_task_id, v_user_id, v_record_id, p_status_id, NOW());
+        INSERT INTO um_task_queue (task_id, user_id, record_id, status_id) 
+        VALUES (p_task_id, v_user_id, v_record_id, p_status_id);
     END LOOP;
 END;
 $$;
