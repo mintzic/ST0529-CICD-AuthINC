@@ -29,7 +29,7 @@ module.exports.createTaskQueue = async (req, res) => {
 
 module.exports.getAllTasks = async (req, res) => {
   return model
-    .getAllTaskQueue()
+    .getAllTasks()
     .then((tasks) => {
       return res.status(200).json(tasks);
     })
