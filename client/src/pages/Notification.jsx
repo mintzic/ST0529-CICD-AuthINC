@@ -1,17 +1,18 @@
 import { useState } from "react";
-import SiteNavbar from "../components/SiteNavbar";
+import SiteNavbar from "./SiteNavbar";
 import Notifications from "../components/Notifications";
 import Tasks from "../components/Tasks";
 import { Container } from "react-bootstrap";
+import "bootstrap/dist/css/bootstrap.min.css";
 
-const App = () => {
-  const [activeTab, setActiveTab] = useState('tasks');
+const Notification = () => {
+  const [activeTab, setActiveTab] = useState("tasks");
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'notifications':
+      case "notifications":
         return <Notifications />;
-      case 'tasks':
+      case "tasks":
       default:
         return <Tasks />;
     }
@@ -20,11 +21,9 @@ const App = () => {
   return (
     <div>
       <SiteNavbar setActiveTab={setActiveTab} activeTab={activeTab} />
-      <Container className="mt-5">
-        {renderContent()}
-      </Container>
+      <Container className='mt-5'>{renderContent()}</Container>
     </div>
   );
 };
 
-export default App;
+export default Notification;
