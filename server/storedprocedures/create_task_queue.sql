@@ -13,8 +13,8 @@ BEGIN
     -- Iterate over each row of the 2D array
     FOR i IN 1..array_length(p_array_of_record_id, 1) LOOP
         -- Extract record_id and user_id from the current row
-        v_record_id := p_array_of_record_id[i][1];
-        v_user_id := p_array_of_record_id[i][2];
+        v_user_id := p_array_of_record_id[i][1];
+        v_record_id := p_array_of_record_id[i][2];
 
         -- Check if the task_id exists in um_task
         IF NOT EXISTS (SELECT 1 FROM um_task WHERE task_id = p_task_id) THEN
