@@ -10,7 +10,7 @@ router.get("/t/i", taskController.getTaskById);
 
 router.get("/q", taskController.getAllQueue);
 router.delete("q", taskController.deleteQueue);
-router.get("/q/i", taskController.getQueueById);
+router.get("/q/i", taskController.getQueueByTaskId);
 
 // router.post("/", taskController.createTask);
 
