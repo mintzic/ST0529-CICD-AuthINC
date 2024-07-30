@@ -8,7 +8,8 @@ const siteMiddleware = require("../middleware/siteMiddleware");
 
 const upload = multer();
 
-router.post("/i", upload.single("file"), mailController.getEmails, siteMiddleware.getSiteIdBySiteApiKey, mailController.createInviteTask);
+router.post("/c", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, mailController.createEmailTask);
+router.post("/i", upload.single("file"), mailController.getEmails, mailController.createInviteTask);
 router.post("/v", mailController.createVerificationTask);
 router.post("/r", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, mailController.createResetPasswordTask);
 

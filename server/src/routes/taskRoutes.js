@@ -4,13 +4,13 @@ const taskController = require("../controllers/taskController");
 
 const router = express.Router();
 
-router.get("/", taskController.getAllTasks);
-router.get("/:id", taskController.getTaskById);
-router.delete("/:id", taskController.deleteTask);
+router.get("/t", taskController.getAllTasks);
+router.delete("/t", taskController.deleteTask);
+router.get("/t/i", taskController.getTaskById);
 
 router.get("/q", taskController.getAllQueue);
-router.get("/:id", taskController.getQueueById);
-router.delete("/:id", taskController.deleteQueue);
+router.delete("q", taskController.deleteQueue);
+router.get("/q/i", taskController.getQueueById);
 
 // router.post("/", taskController.createTask);
 

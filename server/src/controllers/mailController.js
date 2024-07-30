@@ -45,7 +45,7 @@ module.exports.sendInvite = async (email, payload) => {
   const mailOptions = {
     from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
     to: email,
-    subject: "AuthINC Test Email",
+    subject: "AuthINC Invitation 🌱",
     text: "You have been invited to join our platform",
     html: htmlContent,
     attachments: [
@@ -70,7 +70,7 @@ module.exports.sendInvite = async (email, payload) => {
   });
 };
 
-module.exports.sendVerification = async (email, payload) => {
+module.exports.sendVerification = async (email, payload, callback) => {
   const htmlContent = verificationTemplate
     .replace("{{fname}}", payload.fname)
     .replace("{{code}}", payload.code)
@@ -96,12 +96,7 @@ module.exports.sendVerification = async (email, payload) => {
     ],
   };
 
-  transporter.sendMail(mailOptions, (error, info) => {
-    if (error) {
-      throw error;
-    }
-    console.log("Email sent: " + info.response);
-  });
+  transporter.sendMail(mailOptions, callback);
 };
 
 module.exports.sendResetPassword = async (email, payload) => {
@@ -137,14 +132,21 @@ module.exports.sendResetPassword = async (email, payload) => {
   });
 };
 
+module.exports.createEmailTask = async (req, res) => {
+  try {
+  } catch (error) {
+    res.status(500).send("Error creating task");
+  }
+};
+
 /**
  * Create a task in the task table and send invites to multiple emails
  * using the task queue table
  */
 module.exports.createInviteTask = async (req, res, next) => {
   try {
-    const { contact, userId, siteId } = res.locals;
-    const { url } = req.body;
+    const { contact } = res.locals;
+    const { url, userId, siteId } = req.body;
     const data = {
       tableName: null,
       pkName: null,
@@ -172,7 +174,12 @@ module.exports.createInviteTask = async (req, res, next) => {
  */
 module.exports.createVerificationTask = async (req, res) => {
   try {
-    const { firstName, siteId, email, code } = req.body;
+    const { siteId, email, code } = req.body;
+
+    // Test if the email is valid
+    if (!validator.isEmail(email)) {
+      return res.status(400).send("Invalid email address");
+    }
 
     const data = {
       tableName: null,
@@ -198,7 +205,7 @@ module.exports.createVerificationTask = async (req, res) => {
 
 module.exports.createResetPasswordTask = async (req, res) => {
   try {
-    const { url } = res.body;
+    const { url } = req.body;
     const { userId, siteId } = res.locals;
     const data = {
       tableName: null,
@@ -228,6 +235,9 @@ module.exports.createResetPasswordTask = async (req, res) => {
 module.exports.getEmails = function (req, res, next) {
   if (!req.file || !req.file.buffer) {
     return res.status(400).send("No file uploaded.");
+  } else if (req.file.mimetype !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
+    // Refers to https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/MIME_types/Common_types
+    return res.status(400).send("Invalid file format. Please upload an Excel file.");
   }
 
   try {
@@ -249,6 +259,10 @@ module.exports.getEmails = function (req, res, next) {
         result.invalidContacts.push({ email, firstName, lastName, siteId });
       }
     });
+
+    if (result.validContacts.length === 0) {
+      return res.status(400).send("No valid email addresses found in the file.");
+    }
 
     res.locals.contact = result;
     next();
