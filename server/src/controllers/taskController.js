@@ -75,11 +75,11 @@ module.exports.getAllQueue = async (req, res) => {
     });
 };
 
-module.exports.getQueueById = async (req, res) => {
+module.exports.getQueueByTaskId = async (req, res) => {
   const { id } = req.body;
 
   return model
-    .getTaskQueueById(id)
+    .getTaskQueueByTaskId(id)
     .then((task) => {
       return res.status(200).json(task);
     })
