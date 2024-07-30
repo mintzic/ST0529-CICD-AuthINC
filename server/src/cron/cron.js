@@ -73,19 +73,21 @@ async function queryTasks() {
     });
 
     if (tasks.length) {
+      let taskCount = tasks.length;
+
       await Promise.all(
         tasks.map(async (task) => {
           // Call the function or endpoint to process the task
-          await processTask(task, completedStatus.status_id, failedStatus.status_id).then(() => {
-            console.log(`Task ${task.task_queue_id} processed successfully`);
-          });
+          await processTask(task, completedStatus.status_id, failedStatus.status_id);
           // Update the task status to "Processing"
           await updateTaskQueue(task.task_queue_id);
         })
       );
+
+      return taskCount;
     }
 
-    // Fetching the task_queue with status_id of "Pending" and order by PriorityStatus in descending order
+    return 0;
   } catch (error) {
     console.error(error);
   } finally {
@@ -126,7 +128,13 @@ async function processTask(task, completedStatus, failedStatus) {
       const site = await prisma.um_site.findFirst({ where: { site_id: siteId } }).then((site) => site.site_name);
 
       // Send verification email
-      await MailController.sendVerification(email, { fname: firstName, site: site, code: code });
+      await MailController.sendVerification(email, { fname: firstName, site: site, code: code }, (error, info) => {
+        if (error) {
+          console.error(error);
+        } else {
+          console.log("Email sent: " + info.response);
+        }
+      });
     } else if (payload_msg.task === "sendNotification") {
       await NotificationController.createNotification(
         task_by_user,
@@ -148,13 +156,17 @@ async function processTask(task, completedStatus, failedStatus) {
     await updateTaskQueue(task.task_queue_id, completedStatus);
   } catch (error) {
     await updateTaskQueue(task.task_queue_id, failedStatus);
-    console.error(error);
   }
 }
 
 module.exports.cronjob = async function (num_of_jobs) {
+  console.log("\n--------------------------------------");
+  console.log(`Executing ${num_of_jobs} cron jobs`);
   for (let i = 0; i < num_of_jobs; i++) {
-    await queryTasks();
-    console.log(`Cron job ${i + 1} executed`);
+    const startTimeStamp = new Date().getTime();
+    await queryTasks().then((result) => {
+      console.log(`Cron job ${i + 1} executed. Time taken: ${(new Date().getTime() - startTimeStamp) / 1000} seconds for ${result} tasks`);
+    });
   }
+  console.log("--------------------------------------");
 };

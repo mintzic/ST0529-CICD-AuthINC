@@ -9,10 +9,8 @@ module.exports.createTaskQueueModel = async function (array_of_user_record_id, t
       CALL create_task_queue(${task_id}::INT, ${pgArray}::INT[][], ${status_id}::INT);
     `;
 
-    console.log("Task queue created", result);
     return result;
   } catch (error) {
-    console.error(error);
     throw error;
   } finally {
     await prisma.$disconnect();
@@ -21,8 +19,6 @@ module.exports.createTaskQueueModel = async function (array_of_user_record_id, t
 
 module.exports.createTaskModel = async function (tableName, pkName, payloadMsg, priorityStatus, taskByUser, siteId, userId) {
   try {
-    console.log("Creating task");
-
     const result = await prisma.$transaction(async (tx) => {
       const response = await tx.$queryRaw`
         SELECT create_task(
@@ -36,14 +32,11 @@ module.exports.createTaskModel = async function (tableName, pkName, payloadMsg, 
         ) AS task_id;
       `;
 
-      console.log(response);
-
       return response[0].task_id;
     });
 
     return result;
   } catch (error) {
-    console.error("Error creating task:", error);
     throw error;
   }
 };
@@ -73,10 +66,10 @@ module.exports.getAllTaskQueue = async function () {
     });
 };
 
-module.exports.getTaskQueueById = async function (taskQueueId) {
+module.exports.getTaskQueueByTaskId = async function (taskId) {
   return prisma.um_task_queue
     .findUnique({
-      where: { task_queue_id: taskQueueId },
+      where: { task_id: taskId },
     })
     .catch(function (error) {
       throw error;

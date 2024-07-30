@@ -43,7 +43,7 @@ module.exports.checkApiServiceAvailability = async (req, res, next) => {
       },
     });
 
-    if (!siteSetting || !siteSetting.isEnabled) {
+    if (!siteSetting || !siteSetting.is_enabled) {
       return res.status(403).json({ message: "API service is not enabled for this site" });
     }
 

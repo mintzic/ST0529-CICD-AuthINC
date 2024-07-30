@@ -39,7 +39,7 @@ module.exports.getAllTasks = async (req, res) => {
 };
 
 module.exports.getTaskById = async (req, res) => {
-  const { id } = req.params;
+  const { id } = req.body;
 
   return model
     .getTaskQueueById(id)
@@ -52,7 +52,7 @@ module.exports.getTaskById = async (req, res) => {
 };
 
 module.exports.deleteTask = async (req, res) => {
-  const { id } = req.params;
+  const { id } = req.body;
 
   return model
     .deleteTask(id)
@@ -76,7 +76,7 @@ module.exports.getAllQueue = async (req, res) => {
 };
 
 module.exports.getQueueById = async (req, res) => {
-  const { id } = req.params;
+  const { id } = req.body;
 
   return model
     .getTaskQueueById(id)
@@ -89,7 +89,7 @@ module.exports.getQueueById = async (req, res) => {
 };
 
 module.exports.deleteQueue = async (req, res) => {
-  const { id } = req.params;
+  const { id } = req.body;
 
   return model
     .deleteTaskQueue(id)
