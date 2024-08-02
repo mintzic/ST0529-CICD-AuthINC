@@ -34,7 +34,7 @@ transporter.verify((error, success) => {
   }
 });
 
-module.exports.sendInvite = async (email, payload) => {
+module.exports.sendInvite = async (email, payload, callback) => {
   const htmlContent = inviteTemplate
     .replace("{{site}}", payload.site)
     .replace("{{site-desc}}", payload.site)
@@ -47,27 +47,25 @@ module.exports.sendInvite = async (email, payload) => {
     to: email,
     subject: "AuthINC Invitation 🌱",
     text: "You have been invited to join our platform",
-    html: htmlContent,
-    attachments: [
-      {
-        filename: "image-1.png",
-        path: path.join(__dirname, "../templates/inviteTemplate/images/image-1.png"),
-        cid: "image-1",
-      },
-      {
-        filename: "image-2.png",
-        path: path.join(__dirname, "../templates/inviteTemplate/images/image-2.png"),
-        cid: "image-2",
-      },
-    ],
+    html: payload.template || htmlContent,
+    attachments:
+      payload.template == undefined
+        ? [
+            {
+              filename: "image-1.png",
+              path: path.join(__dirname, "../templates/inviteTemplate/images/image-1.png"),
+              cid: "image-1",
+            },
+            {
+              filename: "image-2.png",
+              path: path.join(__dirname, "../templates/inviteTemplate/images/image-2.png"),
+              cid: "image-2",
+            },
+          ]
+        : null,
   };
 
-  transporter.sendMail(mailOptions, (error, info) => {
-    if (error) {
-      console.log("Error sending email:", error);
-    }
-    console.log("Email sent: " + info);
-  });
+  transporter.sendMail(mailOptions, callback);
 };
 
 module.exports.sendVerification = async (email, payload, callback) => {
@@ -99,7 +97,7 @@ module.exports.sendVerification = async (email, payload, callback) => {
   transporter.sendMail(mailOptions, callback);
 };
 
-module.exports.sendResetPassword = async (email, payload) => {
+module.exports.sendResetPassword = async (email, payload, callback) => {
   const htmlContent = resetTemplate
     .replace("{{site}}", payload.site)
     .replace("{{site-desc}}", payload.site)
@@ -124,12 +122,7 @@ module.exports.sendResetPassword = async (email, payload) => {
     ],
   };
 
-  transporter.sendMail(mailOptions, (error, info) => {
-    if (error) {
-      throw error;
-    }
-    console.log("Email sent: " + info.response);
-  });
+  transporter.sendMail(mailOptions, callback);
 };
 
 module.exports.createEmailTask = async (req, res) => {
@@ -150,19 +143,14 @@ module.exports.createInviteTask = async (req, res, next) => {
     const data = {
       tableName: null,
       pkName: null,
-      payloadMsg: { task: "sendInvite", contact: contact.validContacts, msg: url },
+      payloadMsg: { task: "sendInvite", contact: contact.validContacts, content: url },
       priorityStatus: "High",
       taskByUser: parseInt(userId),
       siteId: parseInt(siteId),
-      userId: parseInt(userId),
     };
 
-    const task_id = await taskModel.createTaskModel(...Object.values(data));
-    const status_id = await taskModel.getStatusId("Pending");
-    const array = contact.validContacts.map((i, idx) => [idx, null]);
-
-    await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
-      res.status(200).json({ validEmails: contact.validContacts, invalidEmails: contact.invalidContacts });
+    await taskModel.createTaskModel(...Object.values(data)).then(() => {
+      res.status(200).send();
     });
   } catch (error) {
     res.status(500).send("Error creating task");
@@ -188,14 +176,9 @@ module.exports.createVerificationTask = async (req, res) => {
       priorityStatus: "High",
       taskByUser: null,
       siteId: parseInt(siteId),
-      userId: null,
     };
 
-    const task_id = await taskModel.createTaskModel(...Object.values(data));
-    const status_id = await taskModel.getStatusId("Pending");
-    const array = [[null, null]];
-
-    await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
+    await taskModel.createTaskModel(...Object.values(data)).then(() => {
       res.status(200).send();
     });
   } catch (error) {
@@ -205,7 +188,7 @@ module.exports.createVerificationTask = async (req, res) => {
 
 module.exports.createResetPasswordTask = async (req, res) => {
   try {
-    const { url } = req.body;
+    const { token } = req.body;
     const { userId, siteId } = res.locals;
     const data = {
       tableName: null,
@@ -217,11 +200,7 @@ module.exports.createResetPasswordTask = async (req, res) => {
       userId: parseInt(userId),
     };
 
-    const task_id = await taskModel.createTaskModel(...Object.values(data));
-    const status_id = await taskModel.getStatusId("Pending");
-    const array = [[null, userId]];
-
-    await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
+    await taskModel.createTaskModel(...Object.values(data)).then(() => {
       res.status(200).send();
     });
   } catch (error) {
