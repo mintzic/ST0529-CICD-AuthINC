@@ -13,10 +13,9 @@ DECLARE
     v_task_id INT;
     v_data_arr JSONB;
     v_create_access BOOLEAN;
-    v_modified_payload JSONB := '{}'::JSONB;
+    v_array_of_payload JSONB[] := '{}';
     v_array_of_record_id INT[][] := '{}';
-    v_content TEXT;
-    v_index INT := 0; -- Initialize the index counter
+    v_index INT := 1; -- Initialize the index counter to 1
     v_value JSONB;
     v_status_id INT;
 BEGIN
@@ -31,72 +30,60 @@ BEGIN
     END IF;
 
     IF v_create_access THEN
-        -- Extract existing content as TEXT
-        v_content := COALESCE(p_payload->>'content', '');
-
-        -- Initialize modified payload with task name and content
-        v_modified_payload := jsonb_build_object(
-            'task', p_task_name,
-            'content', v_content
-        );
-
-        -- Initialize an empty JSONB array for 'data'
-        v_modified_payload := jsonb_set(v_modified_payload, '{data}', '[]'::JSONB);
-
         -- Loop through the 'data' array and build the 2D array
         FOR v_data_arr IN SELECT * FROM jsonb_array_elements(p_payload->'data')
         LOOP
+            -- Initialize modified payload with task name and content
+            v_array_of_payload[v_index] := jsonb_build_object(
+                'task', p_task_name,
+                'content', COALESCE(p_payload->>'content', ''),
+                'template', COALESCE(p_payload->>'template', '')
+            );
+
             -- Handle if the data element is a number or integer
             IF jsonb_typeof(v_data_arr) = 'number' THEN
                 IF p_table_name = 'um_user' THEN
-                    -- Format for 'um_user' table: [[value, null]]
-                    v_modified_payload := jsonb_set(
-                        v_modified_payload,
-                        ARRAY['data', v_index::text],
-                        jsonb_build_array(v_data_arr, NULL)
+                    -- Format for 'um_user' table: [null]
+                    v_array_of_payload[v_index] := jsonb_set(
+                        v_array_of_payload[v_index],
+                        '{data}', jsonb_build_array(NULL)
                     );
                     v_array_of_record_id := array_cat(
                         v_array_of_record_id,
                         ARRAY[ARRAY[v_data_arr::INT, NULL::INT]]
                     );
-                    -- Increment the index
-                    v_index := v_index + 1;
                 ELSE
-                    -- Format for other tables: [[null, value]]
-                    v_modified_payload := jsonb_set(
-                        v_modified_payload,
-                        ARRAY['data', v_index::text],
-                        jsonb_build_array(NULL, v_data_arr)
+                    -- Format for other tables: [null]
+                    v_array_of_payload[v_index] := jsonb_set(
+                        v_array_of_payload[v_index],
+                        '{data}', jsonb_build_array(NULL)
                     );
                     v_array_of_record_id := array_cat(
                         v_array_of_record_id,
                         ARRAY[ARRAY[NULL::INT, v_data_arr::INT]]
                     );
-                    -- Increment the index
-                    v_index := v_index + 1;
                 END IF;
             ELSE
                 -- Handle if the data element is an object or other types
                 v_value := v_data_arr;
 
-                -- Format for other tables: [[value, index]]
-                v_modified_payload := jsonb_set(
-                    v_modified_payload,
-                    ARRAY['data', v_index::text],
-                    jsonb_build_array(v_value, v_index)
+                -- Format for other tables: [value]
+                v_array_of_payload[v_index] := jsonb_set(
+                    v_array_of_payload[v_index],
+                    '{data}', jsonb_build_array(v_value)
                 );
                 v_array_of_record_id := array_cat(
                     v_array_of_record_id,
-                    ARRAY[ARRAY[NULL::INT, v_index]]
+                    ARRAY[ARRAY[NULL::INT, NULL::INT]]
                 );
-                -- Increment the index
-                v_index := v_index + 1;
             END IF;
+            -- Increment the index
+            v_index := v_index + 1;
         END LOOP;
 
         -- Insert into um_task table
-        INSERT INTO um_task (table_name, pk_name, payload_msg, priority, task_by_user)
-        VALUES (p_table_name, p_pk_name, v_modified_payload, COALESCE(p_priority::priority_status, 'Low'::priority_status), p_task_by_user)
+        INSERT INTO um_task (task_name ,table_name, pk_name, priority, task_by_user)
+        VALUES (p_task_name, p_table_name, p_pk_name, COALESCE(p_priority::priority_status, 'Low'::priority_status), p_task_by_user)
         RETURNING task_id INTO v_task_id;
 
         IF NOT EXISTS (SELECT 1 FROM um_status WHERE status_name = 'Pending') THEN
@@ -106,7 +93,7 @@ BEGIN
         END IF;
 
         -- Call create_task_queue procedure
-        CALL create_task_queue(v_task_id, v_array_of_record_id, v_status_id);
+        CALL create_task_queue(v_task_id, v_array_of_record_id, v_array_of_payload, v_status_id);
 
         -- Optionally call other procedures or log creation
         -- CALL log_creation(p_task_by_user, p_site_id, 'um_task', v_task_id);
