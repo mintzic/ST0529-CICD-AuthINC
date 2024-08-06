@@ -48,21 +48,20 @@ module.exports.sendInvite = async (email, payload, callback) => {
     subject: "AuthINC Invitation 🌱",
     text: "You have been invited to join our platform",
     html: payload.template || htmlContent,
-    attachments:
-      payload.template == undefined
-        ? [
-            {
-              filename: "image-1.png",
-              path: path.join(__dirname, "../templates/inviteTemplate/images/image-1.png"),
-              cid: "image-1",
-            },
-            {
-              filename: "image-2.png",
-              path: path.join(__dirname, "../templates/inviteTemplate/images/image-2.png"),
-              cid: "image-2",
-            },
-          ]
-        : null,
+    attachments: !payload.template
+      ? [
+          {
+            filename: "image-1.png",
+            path: path.join(__dirname, "../templates/inviteTemplate/images/image-1.png"),
+            cid: "image-1",
+          },
+          {
+            filename: "image-2.png",
+            path: path.join(__dirname, "../templates/inviteTemplate/images/image-2.png"),
+            cid: "image-2",
+          },
+        ]
+      : null,
   };
 
   transporter.sendMail(mailOptions, callback);
@@ -70,8 +69,7 @@ module.exports.sendInvite = async (email, payload, callback) => {
 
 module.exports.sendVerification = async (email, payload, callback) => {
   const htmlContent = verificationTemplate
-    .replace("{{fname}}", payload.fname)
-    .replace("{{code}}", payload.code)
+    .replace("{{code}}", payload.content)
     .replace("{{site}}", payload.site)
     .replace("{{site-foo}}", payload.site);
 
@@ -79,19 +77,21 @@ module.exports.sendVerification = async (email, payload, callback) => {
     from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: "Verify Email",
-    html: htmlContent,
-    attachments: [
-      {
-        filename: "image-1.png",
-        path: path.join(__dirname, "../templates/verificationTemplate/images/image-1.png"),
-        cid: "image-1",
-      },
-      {
-        filename: "image-2.png",
-        path: path.join(__dirname, "../templates/verificationTemplate/images/image-2.png"),
-        cid: "image-2",
-      },
-    ],
+    html: payload.template || htmlContent,
+    attachments: !payload.template
+      ? [
+          {
+            filename: "image-1.png",
+            path: path.join(__dirname, "../templates/verificationTemplate/images/image-1.png"),
+            cid: "image-1",
+          },
+          {
+            filename: "image-2.png",
+            path: path.join(__dirname, "../templates/verificationTemplate/images/image-2.png"),
+            cid: "image-2",
+          },
+        ]
+      : null,
   };
 
   transporter.sendMail(mailOptions, callback);
@@ -101,7 +101,7 @@ module.exports.sendResetPassword = async (email, payload, callback) => {
   const htmlContent = resetTemplate
     .replace("{{site}}", payload.site)
     .replace("{{site-desc}}", payload.site)
-    .replace("{{url}}", payload.url);
+    .replace("{{url}}", payload.content);
 
   const mailOptions = {
     from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
@@ -140,7 +140,9 @@ module.exports.createInviteTask = async (req, res, next) => {
   try {
     const { contact } = res.locals;
     const { url, userId, siteId } = req.body;
+
     const data = {
+      taskName: "sendInvite",
       tableName: null,
       pkName: null,
       payloadMsg: { task: "sendInvite", contact: contact.validContacts, content: url },
@@ -149,9 +151,8 @@ module.exports.createInviteTask = async (req, res, next) => {
       siteId: parseInt(siteId),
     };
 
-    await taskModel.createTaskModel(...Object.values(data)).then(() => {
-      res.status(200).send();
-    });
+    await taskModel.createTaskModel(...Object.values(data));
+    res.status(200).send();
   } catch (error) {
     res.status(500).send("Error creating task");
   }
@@ -162,47 +163,53 @@ module.exports.createInviteTask = async (req, res, next) => {
  */
 module.exports.createVerificationTask = async (req, res) => {
   try {
-    const { siteId, email, code } = req.body;
+    const { userId, siteId, token } = req.body;
+    let email = req.body.email;
 
-    // Test if the email is valid
-    if (!validator.isEmail(email)) {
-      return res.status(400).send("Invalid email address");
+    if (email) {
+      if (!validator.isEmail(email)) {
+        return res.status(400).send("Invalid email address");
+      }
     }
 
     const data = {
-      tableName: null,
-      pkName: null,
-      payloadMsg: { task: "sendVerification", siteId: siteId, firstName: firstName, email: email, code: code },
+      taskName: "sendVerification",
+      tableName: userId ? "um_user" : null,
+      pkName: userId ? "user_id" : null,
+      payload: { data: email ? [email] : [parseInt(userId)], content: token, siteId: siteId },
       priorityStatus: "High",
-      taskByUser: null,
+      taskByUser: parseInt(userId) || null,
       siteId: parseInt(siteId),
     };
 
-    await taskModel.createTaskModel(...Object.values(data)).then(() => {
-      res.status(200).send();
-    });
+    // console.log("Received: ", data);
+
+    await taskModel.createTaskModel(...Object.values(data));
+    res.status(200).send();
   } catch (error) {
+    console.log(error);
     res.status(500).send("Error creating task");
   }
 };
 
+// This function is for debugging purposes
 module.exports.createResetPasswordTask = async (req, res) => {
   try {
-    const { token } = req.body;
-    const { userId, siteId } = res.locals;
+    const { token, email } = req.body;
+    const { userId, siteId } = res.body; // for debugging, keep to req.body
+
     const data = {
+      taskName: "sendResetPassword",
       tableName: null,
       pkName: null,
-      payloadMsg: { task: "sendResetPassword", msg: url },
+      payload: { task: "sendResetPassword", data: email ? [email] : null, content: token },
       priorityStatus: "High",
       taskByUser: parseInt(userId),
       siteId: parseInt(siteId),
-      userId: parseInt(userId),
     };
 
-    await taskModel.createTaskModel(...Object.values(data)).then(() => {
-      res.status(200).send();
-    });
+    await taskModel.createTaskModel(...Object.values(data));
+    res.status(200).send();
   } catch (error) {
     res.status(500).send("Error creating task");
   }
