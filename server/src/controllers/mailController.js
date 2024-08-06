@@ -107,19 +107,21 @@ module.exports.sendResetPassword = async (email, payload, callback) => {
     from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: "Reset Password",
-    html: htmlContent,
-    attachments: [
-      {
-        filename: "image-1.png",
-        path: path.join(__dirname, "../templates/resetTemplate/images/image-1.png"),
-        cid: "image-1",
-      },
-      {
-        filename: "image-2.png",
-        path: path.join(__dirname, "../templates/resetTemplate/images/image-2.png"),
-        cid: "image-2",
-      },
-    ],
+    html: payload.template || htmlContent,
+    attachments: !payload.template
+      ? [
+          {
+            filename: "image-1.png",
+            path: path.join(__dirname, "../templates/resetTemplate/images/image-1.png"),
+            cid: "image-1",
+          },
+          {
+            filename: "image-2.png",
+            path: path.join(__dirname, "../templates/resetTemplate/images/image-2.png"),
+            cid: "image-2",
+          },
+        ]
+      : null,
   };
 
   transporter.sendMail(mailOptions, callback);
@@ -163,8 +165,7 @@ module.exports.createInviteTask = async (req, res, next) => {
  */
 module.exports.createVerificationTask = async (req, res) => {
   try {
-    const { userId, siteId, token } = req.body;
-    let email = req.body.email;
+    const { userId, siteId, token, email } = req.body;
 
     if (email) {
       if (!validator.isEmail(email)) {
@@ -195,18 +196,19 @@ module.exports.createVerificationTask = async (req, res) => {
 // This function is for debugging purposes
 module.exports.createResetPasswordTask = async (req, res) => {
   try {
-    const { token, email } = req.body;
-    const { userId, siteId } = res.body; // for debugging, keep to req.body
+    const { token, email, userId, siteId } = req.body;
 
     const data = {
       taskName: "sendResetPassword",
-      tableName: null,
-      pkName: null,
-      payload: { task: "sendResetPassword", data: email ? [email] : null, content: token },
+      tableName: userId ? "um_user" : null,
+      pkName: userId ? "user_id" : null,
+      payload: { data: email ? [email] : [parseInt(userId)], content: token, siteId: siteId },
       priorityStatus: "High",
-      taskByUser: parseInt(userId),
+      taskByUser: parseInt(userId) || null,
       siteId: parseInt(siteId),
     };
+
+    // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
     res.status(200).send();
