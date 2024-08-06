@@ -35,8 +35,8 @@ BEGIN
         LOOP
             -- Initialize modified payload with task name and content
             v_array_of_payload[v_index] := jsonb_build_object(
-                'task', p_task_name,
                 'content', COALESCE(p_payload->>'content', ''),
+                'siteId', p_site_id,
                 'template', COALESCE(p_payload->>'template', '')
             );
 
@@ -60,7 +60,7 @@ BEGIN
                     );
                     v_array_of_record_id := array_cat(
                         v_array_of_record_id,
-                        ARRAY[ARRAY[NULL::INT, v_data_arr::INT]]
+                        ARRAY[ARRAY[p_task_by_user::INT, v_data_arr::INT]]
                     );
                 END IF;
             ELSE
@@ -74,7 +74,7 @@ BEGIN
                 );
                 v_array_of_record_id := array_cat(
                     v_array_of_record_id,
-                    ARRAY[ARRAY[NULL::INT, NULL::INT]]
+                    ARRAY[ARRAY[p_task_by_user::INT, NULL::INT]]
                 );
             END IF;
             -- Increment the index
@@ -95,7 +95,7 @@ BEGIN
         -- Call create_task_queue procedure
         CALL create_task_queue(v_task_id, v_array_of_record_id, v_array_of_payload, v_status_id);
 
-        -- Optionally call other procedures or log creation
+        -- call log_creation procedure
         -- CALL log_creation(p_task_by_user, p_site_id, 'um_task', v_task_id);
     ELSE
         RAISE EXCEPTION 'Access Denied for user id: %', p_task_by_user;
