@@ -1,13 +1,15 @@
 const prisma = require("./prisma");
 
-module.exports.createTaskModel = async function (tableName, pkName, payloadMsg, priorityStatus, taskByUser, siteId) {
+module.exports.createTaskModel = async function (taskName, tableName, pkName, payload, priorityStatus, taskByUser, siteId) {
   try {
+    // console.log("Starting transaction...");
     const result = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`
         CALL create_task(
+          ${taskName}::VARCHAR,
           ${tableName}::VARCHAR,
           ${pkName}::VARCHAR,
-          ${payloadMsg}::JSONB,
+          ${payload}::JSONB,
           ${priorityStatus}::VARCHAR,
           ${taskByUser}::INT,
           ${siteId}::INT
@@ -15,9 +17,10 @@ module.exports.createTaskModel = async function (tableName, pkName, payloadMsg, 
       `;
     });
 
-    return { success: true };
+    return Promise.resolve("Task created successfully");
   } catch (error) {
-    throw error;
+    console.error("Error creating task:", error);
+    return Promise.reject(error);
   }
 };
 
