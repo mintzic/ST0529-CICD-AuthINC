@@ -11,7 +11,7 @@ model um_album {
   album_id                      Int                             @id @default(autoincrement())
   gallery_id                    Int?
   status_id                     Int?
-  album_name                    String                          @unique @db.VarChar(50)
+  album_name                    String                          @db.VarChar(50)
   album_description             String
   created_at                    DateTime?                       @default(now()) @db.Timestamp(6)
   updated_at                    DateTime?                       @default(now()) @db.Timestamp(6)
@@ -30,14 +30,13 @@ model um_authentication {
   email_verified_at DateTime?          @db.Timestamp(6)
   created_at        DateTime           @default(now()) @db.Timestamp(6)
   updated_at        DateTime?          @db.Timestamp(6)
-  access_token      String?            @db.VarChar(550)
   oauth_sub_id      Decimal?           @db.Decimal
-  refresh_token     String?            @db.VarChar(550)
   two_fa_enabled_at DateTime?          @db.Timestamp(6)
   um_oauth_provider um_oauth_provider? @relation(fields: [provider_id], references: [provider_id], onDelete: Cascade, map: "fk_provider_id")
   um_site           um_site            @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_site_id")
   um_user           um_user            @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_user_id")
-  um_request        um_request[]
+
+  @@unique([user_id, site_id], map: "unique_user_site")
 }
 
 model um_creation_log {
@@ -83,12 +82,22 @@ model um_file_type {
   um_image       um_image[]
 }
 
-model um_forgot_password {
-  forgot_password_id   Int       @id @default(autoincrement())
-  forgot_password_code String?   @db.VarChar(6)
-  created_on           DateTime? @default(now()) @db.Timestamp(6)
-  user_id              Int?
-  um_user              um_user?  @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_forgot_password_user_id")
+model um_form_configuration {
+  form_configuration_id Int                   @id @default(autoincrement())
+  form_field_id         Int
+  site_id               Int
+  created_at            DateTime?             @default(now()) @db.Timestamptz(6)
+  um_form_field         um_form_field         @relation(fields: [form_field_id], references: [form_field_id], onDelete: Cascade, map: "fk_form_configuration_form_field")
+  um_site               um_site               @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_form_configuration_site_id")
+  um_submission_value   um_submission_value[]
+}
+
+model um_form_field {
+  form_field_id         Int                     @id @default(autoincrement())
+  field_type            String                  @db.VarChar(50)
+  field_label           String                  @db.VarChar(255)
+  field_order           Int
+  um_form_configuration um_form_configuration[]
 }
 
 model um_functionalities {
@@ -118,6 +127,8 @@ model um_group {
   group_id           Int                  @id @default(autoincrement())
   group_name         String?              @db.VarChar(64)
   group_description  String?
+  site_id            Int?
+  um_site            um_site?             @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_um_group_site")
   um_site_user_group um_site_user_group[]
 }
 
@@ -144,13 +155,12 @@ model um_image {
 }
 
 model um_image_tags {
-  image_tag_id Int
-  image_id     Int
-  tag_id       Int
-  um_image     um_image @relation(fields: [image_id], references: [image_id], onDelete: Cascade, map: "fk_um_image_tags_um_image")
-  um_tags      um_tags  @relation(fields: [tag_id], references: [tag_id], onDelete: SetNull, map: "fk_um_image_tags_um_tags")
+  image_id Int
+  tag_id   Int
+  um_image um_image @relation(fields: [image_id], references: [image_id], onDelete: Cascade, map: "fk_um_image_tags_um_image")
+  um_tags  um_tags  @relation(fields: [tag_id], references: [tag_id], onDelete: SetNull, map: "fk_um_image_tags_um_tags")
 
-  @@id([image_tag_id, image_id, tag_id])
+  @@id([image_id, tag_id])
 }
 
 model um_invited_user {
@@ -264,7 +274,7 @@ model um_provider_site {
 
 model um_report {
   report_id          Int              @id @default(autoincrement())
-  report_type        String?          @db.VarChar(20)
+  report_type        String?          @db.VarChar(50)
   report_title       String?          @db.VarChar(100)
   report_description String?
   report_query       String?
@@ -276,31 +286,29 @@ model um_report {
 }
 
 model um_request {
-  request_id        Int               @id @default(autoincrement())
-  service_id        Int
-  user_id           Int
-  site_id           Int
-  auth_id           Int
-  code              String            @db.VarChar(8)
-  used              Boolean
-  created_at        DateTime          @db.Timestamp(6)
-  um_authentication um_authentication @relation(fields: [auth_id], references: [auth_id], onDelete: Cascade, map: "fk_auth_id")
-  um_service        um_service        @relation(fields: [service_id], references: [service_id], onDelete: Cascade, map: "fk_service_id")
-  um_site           um_site           @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_site_id")
+  request_id Int        @id @default(autoincrement())
+  service_id Int
+  user_id    Int
+  site_id    Int
+  used       Boolean    @default(false)
+  created_at DateTime   @default(now()) @db.Timestamp(6)
+  token      String?    @db.VarChar(550)
+  um_service um_service @relation(fields: [service_id], references: [service_id], onDelete: Cascade, map: "fk_service_id")
+  um_site    um_site    @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_site_id")
 }
 
 model um_request_log {
-  log_id          Int       @id @default(autoincrement())
-  user_id         Int?
-  site_id         Int?
-  request_method  String?   @db.VarChar(10)
-  api_requested   Json?
-  user_ip         String?   @db.VarChar(16)
-  user_os         String?   @db.VarChar(10)
-  request_success Boolean?
-  created_at      DateTime? @default(now()) @db.Timestamp(6)
-  um_site         um_site?  @relation(fields: [site_id], references: [site_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_request_site_id")
-  um_user         um_user?  @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_request_user_id")
+  log_id         Int       @id @default(autoincrement())
+  user_id        Int?
+  site_id        Int?
+  request_method String?   @db.VarChar(100)
+  api_requested  String?   @db.VarChar(200)
+  user_ip        String?   @db.VarChar(50)
+  user_os        String?   @db.VarChar(200)
+  created_at     DateTime? @default(now()) @db.Timestamp(6)
+  error_message  Json?
+  um_site        um_site?  @relation(fields: [site_id], references: [site_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_request_site_id")
+  um_user        um_user?  @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_request_user_id")
 }
 
 model um_reset_type {
@@ -367,6 +375,8 @@ model um_site {
   um_authentication               um_authentication[]
   um_creation_log                 um_creation_log[]
   um_deletion_log                 um_deletion_log[]
+  um_form_configuration           um_form_configuration[]
+  um_group                        um_group[]
   um_modification_log             um_modification_log[]
   um_oauth_key                    um_oauth_key[]
   um_provider_site                um_provider_site[]
@@ -378,7 +388,6 @@ model um_site {
   um_site_payment                 um_site_payment[]
   um_site_report                  um_site_report[]
   um_site_setting                 um_site_setting[]
-  um_user_profile_field_site      um_user_profile_field_site[]
   um_user_site_role_permission    um_user_site_role_permission[]
 }
 
@@ -445,6 +454,17 @@ model um_status {
   um_user            um_user[]
 }
 
+model um_submission_value {
+  submission_value_id   Int                    @id @default(autoincrement())
+  profile_id            Int
+  form_configuration_id Int?
+  field_value           String?
+  created_on            DateTime?              @default(now()) @db.Timestamptz(6)
+  updated_on            DateTime?              @default(now()) @db.Timestamptz(6)
+  um_form_configuration um_form_configuration? @relation(fields: [form_configuration_id], references: [form_configuration_id], onDelete: Cascade, map: "fk_submission_value_form_configuration")
+  um_user_profile       um_user_profile        @relation(fields: [profile_id], references: [profile_id], onDelete: Cascade, map: "fk_submission_value_user_profile")
+}
+
 model um_tags {
   tag_id        Int             @id @default(autoincrement())
   tag_name      String          @unique @db.VarChar
@@ -453,9 +473,9 @@ model um_tags {
 
 model um_task {
   task_id       Int             @id @default(autoincrement())
+  task_name     String          @db.VarChar(100)
   table_name    String?         @db.VarChar(100)
   pk_name       String?         @db.VarChar(80)
-  payload_msg   Json?
   priority      priority_status @default(Low)
   task_by_user  Int?
   created_at    DateTime        @default(now())
@@ -467,6 +487,7 @@ model um_task_queue {
   task_queue_id Int       @id @default(autoincrement())
   task_id       Int
   user_id       Int?
+  payload       Json
   record_id     Int?
   status_id     Int
   updated_at    DateTime  @default(now())
@@ -486,7 +507,6 @@ model um_user {
   um_authentication               um_authentication[]
   um_creation_log                 um_creation_log[]
   um_deletion_log                 um_deletion_log[]
-  um_forgot_password              um_forgot_password[]
   um_modification_log             um_modification_log[]
   um_request_log                  um_request_log[]
   um_reset_user                   um_reset_user[]
@@ -538,42 +558,14 @@ model um_user_image_role_permission {
 }
 
 model um_user_profile {
-  profile_id                    Int                             @id @default(autoincrement())
-  profile_name                  String?                         @unique @db.VarChar(64)
-  profile_pin                   String?                         @db.VarChar(6)
-  created_on                    DateTime?                       @default(now()) @db.Timestamp(6)
-  updated_on                    DateTime?                       @default(now()) @db.Timestamp(6)
-  user_id                       Int?
-  um_user                       um_user?                        @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_user_profile_user_id")
-  um_user_profile_field_details um_user_profile_field_details[]
-}
-
-model um_user_profile_field {
-  field_key_id               Int                          @id @default(autoincrement())
-  field_name                 String?                      @unique @db.VarChar(255)
-  um_user_profile_field_site um_user_profile_field_site[]
-}
-
-model um_user_profile_field_details {
-  profile_id                 Int                         @default(autoincrement())
-  field_key_id               Int
-  field_value                String?                     @db.VarChar(255)
-  created_on                 DateTime?                   @default(now()) @db.Timestamp(6)
-  updated_on                 DateTime?                   @default(now()) @db.Timestamp(6)
-  field_site_id              Int?
-  um_user_profile            um_user_profile             @relation(fields: [profile_id], references: [profile_id], onDelete: Cascade, map: "fk_user_profile_field_details_profile_id")
-  um_user_profile_field_site um_user_profile_field_site? @relation(fields: [field_site_id], references: [field_site_id], onDelete: Cascade, map: "fk_user_profile_field_details_site_id")
-
-  @@id([profile_id, field_key_id])
-}
-
-model um_user_profile_field_site {
-  field_site_id                 Int                             @id @default(autoincrement())
-  field_key_id                  Int?
-  site_id                       Int?
-  um_user_profile_field_details um_user_profile_field_details[]
-  um_user_profile_field         um_user_profile_field?          @relation(fields: [field_key_id], references: [field_key_id], onDelete: Cascade, map: "fk_user_profile_field_site_key_id")
-  um_site                       um_site?                        @relation(fields: [site_id], references: [site_id], onDelete: Cascade, map: "fk_user_profile_field_site_site_id")
+  profile_id          Int                   @id @default(autoincrement())
+  profile_name        String?               @unique @db.VarChar(64)
+  profile_pin         String                @db.VarChar(255)
+  created_on          DateTime?             @default(now()) @db.Timestamp(6)
+  updated_on          DateTime?             @default(now()) @db.Timestamp(6)
+  user_id             Int?
+  um_submission_value um_submission_value[]
+  um_user             um_user?              @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_user_profile_user_id")
 }
 
 model um_user_site_role_permission {

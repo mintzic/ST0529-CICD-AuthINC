@@ -11,6 +11,8 @@ const upload = multer();
 router.post("/c", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, mailController.createEmailTask);
 router.post("/i", upload.single("file"), mailController.getEmails, mailController.createInviteTask);
 router.post("/v", mailController.createVerificationTask);
-router.post("/r", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, mailController.createResetPasswordTask);
+// router.post("/r", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, mailController.createResetPasswordTask);
+// Debugging
+router.post("/r", mailController.createResetPasswordTask);
 
 module.exports = router;
