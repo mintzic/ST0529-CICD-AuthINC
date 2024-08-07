@@ -1,18 +1,38 @@
 import { useState, useEffect } from "react";
-import { Container, Row, Col, Form, Button, Table, Card, Badge, Pagination } from "react-bootstrap";
+import "tailwindcss/tailwind.css";
 
 const getStatusBadge = (status) => {
   switch (status) {
     case "pending":
-      return <Badge bg='warning'>Pending</Badge>;
+      return (
+        <span className="inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-yellow-100 text-yellow-800">
+          Pending
+        </span>
+      );
     case "in progress":
-      return <Badge bg='primary'>In Progress</Badge>;
+      return (
+        <span className="inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800">
+          In Progress
+        </span>
+      );
     case "completed":
-      return <Badge bg='success'>Completed</Badge>;
+      return (
+        <span className="inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-green-100 text-green-800">
+          Completed
+        </span>
+      );
     case "failed":
-      return <Badge bg='danger'>Failed</Badge>;
+      return (
+        <span className="inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-red-100 text-red-800">
+          Failed
+        </span>
+      );
     default:
-      return <Badge bg='secondary'>{status}</Badge>;
+      return (
+        <span className="inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
+          {status}
+        </span>
+      );
   }
 };
 
@@ -54,8 +74,12 @@ const Tasks = () => {
   const filteredTasks = tasks.filter((task) => {
     const queueItems = taskQueue.filter((queue) => queue.task_id === task.id);
     return (
-      (selectedStatus ? queueItems.some((queue) => queue.status === selectedStatus) : true) &&
-      (selectedDate ? new Date(task.createdAt).toISOString().split("T")[0] === selectedDate : true)
+      (selectedStatus
+        ? queueItems.some((queue) => queue.status === selectedStatus)
+        : true) &&
+      (selectedDate
+        ? new Date(task.createdAt).toISOString().split("T")[0] === selectedDate
+        : true)
     );
   });
 
@@ -84,86 +108,128 @@ const Tasks = () => {
   const paginate = (pageNumber) => setCurrentPage(pageNumber);
 
   return (
-    <Container className='mt-5'>
-      <Row>
-        <Col>
-          <h1>Tasks</h1>
-          <Form className='mb-4'>
-            <Row>
-              <Col>
-                <Form.Group controlId='filterStatus'>
-                  <Form.Label>Filter by Status</Form.Label>
-                  <Form.Control as='select' value={selectedStatus} onChange={handleStatusChange}>
-                    <option value=''>All Statuses</option>
-                    <option value='pending'>Pending</option>
-                    <option value='in progress'>In Progress</option>
-                    <option value='completed'>Completed</option>
-                    <option value='failed'>Failed</option>
-                  </Form.Control>
-                </Form.Group>
-              </Col>
-              <Col>
-                <Form.Group controlId='filterDate'>
-                  <Form.Label>Filter by Date</Form.Label>
-                  <Form.Control type='date' value={selectedDate} onChange={handleDateChange} />
-                </Form.Group>
-              </Col>
-              <Col>
-                <Form.Group controlId='sortOptions'>
-                  <Form.Label>Sort by</Form.Label>
-                  <Form.Control as='select' value={sortOption} onChange={handleSortChange}>
-                    <option value=''>None</option>
-                    <option value='latest'>Latest</option>
-                    <option value='earliest'>Earliest</option>
-                    <option value='A-Z'>A-Z</option>
-                    <option value='Z-A'>Z-A</option>
-                  </Form.Control>
-                </Form.Group>
-              </Col>
-              <Col className='d-flex align-items-end'>
-                <Button variant='secondary' onClick={handleClearFilters}>
-                  Clear Filters
-                </Button>
-              </Col>
-            </Row>
-          </Form>
-          {currentTasks.map((task) => (
-            <Card key={task.id} className='mb-3'>
-              <Card.Header>
-                {task.name} - {task.createdAt.toLocaleString()}
-              </Card.Header>
-              <Card.Body>
-                <Table striped bordered hover>
-                  <thead>
-                    <tr>
-                      <th>Status</th>
-                      <th>Updated At</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {taskQueue
-                      .filter((queue) => queue.task_id === task.id)
-                      .map((queue) => (
-                        <tr key={queue.id}>
-                          <td>{getStatusBadge(queue.status)}</td>
-                          <td>{queue.updatedAt.toLocaleString()}</td>
-                        </tr>
-                      ))}
-                  </tbody>
-                </Table>
-              </Card.Body>
-            </Card>
-          ))}
-          <Pagination>
-            {[...Array(totalPages)].map((_, index) => (
-              <Pagination.Item key={index + 1} active={index + 1 === currentPage} onClick={() => paginate(index + 1)}>
-                {index + 1}
-              </Pagination.Item>
-            ))}
-          </Pagination>
-        </Col>
-      </Row>
-    </Container>
+<div className="mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+  <div className="text-center">
+    <h1 className="text-5xl font-bold mb-8">Tasks</h1>
+  </div>
+  <div className="flex justify-center">
+    <form className="mb-8 grid grid-cols-1 sm:grid-cols-4 gap-4 max-w-4xl w-full">
+      <div>
+        <label
+          htmlFor="filterStatus"
+          className="block text-sm font-medium text-gray-700"
+        >
+          Filter by Status:
+        </label>
+        <select
+          id="filterStatus"
+          value={selectedStatus}
+          onChange={handleStatusChange}
+          className="mt-1 block w-full pl-3 pr-10 py-2 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+        >
+          <option value="">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="in progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="failed">Failed</option>
+        </select>
+      </div>
+      <div>
+        <label
+          htmlFor="filterDate"
+          className="block text-sm font-medium text-gray-700"
+        >
+          Filter by Date:
+        </label>
+        <input
+          type="date"
+          id="filterDate"
+          value={selectedDate}
+          onChange={handleDateChange}
+          className="mt-1 block w-full pl-3 pr-10 py-2 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+        />
+      </div>
+      <div>
+        <label
+          htmlFor="sortOptions"
+          className="block text-sm font-medium text-gray-700"
+        >
+          Sort by
+        </label>
+        <select
+          id="sortOptions"
+          value={sortOption}
+          onChange={handleSortChange}
+          className="mt-1 block w-full pl-3 pr-10 py-2 border border-gray-300 bg-white rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+        >
+          <option value="">None</option>
+          <option value="latest">Latest</option>
+          <option value="earliest">Earliest</option>
+          <option value="A-Z">A-Z</option>
+          <option value="Z-A">Z-A</option>
+        </select>
+      </div>
+      <div className="flex items-end">
+        <button
+          type="button"
+          onClick={handleClearFilters}
+          className="w-full inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-gray-500 hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
+        >
+          Clear Filters
+        </button>
+      </div>
+    </form>
+  </div>
+  <div className="grid grid-cols-1 gap-4">
+    {currentTasks.map((task) => (
+      <div
+        key={task.id}
+        className="mb-3 bg-white shadow overflow-hidden sm:rounded-lg"
+      >
+        <div className="px-4 py-5 sm:px-6">
+          <h3 className="text-lg leading-6 font-medium text-gray-900">
+            {task.name} - {new Date(task.createdAt).toLocaleString()}
+          </h3>
+        </div>
+        <div className="border-t border-gray-200">
+          <dl>
+            <div className="bg-gray-50 px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+              <dt className="text-sm font-medium text-gray-500">Status</dt>
+              <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                {getStatusBadge(task.status)}
+              </dd>
+            </div>
+            <div className="bg-white px-4 py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+              <dt className="text-sm font-medium text-gray-500">
+                Updated At
+              </dt>
+              <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                {new Date(task.updatedAt).toLocaleString()}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    ))}
+    <nav className="flex justify-center mt-4">
+      <ul className="inline-flex -space-x-px">
+        {[...Array(totalPages)].map((_, index) => (
+          <li key={index + 1}>
+            <button
+              onClick={() => paginate(index + 1)}
+              className={`py-2 px-3 leading-tight text-gray-500 bg-white border border-gray-300 hover:bg-gray-100 hover:text-gray-700 ${
+                index + 1 === currentPage ? "bg-gray-300" : ""
+              }`}
+            >
+              {index + 1}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</div>
+
   );
 };
 
