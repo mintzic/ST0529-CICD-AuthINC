@@ -22,7 +22,7 @@ module.exports.createNotificationTask = async function (req, res) {
       siteId: parseInt(siteId),
     };
 
-    console.log("Received: ", data);
+    // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
     res.status(200).send();
