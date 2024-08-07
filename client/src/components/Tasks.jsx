@@ -47,7 +47,7 @@ const Tasks = () => {
 
   useEffect(() => {
     const fetchTasks = async () => {
-      const tasksResponse = await fetch("YOUR_API_URL/tasks");
+      const tasksResponse = await fetch("https://authinc-inc2024-group2.onrender.com/api/t/t");
       const tasksData = await tasksResponse.json();
       setTasks(tasksData);
     };
