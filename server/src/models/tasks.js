@@ -49,6 +49,36 @@ module.exports.getAllTaskQueueByTaskId = async function (cursor, take, taskId) {
   }
 };
 
+module.exports.getAllTaskQueueByTaskIdAndFilter = async function (cursor, take, taskId, filter) {
+  try {
+    const taskQueues = await prisma.um_task_queue.findMany({
+      where: {
+        task_id: taskId,
+        status_id: prisma.um_status
+          .findFirst({ where: { status_name: filter }, select: { status_id: true } })
+          .then((status) => status.status_id),
+      },
+      cursor: cursor ? { task_queue_id: cursor } : undefined,
+      take: take || 10,
+      skip: cursor ? 1 : 0,
+      orderBy: {
+        task_queue_id: "desc",
+      },
+    });
+
+    const newCursor = taskQueues.length > 0 ? taskQueues[taskQueues.length - 1].task_queue_id : null;
+
+    return {
+      taskQueues,
+      cursor: newCursor,
+    };
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
 module.exports.deleteTaskQueue = async function (taskQueueId) {
   return prisma.um_task_queue
     .delete({
