@@ -35,7 +35,43 @@ module.exports.getAllTaskQueueByTaskId = async function (cursor, take, taskId) {
         task_queue_id: "desc",
       },
     });
-    return taskQueues;
+
+    const newCursor = taskQueues.length > 0 ? taskQueues[taskQueues.length - 1].task_queue_id : null;
+
+    return {
+      taskQueues,
+      cursor: newCursor,
+    };
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.getAllTaskQueueByTaskIdAndFilter = async function (cursor, take, taskId, filter) {
+  try {
+    const taskQueues = await prisma.um_task_queue.findMany({
+      where: {
+        task_id: taskId,
+        status_id: prisma.um_status
+          .findFirst({ where: { status_name: filter }, select: { status_id: true } })
+          .then((status) => status.status_id),
+      },
+      cursor: cursor ? { task_queue_id: cursor } : undefined,
+      take: take || 10,
+      skip: cursor ? 1 : 0,
+      orderBy: {
+        task_queue_id: "desc",
+      },
+    });
+
+    const newCursor = taskQueues.length > 0 ? taskQueues[taskQueues.length - 1].task_queue_id : null;
+
+    return {
+      taskQueues,
+      cursor: newCursor,
+    };
   } catch (error) {
     throw error;
   } finally {
@@ -59,14 +95,20 @@ module.exports.deleteTaskQueue = async function (taskQueueId) {
 module.exports.getAllTasks = async function (cursor, take) {
   try {
     const tasks = await prisma.um_task.findMany({
-      cursor: cursor ? { task_queue_id: cursor } : undefined,
+      cursor: cursor ? { task_id: cursor } : undefined,
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
-        task_queue_id: "desc",
+        task_id: "desc",
       },
     });
-    return tasks;
+
+    const newCursor = tasks.length > 0 ? tasks[tasks.length - 1].task_id : null;
+
+    return {
+      tasks,
+      cursor: newCursor,
+    };
   } catch (error) {
     throw error;
   } finally {
@@ -75,36 +117,45 @@ module.exports.getAllTasks = async function (cursor, take) {
 };
 
 module.exports.getTaskById = async function (taskId) {
-  return prisma.um_task
-    .findUnique({
+  try {
+    const task = await prisma.um_task.findUnique({
       where: { task_id: taskId },
-    })
-    .catch(function (error) {
-      throw error;
-    })
-    .finally(() => {
-      prisma.$disconnect();
+      include: {
+        um_task_queue: true,
+      },
     });
+    return task;
+  } catch (error) {
+    console.error("Error retrieving task:", error);
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
 };
 
-module.exports.deleteTask = async function (taskId) {
-  return prisma.um_task
-    .delete({
-      where: { task_id: taskId },
-    })
-    .catch(function (error) {
-      throw error;
-    })
-    .finally(() => {
-      prisma.$disconnect();
+module.exports.deleteTask = async function (taskId, userId, siteId) {
+  try {
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`
+        CALL delete_task(
+          ${taskId}::INT,
+          ${userId}::INT,
+          ${siteId ? `${siteId}::INT` : `NULL::INT`}
+        )`;
     });
+
+    return "Task deleted successfully";
+  } catch (error) {
+    console.error("Error deleting task:", error);
+    throw error;
+  }
 };
 
 module.exports.updateTaskQueue = async function (taskQueueId, statusId) {
   return prisma.um_task_queue
     .update({
       where: { task_queue_id: taskQueueId },
-      data: { status_id: statusId },
+      data: { status_id: statusId, updated_at: new Date() },
     })
     .catch(function (error) {
       throw error;

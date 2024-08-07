@@ -19,17 +19,17 @@ DECLARE
     v_value JSONB;
     v_status_id INT;
 BEGIN
-    -- Check access permissions
-    IF p_site_id IS NOT NULL AND p_task_by_user IS NOT NULL THEN
-        SELECT p.create_access INTO v_create_access
-        FROM um_permission p
-        JOIN um_user_site_role_permission pt ON p.permission_id = pt.role_permission_id
-        WHERE pt.user_id = p_task_by_user AND pt.site_id = p_site_id;
-    ELSE
-        v_create_access := TRUE;
-    END IF;
+    -- -- Check access permissions
+    -- IF p_site_id IS NOT NULL AND p_task_by_user IS NOT NULL THEN
+    --     SELECT p.create_access INTO v_create_access
+    --     FROM um_permission p
+    --     JOIN um_user_site_role_permission pt ON p.permission_id = pt.role_permission_id
+    --     WHERE pt.user_id = p_task_by_user AND pt.site_id = p_site_id;
+    -- ELSE
+    --     v_create_access := TRUE;
+    -- END IF;
 
-    IF v_create_access THEN
+    -- IF v_create_access THEN
         -- Loop through the 'data' array and build the 2D array
         FOR v_data_arr IN SELECT * FROM jsonb_array_elements(p_payload->'data')
         LOOP
@@ -97,8 +97,8 @@ BEGIN
 
         -- call log_creation procedure
         -- CALL log_creation(p_task_by_user, p_site_id, 'um_task', v_task_id);
-    ELSE
-        RAISE EXCEPTION 'Access Denied for user id: %', p_task_by_user;
-    END IF;
+    -- ELSE
+    --     RAISE EXCEPTION 'Access Denied for user id: %', p_task_by_user;
+    -- END IF;
 END;
 $$;
