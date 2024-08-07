@@ -21,7 +21,7 @@ module.exports.getTaskById = async (req, res) => {
   const { id } = req.body;
 
   return model
-    .getTaskQueueById(id)
+    .getTaskById(id)
     .then((task) => {
       return res.status(200).json(task);
     })
@@ -47,7 +47,7 @@ module.exports.getQueueByTaskId = async (req, res) => {
   const { id } = req.body;
 
   return model
-    .getTaskQueueByTaskId(id)
+    .getAllTaskQueueByTaskId(id)
     .then((task) => {
       return res.status(200).json(task);
     })
