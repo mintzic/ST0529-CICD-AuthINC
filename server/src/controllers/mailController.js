@@ -38,8 +38,7 @@ module.exports.sendInvite = async (email, payload, callback) => {
   const htmlContent = inviteTemplate
     .replace("{{site}}", payload.site)
     .replace("{{site-desc}}", payload.site)
-    .replace("{{fname}}", payload.fname)
-    .replace("{{url}}", payload.url);
+    .replace("{{url}}", payload.content);
 
   // send mail with defined transport object
   const mailOptions = {
@@ -141,7 +140,7 @@ module.exports.createEmailTask = async (req, res) => {
 module.exports.createInviteTask = async (req, res, next) => {
   try {
     const { contact } = res.locals;
-    const { url, userId, siteId } = req.body;
+    const { url, userId, siteId, email } = req.body;
 
     const data = {
       taskName: "sendInvite",
@@ -221,11 +220,19 @@ module.exports.createResetPasswordTask = async (req, res) => {
  * Get emails from uploaded file
  */
 module.exports.getEmails = function (req, res, next) {
-  if (!req.file || !req.file.buffer) {
-    return res.status(400).send("No file uploaded.");
+  const result = {
+    validContacts: [],
+    invalidContacts: [],
+  };
+
+  if ((!req.file || !req.file.buffer) && req.body.email) {
+    result.validContacts.push(req.body.email);
+    next();
   } else if (req.file.mimetype !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
     // Refers to https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/MIME_types/Common_types
     return res.status(400).send("Invalid file format. Please upload an Excel file.");
+  } else {
+    return res.status(400).send("No data found in the file or email address provided.");
   }
 
   try {
@@ -234,17 +241,12 @@ module.exports.getEmails = function (req, res, next) {
     const sheet = workbook.Sheets[sheetName];
     const data = xlsx.utils.sheet_to_json(sheet);
 
-    const result = {
-      validContacts: [],
-      invalidContacts: [],
-    };
-
     data.forEach((row) => {
-      const { email, firstName, lastName, site_id: siteId } = row;
+      const { email } = row;
       if (email && typeof email === "string" && validator.isEmail(email)) {
-        result.validContacts.push({ email, firstName, lastName, siteId });
+        result.validContacts.push(email);
       } else {
-        result.invalidContacts.push({ email, firstName, lastName, siteId });
+        result.invalidContacts.push(email);
       }
     });
 

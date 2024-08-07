@@ -46,7 +46,7 @@ module.exports.resetPasswdTask = async (task) => {
 
       await sendResetPassword(email, modified_payload, (error, info) => {
         if (error) {
-          console.error(error);
+          throw error;
         } else {
           console.log("Email sent: " + info.response);
         }
@@ -79,7 +79,7 @@ module.exports.resetPasswdTask = async (task) => {
 
       await sendResetPassword(email, modified_payload, (error, info) => {
         if (error) {
-          console.error(error);
+          throw error;
         } else {
           console.log("Email sent: " + info.response);
         }
