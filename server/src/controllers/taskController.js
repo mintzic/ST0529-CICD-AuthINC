@@ -44,10 +44,23 @@ module.exports.deleteTask = async (req, res) => {
 };
 
 module.exports.getQueueByTaskId = async (req, res) => {
-  const { id } = req.body;
+  const { id, cursor, take } = req.body;
 
   return model
-    .getAllTaskQueueByTaskId(id)
+    .getAllTaskQueueByTaskId(cursor, take, id)
+    .then((task) => {
+      return res.status(200).json(task);
+    })
+    .catch((error) => {
+      return res.status(500).json({ error: error.message });
+    });
+};
+
+module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
+  const { id, cursor, take, filter } = req.body;
+
+  return model
+    .getAllTaskQueueByTaskIdAndFilter(cursor, take, id, filter)
     .then((task) => {
       return res.status(200).json(task);
     })
