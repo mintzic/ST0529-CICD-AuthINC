@@ -3,32 +3,31 @@ const taskModel = require("../models/tasks");
 
 module.exports.createNotificationTask = async function (req, res) {
   try {
-    const { type_name, category_name, content, priority, userIds } = req.body;
-    const { userId, siteId } = res.locals;
+    const { type_name, category_name, content, priority } = req.body;
+    const userId = res.locals.userId || req.body.userId;
+    const siteId = res.locals.siteId || req.body.siteId;
+    let userIds = req.body.userIds;
+
+    if (!userIds) {
+      userIds = await model.getAllUsersFromSite(siteId);
+    }
+
     const data = {
-      tableName: "um_notification_user_site",
-      pkName: null,
-      payloadMsg: { task: "sendNotification", content: content, type_name: type_name, category_name: category_name, currentSiteId: siteId },
-      priorityStatus: priority.toUpperCase(),
-      taskByUser: userId,
-      siteId: siteId,
-      userId: userId,
+      taskName: "sendNotification",
+      tableName: "um_user",
+      pkName: "user_id",
+      payload: { content: content, data: userIds, siteId: siteId, others: { type: type_name, category: category_name } },
+      priorityStatus: priority[0].toUpperCase() + priority.slice(1).toLowerCase(),
+      taskByUser: parseInt(userId),
+      siteId: parseInt(siteId),
     };
 
-    const task_id = await taskModel.createTaskModel(...Object.values(data));
-    const status_id = await taskModel.getStatusId("Pending");
-    const array = Promise.all(
-      userIds.map(async (i, idx) => {
-        const user_site_role_id = await model.getUserSiteRoleId(i, siteId);
-        return [null, user_site_role_id];
-      })
-    );
+    // console.log("Received: ", data);
 
-    await taskModel.createTaskQueueModel(array, task_id, status_id).then(() => {
-      res.status(200).send();
-    });
+    await taskModel.createTaskModel(...Object.values(data));
+    res.status(200).send();
   } catch (error) {
-    res.status(500).send("Error creating task");
+    res.status(500).send("Error creating Notification task");
   }
 };
 
@@ -37,6 +36,7 @@ module.exports.createNotification = async function (notification_user_id, user_i
     return await model.createNotification(notification_user_id, user_id, site_id, type_name, content, category_type);
   } catch (error) {
     console.error("Error creating notification", error);
+    return Promise.reject(error);
   }
 };
 

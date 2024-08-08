@@ -142,15 +142,23 @@ module.exports.createInviteTask = async (req, res, next) => {
     const { contact } = res.locals;
     const { url, userId, siteId, email } = req.body;
 
+    if (email) {
+      if (!validator.isEmail(email)) {
+        return res.status(400).send("Invalid email address");
+      }
+    }
+
     const data = {
       taskName: "sendInvite",
-      tableName: null,
-      pkName: null,
-      payloadMsg: { task: "sendInvite", contact: contact.validContacts, content: url },
+      tableName: userId ? "um_user" : null,
+      pkName: userId ? "user_id" : null,
+      payloadMsg: { data: contact.validContacts, content: url, siteId: siteId },
       priorityStatus: "High",
-      taskByUser: parseInt(userId),
+      taskByUser: parseInt(userId) || null,
       siteId: parseInt(siteId),
     };
+
+    // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
     res.status(200).send();
@@ -227,12 +235,18 @@ module.exports.getEmails = function (req, res, next) {
 
   if ((!req.file || !req.file.buffer) && req.body.email) {
     result.validContacts.push(req.body.email);
-    next();
-  } else if (req.file.mimetype !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
-    // Refers to https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/MIME_types/Common_types
+    res.locals.contact = result;
+    return next();
+  }
+
+  if ((!req.file || !req.file.buffer) && req.body.userId) {
+    result.validContacts.push(parseInt(req.body.userId));
+    res.locals.contact = result;
+    return next();
+  }
+
+  if (!req.file || req.file.mimetype !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
     return res.status(400).send("Invalid file format. Please upload an Excel file.");
-  } else {
-    return res.status(400).send("No data found in the file or email address provided.");
   }
 
   try {

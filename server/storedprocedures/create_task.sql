@@ -37,7 +37,8 @@ BEGIN
             v_array_of_payload[v_index] := jsonb_build_object(
                 'content', COALESCE(p_payload->>'content', ''),
                 'siteId', p_site_id,
-                'template', COALESCE(p_payload->>'template', '')
+                'template', COALESCE(p_payload->>'template', ''),
+                'others', COALESCE(p_payload->'others', '{}')
             );
 
             -- Handle if the data element is a number or integer

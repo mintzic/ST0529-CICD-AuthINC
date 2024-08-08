@@ -2,12 +2,32 @@ const prisma = require("./prisma");
 
 module.exports.createNotification = async (notification_user_id, user_id, site_id, type_name, content, category_type) => {
   try {
-    const result = await prisma.$queryRaw`
-      CALL create_notification( ${notification_user_id}, ${user_id}, ${site_id}, ${type_name}, ${content}, ${category_type} );
-    `;
+    await prisma.$executeRaw`
+        CALL create_notification(
+          ${notification_user_id}::INT,
+          ${user_id}::INT,
+          ${site_id}::INT,
+          ${type_name}::TEXT,
+          ${content}::TEXT,
+          ${category_type}::TEXT
+        )
+      `;
 
-    console.log("Notification created", result);
-    return result;
+    return Promise.resolve("Notification created successfully");
+  } catch (error) {
+    console.log("Error creating notification", error);
+    return Promise.reject(error);
+  }
+};
+
+module.exports.getAllUsersFromSite = async (site_id) => {
+  try {
+    const users = await prisma.um_user_site_role_permission.findMany({
+      where: { site_id: site_id },
+      select: { user_id: true },
+    });
+
+    return users?.map((user) => user.user_id);
   } catch (error) {
     throw error;
   } finally {
@@ -24,7 +44,7 @@ module.exports.getUserSiteRoleId = async (user_id, site_id) => {
       },
     });
 
-    return user_site_role_id.user_site_role_permission_id;
+    return user_site_role_id?.user_site_role_permission_id;
   } catch (error) {
     throw error;
   } finally {
@@ -74,9 +94,9 @@ module.exports.getNotificationById = async (id) => {
   }
 };
 
-module.exports.getNotificationByType = async (type) => {
+module.exports.getNotificationByType = async (cursor, take, type) => {
   try {
-    const typeData = await prisma.um_notification_type.findUnique({
+    const typeData = await prisma.um_notification_type.findFirst({
       where: { type_name: type },
       select: { type_id: true }, // Select only the type_id
     });
@@ -86,12 +106,21 @@ module.exports.getNotificationByType = async (type) => {
     }
 
     const notifications = await prisma.um_notification_user_site.findMany({
-      where: {
-        type_id: typeData.type_id,
+      where: { type_id: typeData.type_id },
+      cursor: cursor ? { notification_id: cursor } : undefined,
+      take: take || 10,
+      skip: cursor ? 1 : 0,
+      orderBy: {
+        notification_id: "desc",
       },
     });
 
-    return notifications;
+    const newCursor = notifications.length > 0 ? notifications[notifications.length - 1].notification_id : null;
+
+    return {
+      notifications,
+      cursor: newCursor,
+    };
   } catch (error) {
     throw error;
   } finally {

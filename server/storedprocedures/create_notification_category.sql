@@ -1,5 +1,5 @@
 CREATE OR REPLACE PROCEDURE create_notification_category (
-    IN p_category_type TEXT,
+    IN p_category_name TEXT,
     IN p_user_id INTEGER,
     IN p_site_id INTEGER
 )
@@ -9,23 +9,38 @@ DECLARE
     v_create_access BOOLEAN;
     v_category_id INTEGER;
 BEGIN
-    SELECT p.create_access INTO v_create_access
-    FROM um_permission p
-    JOIN um_user_site_role_permission pt ON p.permission_id = pt.role_permission_id
-    WHERE pt.user_id = p_user_id AND pt.site_id = p_site_id;
+    -- Check if the user's role is 'User_SuperAdmin'
+    SELECT EXISTS (
+        SELECT 1
+        FROM um_user_site_role_permission usrp
+        JOIN um_role_permission rp ON usrp.role_permission_id = rp.role_permission_id
+        JOIN um_role r ON rp.role_id = r.role_id
+        WHERE usrp.user_id = p_user_id AND r.role_name = 'User_SuperAdmin'
+    ) INTO v_create_access;
+
+    -- Else check if the user is the owner or admin of the site
+    IF NOT v_create_access THEN
+        SELECT EXISTS (
+            SELECT 1
+            FROM um_user_site_role_permission usrp
+            JOIN um_role_permission rp ON usrp.role_permission_id = rp.role_permission_id
+            JOIN um_role r ON rp.role_id = r.role_id
+            WHERE usrp.user_id = p_user_id AND usrp.site_id = p_site_id AND r.role_name IN ('User_SiteAdmin', 'User_SiteOwner')
+        ) INTO v_create_access;
+    END IF;
 
     IF v_create_access THEN
-        IF NOT EXISTS (SELECT 1 FROM um_notification_category WHERE category_type = p_category_type) THEN
-            INSERT INTO um_notification_category (category_type)
-            VALUES (p_category_type)
+        IF NOT EXISTS (SELECT 1 FROM um_notification_category WHERE category_name = p_category_name) THEN
+            INSERT INTO um_notification_category (category_name)
+            VALUES (p_category_name)
             RETURNING category_id INTO v_category_id;
     
-            CALL log_creation(p_user_id, p_site_id, 'um_notification_category', v_category_id);
+            -- CALL log_creation(p_user_id, p_site_id, 'um_notification_category', v_category_id);
         ELSE
-            RAISE EXCEPTION 'Notification category already exists: %', p_category_type;
+            RAISE EXCEPTION 'Notification category already exists: %', p_category_name;
         END IF;
     ELSE
-        RAISE EXCEPTION 'Access Denied for user id: %', p_user_id;
+        RAISE EXCEPTION 'Access Denied in create category for user id: %', p_user_id;
     END IF;
 END;
 $$;
