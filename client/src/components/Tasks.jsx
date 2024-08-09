@@ -73,23 +73,20 @@ const Tasks = () => {
       console.error(error);
     }
   };
-
+  
   const fetchTaskQueue = async (task_id, newCursor = null) => {
     try {
-      console.log("fetching task_id in task queue", task_id);
-      const response = await axios({
-        method: "GET",
-        url: "https://authinc-inc2024-group2.onrender.com/api/t/q/i",
-        data: {
+      const response = await axios.get('https://authinc-inc2024-group2.onrender.com/api/t/q/i',{
+        body: {
           id: task_id,
           cursor: newCursor
-          // take: 5
         },
         headers: {
           'Content-Type': 'application/json'
         }
       });
-      console.log("data", response);
+  
+      console.log("task queue response:", response.data);
       if (newCursor) {
         setTaskQueue(prev => [...prev, ...response.data.taskQueues]);
       } else {
