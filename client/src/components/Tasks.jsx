@@ -39,47 +39,60 @@ const getStatusBadge = (status) => {
 
 const Tasks = () => {
   const [tasks, setTasks] = useState([]);
-  const [selectedTask, setSelectedTask] = useState(null);
   const [taskQueue, setTaskQueue] = useState([]);
+  const [cursor, setCursor] = useState(null);
   const [queueCursor, setQueueCursor] = useState(null);
+  const [expandedTaskId, setExpandedTaskId] = useState(null);
   const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [sortOption, setSortOption] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const tasksPerPage = 5;
 
   useEffect(() => {
     console.log("fetching tasks");
     fetchTasks();
   }, []);
 
-  const fetchTasks = async () => {
+  const fetchTasks = async (newCursor = null) => {
     try {
-       const tasksResponse = await axios.get("https://authinc-inc2024-group2.onrender.com/api/t/t");
-       console.log(tasksResponse.data.tasks);
-      setTasks(tasksResponse.data.tasks);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-  
-  const fetchTaskQueue = async(taskId, cursor = null) => {
-    try {
-      const response = await axios.get(`https://authinc-inc2024-group2.onrender.com/api/t/q/i`, {
+      const response = await axios.get("https://authinc-inc2024-group2.onrender.com/api/t/t", {
         data: {
-          id: taskId,
-          cursor: cursor,
-          take: tasksPerPage
-        },        
+          cursor: newCursor,
+          take: 10
+        },
         headers: {
           'Content-Type': 'application/json'
         }
       });
-      if (cursor) {
-        console.log("cursor", response.data.taskQueues);
+      if (newCursor) {
+        setTasks(prev => [...prev, ...response.data.tasks]);
+      } else {
+        setTasks(response.data.tasks);
+      }
+      setCursor(response.data.cursor);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  const fetchTaskQueue = async (task_id, newCursor = null) => {
+    try {
+      console.log("fetching task_id in task queue", task_id);
+      const response = await axios({
+        method: "GET",
+        url: "https://authinc-inc2024-group2.onrender.com/api/t/q/i",
+        data: {
+          id: task_id,
+          cursor: newCursor
+          // take: 5
+        },
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      console.log("data", response);
+      if (newCursor) {
         setTaskQueue(prev => [...prev, ...response.data.taskQueues]);
       } else {
-        console.log("no cursor",response.data.taskQueues);
         setTaskQueue(response.data.taskQueues);
       }
       setQueueCursor(response.data.cursor);
@@ -89,15 +102,25 @@ const Tasks = () => {
   };
 
   const handleTaskClick = async (task) => {
-    console.log("task", task);
-    setSelectedTask(task);
-    setQueueCursor(null);
-    await fetchTaskQueue(task.taskId);
-  }
+    if (expandedTaskId === task.task_id) {
+      setExpandedTaskId(null);
+      setTaskQueue([]);
+    } else {
+      setExpandedTaskId(task.task_id);
+      setQueueCursor(null);
+      await fetchTaskQueue(task.task_id);
+    }
+  };
+
+  const handleLoadMoreTasks = async () => {
+    if (cursor) {
+      await fetchTasks(cursor);
+    }
+  };
 
   const handleLoadMoreQueue = async () => {
-    if(selectedTask && queueCursor) {
-      await fetchTaskQueue(selectedTask.taskId, queueCursor);
+    if (expandedTaskId && queueCursor) {
+      await fetchTaskQueue(expandedTaskId, queueCursor);
     }
   };
 
@@ -113,31 +136,24 @@ const Tasks = () => {
   const filteredTasks = tasks.filter((task) => {
     return (
       (selectedStatus ? task.status === selectedStatus : true) &&
-      (selectedDate ? new Date(task.createdAt).toISOString().split("T")[0] === selectedDate : true)
+      (selectedDate ? new Date(task.created_at).toISOString().split("T")[0] === selectedDate : true)
     );
   });
 
   const sortedTasks = [...filteredTasks].sort((a, b) => {
     switch (sortOption) {
       case "latest":
-        return new Date(b.createdAt) - new Date(a.createdAt);
+        return new Date(b.created_at) - new Date(a.created_at);
       case "earliest":
-        return new Date(a.createdAt) - new Date(b.createdAt);
+        return new Date(a.created_at) - new Date(b.created_at);
       case "A-Z":
-        return a.name.localeCompare(b.name);
+        return a.task_name.localeCompare(b.task_name);
       case "Z-A":
-        return b.name.localeCompare(a.name);
+        return b.task_name.localeCompare(a.task_name);
       default:
         return 0;
     }
   });
-
-  const indexOfLastTask = currentPage * tasksPerPage;
-  const indexOfFirstTask = indexOfLastTask - tasksPerPage;
-  const currentTasks = sortedTasks.slice(indexOfFirstTask, indexOfLastTask);
-  const totalPages = Math.ceil(sortedTasks.length / tasksPerPage);
-
-  const paginate = (pageNumber) => setCurrentPage(pageNumber);
 
   return (
     <div className="mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -203,98 +219,112 @@ const Tasks = () => {
           </div>
         </form>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <h2 className="text-2xl font-bold mb-4">Task List</h2>
-          {currentTasks.map((task) => (
-            <div
-            key={task.task_id}
-            className="mb-3 bg-white shadow overflow-hidden sm:rounded-lg cursor-pointer"
-            onClick={() => handleTaskClick(task)}
-          >
-            <div className="px-4 py-4 sm:px-6">
-              <div className="flex justify-between mb-2">
-                <span className="font-semibold text-2xl text-gray-900">Task:</span>
-                <span className="text-gray-700">{task.task_name}</span>
-              </div>
-              <div className="flex justify-between mb-2">
-                <span className="font-semibold text-gray-700">Created on:</span>
-                <span className="text-gray-500">
-                  {new Date(task.created_at).toLocaleString('en-US', {
-                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-                  })}
-                </span>
-              </div>
-              <div className="flex justify-between mb-2">
-                <span className="font-semibold text-gray-700">Time:</span>
-                <span className="text-gray-500">
-                  {new Date(task.created_at).toLocaleString('en-US', {
-                    hour: '2-digit', minute: '2-digit'
-                  })}
-                </span>
-              </div>
-              <div className="flex justify-between mt-1">
-                <span className="font-semibold text-gray-700">Priority:</span>
-                <span>{getStatusBadge(task.priority)}</span>
-              </div>
-            </div>
-          </div>
-          ))}          
-          <nav className="flex justify-center mt-4">
-            <ul className="inline-flex -space-x-px">
-              {[...Array(totalPages)].map((_, index) => (
-                <li key={index}>
-                  <button
-                    onClick={() => paginate(index + 1)}
-                    className={`py-2 px-3 leading-tight ${
-                      index + 1 === currentPage
-                        ? 'text-blue-600 bg-blue-50 border border-blue-300 hover:bg-blue-100 hover:text-blue-700'
-                        : 'text-gray-500 bg-white border border-gray-300 hover:bg-gray-100 hover:text-gray-700'
-                    }`}
-                  >
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                No.
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Task Name
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Created On
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Time
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Priority
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {sortedTasks.map((task, index) => (
+              <>
+                <tr key={task.task_id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {index + 1}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
-        <div>
-          <h2 className="text-2xl font-bold mb-4">Task Queue</h2>
-          {selectedTask ? (
-            <div>
-              <h3 className="text-xl font-semibold mb-2">
-                Queue for: {selectedTask.task_name}
-              </h3>
-              {taskQueue.map((queueItem) => (
-                <div
-                  key={queueItem.task_queue_id}
-                  className="mb-3 bg-white shadow overflow-hidden sm:rounded-lg"
-                >
-                  <div className="px-4 py-5 sm:px-6">
-                    <p className="text-sm text-gray-500">
-                      Status: {getStatusBadge(queueItem.um_status.status_name)}
-                    </p>
-                    <p className="text-sm text-gray-500">
-                      Updated: {new Date(queueItem.updated_at).toLocaleString()}
-                    </p>
-                  </div>
-                </div>
-              ))}
-              {queueCursor && (
-                <button
-                  onClick={handleLoadMoreQueue}
-                  className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                >
-                  Load More
-                </button>
-              )}
-            </div>
-          ) : (
-            <p>Select a task to view its queue</p>
-          )}
-        </div>
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                    {task.task_name}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {new Date(task.created_at).toLocaleDateString('en-US', {
+                      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                    })}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {new Date(task.created_at).toLocaleTimeString('en-US', {
+                      hour: '2-digit', minute: '2-digit',
+                    })}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    {getStatusBadge(task.priority)}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                    <button 
+                      onClick={() => handleTaskClick(task)}
+                      className="text-indigo-600 hover:text-indigo-900"
+                    >
+                      {expandedTaskId === task.task_id ? 'Hide Queue' : 'Show Queue'}
+                    </button>
+                  </td>
+                </tr>
+                {expandedTaskId === task.task_id && (
+                  <tr>
+                    <td colSpan="5" className="px-6 py-4 bg-gray-50">
+                      <h3 className="text-lg font-semibold mb-2">Task Queue</h3>
+                      <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-100">
+                          <tr>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">No.</th>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Task ID</th>
+                            <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Updated</th>
+                          </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                          {taskQueue.map((queueItem) => (
+                            <tr key={queueItem.task_queue_id}>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.status_id}</td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.task_id}</td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
+                                {new Date(queueItem.updated_at).toLocaleString()}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                      {queueCursor && (
+                        <button
+                          onClick={handleLoadMoreQueue}
+                          className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                        >
+                          Load More Queue Items
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </>
+            ))}
+          </tbody>
+        </table>
       </div>
+      {cursor && (
+        <div className="mt-4 text-center">
+          <button
+            onClick={handleLoadMoreTasks}
+            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          >
+            Load More Tasks
+          </button>
+        </div>
+      )}
     </div>
   );
 };
