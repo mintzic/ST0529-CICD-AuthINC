@@ -20,6 +20,28 @@ module.exports.createNotification = async (notification_user_id, user_id, site_i
   }
 };
 
+module.exports.getAllTypes = async () => {
+  try {
+    const types = await prisma.um_notification_type.findMany();
+    return types;
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.getAllCategories = async () => {
+  try {
+    const categories = await prisma.um_notification_category.findMany();
+    return categories;
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
 module.exports.getAllUsersFromSite = async (site_id) => {
   try {
     const users = await prisma.um_user_site_role_permission.findMany({
