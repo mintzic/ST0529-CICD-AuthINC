@@ -64,7 +64,7 @@ module.exports.getAllNotifications = async function (req, res) {
 
 module.exports.getNotificationById = async function (req, res) {
   try {
-    const { id } = req.body;
+    const { id } = req.query;
 
     const notification = await model.getNotificationById(id);
     res.status(200).json(notification);
@@ -75,7 +75,7 @@ module.exports.getNotificationById = async function (req, res) {
 
 module.exports.getNotificationByType = async function (req, res) {
   try {
-    const { type } = req.body;
+    const { type } = req.query;
 
     const notification = await model.getNotificationByType(type);
     res.status(200).json(notification);
@@ -86,7 +86,7 @@ module.exports.getNotificationByType = async function (req, res) {
 
 module.exports.getNotificationByCategory = async function (req, res) {
   try {
-    const { category } = req.body;
+    const { category } = req.query;
 
     const notification = await model.getNotificationByCategory(category);
     res.status(200).json(notification);
@@ -97,7 +97,7 @@ module.exports.getNotificationByCategory = async function (req, res) {
 
 module.exports.getNotificationByTypeCategory = async function (req, res) {
   try {
-    const { type, category } = req.body;
+    const { type, category } = req.query;
 
     const notification = await model.getNotificationByTypeCategory(type, category);
     res.status(200).json(notification);
@@ -108,7 +108,7 @@ module.exports.getNotificationByTypeCategory = async function (req, res) {
 
 module.exports.getNotificationBySite = async function (req, res) {
   try {
-    const siteId = res.body.siteId || res.locals.siteId;
+    const siteId = res.query.siteId || res.locals.siteId;
 
     const notification = await model.getNotificationBySite(siteId);
     res.status(200).json(notification);
@@ -119,8 +119,8 @@ module.exports.getNotificationBySite = async function (req, res) {
 
 module.exports.getNotificationBySiteType = async function (req, res) {
   try {
-    const siteId = res.body.siteId || res.locals.siteId;
-    const { type } = res.body;
+    const siteId = res.query.siteId || res.locals.siteId;
+    const { type } = res.query;
 
     const notification = await model.getNotificationBySiteType(siteId, type);
     res.status(200).json(notification);
@@ -131,8 +131,8 @@ module.exports.getNotificationBySiteType = async function (req, res) {
 
 module.exports.getNotificationBySiteCategory = async function (req, res) {
   try {
-    const siteId = res.body.siteId || res.locals.siteId;
-    const { category } = res.body;
+    const siteId = res.query.siteId || res.locals.siteId;
+    const { category } = res.query;
 
     const notification = await model.getNotificationBySiteCategory(siteId, category);
     res.status(200).json(notification);
@@ -143,8 +143,8 @@ module.exports.getNotificationBySiteCategory = async function (req, res) {
 
 module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
   try {
-    const siteId = res.body.siteId || res.locals.siteId;
-    const { type, category } = res.body;
+    const siteId = res.query.siteId || res.locals.siteId;
+    const { type, category } = res.query;
 
     const notification = await model.getNotificationBySiteTypeCategory(siteId, type, category);
     res.status(200).json(notification);
