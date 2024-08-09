@@ -4,8 +4,8 @@ const validator = require("validator");
 const { sendInvite, sendResetPassword, sendVerification } = require("./mailController");
 
 module.exports.getAllTasks = async (req, res) => {
-  const cursor = req.body.cursor;
-  const take = req.body.take;
+  const cursor = req.query.cursor;
+  const take = req.query.take;
 
   return model
     .getAllTasks(cursor, take)
@@ -18,7 +18,7 @@ module.exports.getAllTasks = async (req, res) => {
 };
 
 module.exports.getTaskById = async (req, res) => {
-  const { id } = req.body;
+  const { id } = req.query;
 
   return model
     .getTaskById(id)
@@ -44,7 +44,7 @@ module.exports.deleteTask = async (req, res) => {
 };
 
 module.exports.getQueueByTaskId = async (req, res) => {
-  const { id, cursor, take } = req.body;
+  const { id, cursor, take } = req.query;
 
   return model
     .getAllTaskQueueByTaskId(cursor, take, id)
@@ -57,7 +57,7 @@ module.exports.getQueueByTaskId = async (req, res) => {
 };
 
 module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
-  const { id, cursor, take, filter } = req.body;
+  const { id, cursor, take, filter } = req.query;
 
   return model
     .getAllTaskQueueByTaskIdAndFilter(cursor, take, id, filter)
