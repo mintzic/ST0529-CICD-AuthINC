@@ -10,6 +10,8 @@ router.get("/i", notificationController.getNotificationById);
 router.get("/t", notificationController.getNotificationByType);
 router.get("/c", notificationController.getNotificationByCategory);
 router.get("/t/c", notificationController.getNotificationByTypeCategory);
+router.get("/t/a", notificationController.getAllTypes);
+router.get("/c/a", notificationController.getAllCategories);
 
 router.get("/s", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySite);
 router.get("/s/t", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteType);

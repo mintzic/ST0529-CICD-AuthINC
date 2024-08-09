@@ -31,6 +31,24 @@ module.exports.createNotificationTask = async function (req, res) {
   }
 };
 
+module.exports.getAllTypes = async function (req, res) {
+  try {
+    const types = await model.getAllTypes();
+    res.status(200).json(types);
+  } catch (error) {
+    res.status(500).send("Error fetching types");
+  }
+};
+
+module.exports.getAllCategories = async function (req, res) {
+  try {
+    const categories = await model.getAllCategories();
+    res.status(200).json(categories);
+  } catch (error) {
+    res.status(500).send("Error fetching categories");
+  }
+};
+
 module.exports.createNotification = async function (notification_user_id, user_id, site_id, type_name, content, category_type) {
   try {
     return await model.createNotification(notification_user_id, user_id, site_id, type_name, content, category_type);
