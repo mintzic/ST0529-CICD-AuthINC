@@ -56,6 +56,17 @@ module.exports.getQueueByTaskId = async (req, res) => {
     });
 };
 
+module.exports.getTaskLength = async (req, res) => {
+  return model
+    .getTaskLength()
+    .then((taskLength) => {
+      return res.status(200).json(taskLength);
+    })
+    .catch((error) => {
+      return res.status(500).json({ error: error.message });
+    });
+};
+
 module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
   const { id, cursor, take, filter } = req.query;
 

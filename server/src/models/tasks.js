@@ -78,6 +78,17 @@ module.exports.getAllTaskQueueByTaskIdAndFilter = async function (cursor, take, 
   }
 };
 
+module.exports.getTaskLength = async function () {
+  try {
+    const taskLength = await prisma.um_task.count();
+    return taskLength;
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
 module.exports.deleteTaskQueue = async function (taskQueueId) {
   return prisma.um_task_queue
     .delete({

@@ -54,6 +54,15 @@ module.exports.getAllCategories = async function (req, res) {
   }
 };
 
+module.exports.getNotificationLength = async function (req, res) {
+  try {
+    const length = await model.getNotificationLength();
+    res.status(200).json(length);
+  } catch (error) {
+    res.status(500).send("Error fetching notification length");
+  }
+};
+
 module.exports.createNotification = async function (notification_user_id, user_id, site_id, type_name, content, category_type) {
   try {
     return await model.createNotification(notification_user_id, user_id, site_id, type_name, content, category_type);
