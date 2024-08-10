@@ -2,7 +2,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-d
 
 import Home from "./pages/Home";
 import Notification from "./pages/Notification";
-import Task from "./pages/Task";
+import Tasks from "./pages/Task";
 import NoPage from "./pages/NoPage";
 
 function App() {
@@ -12,7 +12,7 @@ function App() {
         <Route path='/' element={<Navigate to='/home' />} />
         <Route path='/home' element={<Home />} />
         <Route path='/notification' element={<Notification />} />
-        <Route path='/task' element={<Task />} />
+        <Route path='/task' element={<Tasks />} />
         <Route path='*' element={<NoPage />} />
       </Routes>
     </Router>
