@@ -152,6 +152,7 @@ model um_image {
   um_status                     um_status?                      @relation(fields: [status_id], references: [status_id], map: "fk_um_image_um_status")
   um_image_tags                 um_image_tags[]
   um_user_image_role_permission um_user_image_role_permission[]
+  um_user_profile               um_user_profile[]
 }
 
 model um_image_tags {
@@ -452,6 +453,7 @@ model um_status {
   um_site            um_site[]
   um_task_queue      um_task_queue[]
   um_user            um_user[]
+  um_user_profile    um_user_profile[]
 }
 
 model um_submission_value {
@@ -473,12 +475,12 @@ model um_tags {
 
 model um_task {
   task_id       Int             @id @default(autoincrement())
-  task_name     String          @db.VarChar(100)
   table_name    String?         @db.VarChar(100)
   pk_name       String?         @db.VarChar(80)
   priority      priority_status @default(Low)
   task_by_user  Int?
   created_at    DateTime        @default(now())
+  task_name     String          @db.VarChar(100)
   um_user       um_user?        @relation(fields: [task_by_user], references: [user_id])
   um_task_queue um_task_queue[]
 }
@@ -487,10 +489,10 @@ model um_task_queue {
   task_queue_id Int       @id @default(autoincrement())
   task_id       Int
   user_id       Int?
-  payload       Json
   record_id     Int?
   status_id     Int
   updated_at    DateTime  @default(now())
+  payload       Json
   um_status     um_status @relation(fields: [status_id], references: [status_id])
   um_task       um_task   @relation(fields: [task_id], references: [task_id], onDelete: Cascade)
   um_user       um_user?  @relation(fields: [user_id], references: [user_id])
@@ -564,8 +566,12 @@ model um_user_profile {
   created_on          DateTime?             @default(now()) @db.Timestamp(6)
   updated_on          DateTime?             @default(now()) @db.Timestamp(6)
   user_id             Int?
+  image_id            Int?
+  status_id           Int?
   um_submission_value um_submission_value[]
-  um_user             um_user?              @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_user_profile_user_id")
+  um_image            um_image?             @relation(fields: [image_id], references: [image_id], onUpdate: NoAction, map: "fk_image_id")
+  um_status           um_status?            @relation(fields: [status_id], references: [status_id], onUpdate: NoAction, map: "fk_status_id")
+  um_user             um_user?              @relation(fields: [user_id], references: [user_id], onUpdate: NoAction, map: "fk_user_profile_user_id")
 }
 
 model um_user_site_role_permission {
