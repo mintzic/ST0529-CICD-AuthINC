@@ -4,8 +4,8 @@ const validator = require("validator");
 const { sendInvite, sendResetPassword, sendVerification } = require("./mailController");
 
 module.exports.getAllTasks = async (req, res) => {
-  const cursor = req.query.cursor;
-  const take = req.query.take;
+  const cursor = parseInt(req.query.cursor);
+  const take = parseInt(req.query.take);
 
   return model
     .getAllTasks(cursor, take)
