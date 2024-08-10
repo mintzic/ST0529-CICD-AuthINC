@@ -9,7 +9,9 @@ module.exports.createNotificationTask = async function (req, res) {
     let userIds = req.body.userIds;
 
     if (!userIds) {
-      userIds = await model.getAllUsersFromSite(siteId);
+      await model.getAllUsersFromSite(siteId).then((users) => {
+        userIds = users.map((user) => user.user_id);
+      });
     }
 
     const data = {
@@ -18,7 +20,7 @@ module.exports.createNotificationTask = async function (req, res) {
       pkName: "user_id",
       payload: {
         content: content,
-        data: userIds.map((uid) => uid.user_id),
+        data: userIds,
         siteId: siteId,
         others: { type: type_name, category: category_name },
       },
