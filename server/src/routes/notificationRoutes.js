@@ -9,6 +9,7 @@ router.get("/", notificationController.getAllNotifications);
 router.get("/i", notificationController.getNotificationById);
 router.get("/t", notificationController.getNotificationByType);
 router.get("/c", notificationController.getNotificationByCategory);
+router.get("/u", notificationController.getAllUsersFromSite);
 router.get("/t/c", notificationController.getNotificationByTypeCategory);
 router.get("/t/a", notificationController.getAllTypes);
 router.get("/c/a", notificationController.getAllCategories);
