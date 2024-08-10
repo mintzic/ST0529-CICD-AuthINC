@@ -80,12 +80,17 @@ const Tasks = () => {
         if (!isPrev) {
           setNextCursor(response.data.cursor);
           if (cursor !== null) {
-            setPrevCursors(prev => [...prev, cursor]);
+            setPrevCursors(prev => {
+              // Create a Set from the previous values and the new cursor
+              const newCursors = new Set([...prev, cursor]);
+              // Convert the Set back to an array
+              return Array.from(newCursors);
+            });
           }
           setTaskCounts(prev => [...prev, receivedTasks.length]);
           setCurrentPage(prev => cursor ? prev + 1 : 1);
         } else {
-          setNextCursor(cursor);
+          setNextCursor(prevCursors[prevCursors.length - 1]);
           setCurrentPage(prev => prev - 1);
           setTaskCounts(prev => prev.slice(0, -1));
         }
@@ -106,12 +111,14 @@ const Tasks = () => {
   };
 
   const handlePrevTasks = () => {
-    if (prevCursors.length > 0) {
+    console.log("prevCursors", prevCursors);
+    if (prevCursors.length > 1) {
       const prevCursor = prevCursors[prevCursors.length - 2];
+      console.log("prevCursor ", prevCursor, " prevCursors ", prevCursors);
       setPrevCursors(prev => prev.slice(0, -1));
       fetchTasks(prevCursor, true);
     } else {
-      fetchTasks(null, true);
+      fetchTasks(null, false);
     }
   };
 
