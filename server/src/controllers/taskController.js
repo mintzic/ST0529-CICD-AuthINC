@@ -1,7 +1,5 @@
-const prisma = require("../models/prisma");
 const model = require("../models/tasks");
 const validator = require("validator");
-const { sendInvite, sendResetPassword, sendVerification } = require("./mailController");
 
 module.exports.getAllTasks = async (req, res) => {
   const cursor = parseInt(req.query.cursor);
@@ -21,7 +19,7 @@ module.exports.getTaskById = async (req, res) => {
   const { id } = req.query;
 
   return model
-    .getTaskById(id)
+    .getTaskById(parseInt(id))
     .then((task) => {
       return res.status(200).json(task);
     })
@@ -34,7 +32,7 @@ module.exports.deleteTask = async (req, res) => {
   const { id } = req.body;
 
   return model
-    .deleteTask(id)
+    .deleteTask(parseInt(id))
     .then(() => {
       return res.sendStatus(200);
     })
@@ -47,7 +45,7 @@ module.exports.getQueueByTaskId = async (req, res) => {
   const { id, cursor, take } = req.query;
 
   return model
-    .getAllTaskQueueByTaskId(cursor, take, id)
+    .getAllTaskQueueByTaskId(parseInt(cursor), parseInt(take), parseInt(id))
     .then((task) => {
       return res.status(200).json(task);
     })
@@ -71,7 +69,7 @@ module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
   const { id, cursor, take, filter } = req.query;
 
   return model
-    .getAllTaskQueueByTaskIdAndFilter(cursor, take, id, filter)
+    .getAllTaskQueueByTaskIdAndFilter(parseInt(cursor), parseInt(take), parseInt(id), filter)
     .then((task) => {
       return res.status(200).json(task);
     })
