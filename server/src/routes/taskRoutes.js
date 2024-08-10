@@ -5,6 +5,7 @@ const taskController = require("../controllers/taskController");
 const router = express.Router();
 
 router.get("/t", taskController.getAllTasks);
+router.get("/p", taskController.getTaskLength);
 router.delete("/t", taskController.deleteTask);
 router.get("/t/i", taskController.getTaskById);
 

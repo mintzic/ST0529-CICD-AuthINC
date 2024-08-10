@@ -42,6 +42,17 @@ module.exports.getAllCategories = async () => {
   }
 };
 
+module.exports.getNotificationLength = async () => {
+  try {
+    const length = await prisma.um_notification_user_site.count();
+    return length;
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
 module.exports.getAllUsersFromSite = async (site_id) => {
   try {
     const users = await prisma.um_user_site_role_permission.findMany({
