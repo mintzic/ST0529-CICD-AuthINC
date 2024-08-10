@@ -113,7 +113,7 @@ module.exports.getAllTasks = async function (cursor, take) {
       },
     });
 
-    const newCursor = tasks.length > 0 ? tasks[tasks.length - 1].task_id : null;
+    const newCursor = tasks.length > 0 ? tasks[tasks.length - 2].task_id : null;
 
     return {
       tasks,
