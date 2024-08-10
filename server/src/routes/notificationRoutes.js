@@ -21,7 +21,7 @@ router.get("/s/c", siteMiddleware.getSiteIdBySiteApiKey, notificationController.
 router.get("/s/t/c", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteTypeCategory);
 
 // Debug mode
-// router.post("/", notificationController.createNotificationTask);
+router.post("/d", notificationController.createNotificationTask);
 
 router.post("/", jwtMiddleware.verifyToken, notificationController.createNotificationTask);
 router.post("/s", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, notificationController.createNotificationTask);
