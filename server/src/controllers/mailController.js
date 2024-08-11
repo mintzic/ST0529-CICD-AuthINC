@@ -126,7 +126,7 @@ module.exports.sendResetPassword = async (email, payload, callback) => {
   transporter.sendMail(mailOptions, callback);
 };
 
-module.exports.createEmailTask = async (req, res) => {
+module.exports.createEmailTask = async (req, res, next) => {
   try {
   } catch (error) {
     res.status(500).send("Error creating task");
@@ -138,6 +138,10 @@ module.exports.createEmailTask = async (req, res) => {
  * using the task queue table
  */
 module.exports.createInviteTask = async (req, res, next) => {
+  if (res.locals.error) {
+    return next();
+  }
+
   try {
     const { contact } = res.locals;
     const { user_id, site_id } = req.body || res.locals;
@@ -162,9 +166,11 @@ module.exports.createInviteTask = async (req, res, next) => {
     // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.status(200).send();
+    res.locals.success = "Invite Task created successfully";
+    next();
   } catch (error) {
-    res.status(500).send("Error creating task");
+    res.locals.error = [500, "Error creating Invite Task", error];
+    next();
   }
 };
 
@@ -172,8 +178,12 @@ module.exports.createInviteTask = async (req, res, next) => {
  * Create a task in the task table and send verification emails to multiple emails
  */
 module.exports.createVerificationTask = async (req, res) => {
+  if (res.locals.error) {
+    return next();
+  }
+
   try {
-    const { userId, siteId, token, email } = req.body;
+    const { user_id, site_id, token, email } = req.body;
 
     if (email) {
       if (!validator.isEmail(email)) {
@@ -183,45 +193,52 @@ module.exports.createVerificationTask = async (req, res) => {
 
     const data = {
       taskName: "sendVerification",
-      tableName: userId ? "um_user" : null,
-      pkName: userId ? "user_id" : null,
-      payload: { data: email ? [email] : [parseInt(userId)], content: token, siteId: siteId },
-      priorityStatus: "High",
-      taskByUser: parseInt(userId) || null,
-      siteId: parseInt(siteId),
+      tableName: user_id ? "um_user" : null,
+      pkName: user_id ? "user_id" : null,
+      payload: { data: email ? [email] : [parseInt(user_id)], content: token, siteId: site_id },
+      priority: "High",
+      taskByUser: parseInt(user_id) || null,
+      siteId: parseInt(site_id),
     };
 
     // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.status(200).send();
+    res.locals.success = "Verification Task created successfully";
+    next();
   } catch (error) {
-    console.log(error);
-    res.status(500).send("Error creating task");
+    res.locals.error = [500, "Error creating Verification Task", error];
+    next();
   }
 };
 
 // This function is for debugging purposes
 module.exports.createResetPasswordTask = async (req, res) => {
+  if (res.locals.error) {
+    return next();
+  }
+
   try {
-    const { token, email, userId, siteId } = req.body;
+    const { token, email, user_id, site_id } = req.body;
 
     const data = {
       taskName: "sendResetPassword",
-      tableName: userId ? "um_user" : null,
-      pkName: userId ? "user_id" : null,
-      payload: { data: email ? [email] : [parseInt(userId)], content: token, siteId: siteId },
-      priorityStatus: "High",
-      taskByUser: parseInt(userId) || null,
-      siteId: parseInt(siteId),
+      tableName: user_id ? "um_user" : null,
+      pkName: user_id ? "user_id" : null,
+      payload: { data: email ? [email] : [parseInt(user_id)], content: token, siteId: site_id },
+      priority: "High",
+      taskByUser: parseInt(user_id) || null,
+      siteId: parseInt(site_id),
     };
 
     // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.status(200).send();
+    res.locals.success = "Reset Password Task created successfully";
+    next();
   } catch (error) {
-    res.status(500).send("Error creating task");
+    res.locals.error = [500, "Error creating Reset Password Task", error];
+    next();
   }
 };
 
@@ -293,7 +310,8 @@ module.exports.getEmails = async function (req, res, next) {
     res.locals.contact = result;
     next();
   } catch (error) {
-    console.error("Error processing file:", error);
-    res.status(500).send("Error processing file.");
+    // console.error("Error processing file:", error);
+    res.locals.error = [500, "Error processing file", error];
+    next();
   }
 };

@@ -54,18 +54,18 @@ module.exports.deleteTask = async (req, res) => {
     });
 };
 
-module.exports.getQueueByTaskId = async (req, res) => {
-  const { task_id, cursor, take } = req.query;
+// module.exports.getQueueByTaskId = async (req, res) => {
+//   const { task_id, cursor, take } = req.query;
 
-  return model
-    .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take))
-    .then((task) => {
-      return res.status(200).json(task);
-    })
-    .catch((error) => {
-      return res.status(500).json({ error: error.message });
-    });
-};
+//   return model
+//     .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take))
+//     .then((task) => {
+//       return res.status(200).json(task);
+//     })
+//     .catch((error) => {
+//       return res.status(500).json({ error: error.message });
+//     });
+// };
 
 module.exports.getTaskLength = async (req, res) => {
   return model
@@ -83,6 +83,27 @@ module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
 
   return model
     .getAllTaskQueueByTaskIdAndFilter(parseInt(task_id), filter, parseInt(cursor), parseInt(take))
+    .then((task) => {
+      return res.status(200).json(task);
+    })
+    .catch((error) => {
+      return res.status(500).json({ error: error.message });
+    });
+};
+module.exports.getStatusOptions = async (req, res) => {
+  try {
+    const statuses = await model.getStatusOptions();
+    return res.status(200).json(statuses);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
+};
+
+module.exports.getQueueByTaskId = async (req, res) => {
+  const { id, cursor, take, status } = req.query;
+
+  return model
+    .getAllTaskQueueByTaskId(cursor, parseInt(take), parseInt(id), status ? parseInt(status) : undefined)
     .then((task) => {
       return res.status(200).json(task);
     })
