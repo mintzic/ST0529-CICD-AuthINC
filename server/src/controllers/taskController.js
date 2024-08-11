@@ -9,12 +9,18 @@ module.exports.getAllTasks = async (req, res) => {
   const sortBy = req.query.sortBy || 'created_at';
   const sortOrder = req.query.sortOrder || 'desc';
 
+  console.log('Controller: Received query parameters:');
+  console.log(`cursor: ${cursor}, take: ${take}, priority: ${priority}, date: ${date}`);
+  console.log(`sortBy: ${sortBy}, sortOrder: ${sortOrder}`);
+
   return model
     .getAllTasks(cursor, take, priority, date, sortBy, sortOrder)
     .then((tasks) => {
+      console.log(`Controller: Retrieved ${tasks.tasks.length} tasks`);
       return res.status(200).json(tasks);
     })
     .catch((error) => {
+      console.error('Controller: Error occurred:', error.message);
       return res.status(500).json({ error: error.message });
     });
 };
