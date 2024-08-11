@@ -1,6 +1,6 @@
 require("dotenv").config();
 const nodemailer = require("nodemailer");
-const xlsx = require("xlsx");
+const ExcelJS = require("exceljs");
 const validator = require("validator");
 const fs = require("fs");
 const path = require("path");
@@ -38,8 +38,7 @@ module.exports.sendInvite = async (email, payload, callback) => {
   const htmlContent = inviteTemplate
     .replace("{{site}}", payload.site)
     .replace("{{site-desc}}", payload.site)
-    .replace("{{fname}}", payload.fname)
-    .replace("{{url}}", payload.url);
+    .replace("{{url}}", payload.content);
 
   // send mail with defined transport object
   const mailOptions = {
@@ -127,7 +126,7 @@ module.exports.sendResetPassword = async (email, payload, callback) => {
   transporter.sendMail(mailOptions, callback);
 };
 
-module.exports.createEmailTask = async (req, res) => {
+module.exports.createEmailTask = async (req, res, next) => {
   try {
   } catch (error) {
     res.status(500).send("Error creating task");
@@ -139,24 +138,39 @@ module.exports.createEmailTask = async (req, res) => {
  * using the task queue table
  */
 module.exports.createInviteTask = async (req, res, next) => {
+  if (res.locals.error) {
+    return next();
+  }
+
   try {
     const { contact } = res.locals;
-    const { url, userId, siteId } = req.body;
+    const { user_id, site_id } = req.body || res.locals;
+    const { url, email } = req.body;
+
+    if (email) {
+      if (!validator.isEmail(email)) {
+        return res.status(400).send("Invalid email address");
+      }
+    }
 
     const data = {
       taskName: "sendInvite",
-      tableName: null,
-      pkName: null,
-      payloadMsg: { task: "sendInvite", contact: contact.validContacts, content: url },
+      tableName: user_id ? "um_user" : null,
+      pkName: user_id ? "user_id" : null,
+      payloadMsg: { data: contact.validContacts, content: url, siteId: site_id },
       priorityStatus: "High",
-      taskByUser: parseInt(userId),
-      siteId: parseInt(siteId),
+      taskByUser: parseInt(user_id) || null,
+      siteId: parseInt(site_id),
     };
 
+    // console.log("Received: ", data);
+
     await taskModel.createTaskModel(...Object.values(data));
-    res.status(200).send();
+    res.locals.success = "Invite Task created successfully";
+    next();
   } catch (error) {
-    res.status(500).send("Error creating task");
+    res.locals.error = [500, "Error creating Invite Task", error];
+    next();
   }
 };
 
@@ -164,8 +178,12 @@ module.exports.createInviteTask = async (req, res, next) => {
  * Create a task in the task table and send verification emails to multiple emails
  */
 module.exports.createVerificationTask = async (req, res) => {
+  if (res.locals.error) {
+    return next();
+  }
+
   try {
-    const { userId, siteId, token, email } = req.body;
+    const { user_id, site_id, token, email } = req.body;
 
     if (email) {
       if (!validator.isEmail(email)) {
@@ -175,76 +193,113 @@ module.exports.createVerificationTask = async (req, res) => {
 
     const data = {
       taskName: "sendVerification",
-      tableName: userId ? "um_user" : null,
-      pkName: userId ? "user_id" : null,
-      payload: { data: email ? [email] : [parseInt(userId)], content: token, siteId: siteId },
-      priorityStatus: "High",
-      taskByUser: parseInt(userId) || null,
-      siteId: parseInt(siteId),
+      tableName: user_id ? "um_user" : null,
+      pkName: user_id ? "user_id" : null,
+      payload: { data: email ? [email] : [parseInt(user_id)], content: token, siteId: site_id },
+      priority: "High",
+      taskByUser: parseInt(user_id) || null,
+      siteId: parseInt(site_id),
     };
 
     // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.status(200).send();
+    res.locals.success = "Verification Task created successfully";
+    next();
   } catch (error) {
-    console.log(error);
-    res.status(500).send("Error creating task");
+    res.locals.error = [500, "Error creating Verification Task", error];
+    next();
   }
 };
 
 // This function is for debugging purposes
 module.exports.createResetPasswordTask = async (req, res) => {
+  if (res.locals.error) {
+    return next();
+  }
+
   try {
-    const { token, email, userId, siteId } = req.body;
+    const { token, email, user_id, site_id } = req.body;
 
     const data = {
       taskName: "sendResetPassword",
-      tableName: userId ? "um_user" : null,
-      pkName: userId ? "user_id" : null,
-      payload: { data: email ? [email] : [parseInt(userId)], content: token, siteId: siteId },
-      priorityStatus: "High",
-      taskByUser: parseInt(userId) || null,
-      siteId: parseInt(siteId),
+      tableName: user_id ? "um_user" : null,
+      pkName: user_id ? "user_id" : null,
+      payload: { data: email ? [email] : [parseInt(user_id)], content: token, siteId: site_id },
+      priority: "High",
+      taskByUser: parseInt(user_id) || null,
+      siteId: parseInt(site_id),
     };
 
     // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.status(200).send();
+    res.locals.success = "Reset Password Task created successfully";
+    next();
   } catch (error) {
-    res.status(500).send("Error creating task");
+    res.locals.error = [500, "Error creating Reset Password Task", error];
+    next();
   }
 };
 
 /**
  * Get emails from uploaded file
  */
-module.exports.getEmails = function (req, res, next) {
-  if (!req.file || !req.file.buffer) {
-    return res.status(400).send("No file uploaded.");
-  } else if (req.file.mimetype !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
-    // Refers to https://developer.mozilla.org/en-US/docs/Web/HTTP/Basics_of_HTTP/MIME_types/Common_types
+module.exports.getEmails = async function (req, res, next) {
+  const result = {
+    validContacts: [],
+    invalidContacts: [],
+  };
+
+  if ((!req.file || !req.file.buffer) && req.body.email) {
+    result.validContacts.push(req.body.email);
+    res.locals.contact = result;
+    return next();
+  }
+
+  if ((!req.file || !req.file.buffer) && req.body.userId) {
+    result.validContacts.push(parseInt(req.body.userId));
+    res.locals.contact = result;
+    return next();
+  }
+
+  if (!req.file || req.file.mimetype !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
     return res.status(400).send("Invalid file format. Please upload an Excel file.");
   }
 
   try {
-    const workbook = xlsx.read(req.file.buffer, { type: "buffer" });
-    const sheetName = workbook.SheetNames[0];
-    const sheet = workbook.Sheets[sheetName];
-    const data = xlsx.utils.sheet_to_json(sheet);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(req.file.buffer);
+    const worksheet = workbook.getWorksheet(1);
 
-    const result = {
-      validContacts: [],
-      invalidContacts: [],
-    };
+    let emailColumnIndex = null;
+    let messageColumnIndex = null;
 
-    data.forEach((row) => {
-      const { email, firstName, lastName, site_id: siteId } = row;
+    // Assume the first row contains headers
+    worksheet.getRow(1).eachCell((cell, colNumber) => {
+      const header = cell.value.toLowerCase().trim();
+      if (header === "email") {
+        emailColumnIndex = colNumber;
+      } else if (header === "message") {
+        messageColumnIndex = colNumber;
+      }
+    });
+
+    if (emailColumnIndex === null) {
+      return res.status(400).send("No email column found in the file.");
+    }
+
+    // Iterate over the rows starting from the second row
+    worksheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return; // Skip header row
+
+      const email = row.getCell(emailColumnIndex).value;
+      const message = messageColumnIndex ? row.getCell(messageColumnIndex).value : null;
+
       if (email && typeof email === "string" && validator.isEmail(email)) {
-        result.validContacts.push({ email, firstName, lastName, siteId });
+        result.validContacts.push({ email: email, message: message });
       } else {
-        result.invalidContacts.push({ email, firstName, lastName, siteId });
+        result.invalidContacts.push({ email: email, message: message });
       }
     });
 
@@ -255,7 +310,8 @@ module.exports.getEmails = function (req, res, next) {
     res.locals.contact = result;
     next();
   } catch (error) {
-    console.error("Error processing file:", error);
-    res.status(500).send("Error processing file.");
+    // console.error("Error processing file:", error);
+    res.locals.error = [500, "Error processing file", error];
+    next();
   }
 };

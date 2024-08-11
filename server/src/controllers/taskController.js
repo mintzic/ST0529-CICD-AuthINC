@@ -1,11 +1,9 @@
-const prisma = require("../models/prisma");
 const model = require("../models/tasks");
 const validator = require("validator");
-const { sendInvite, sendResetPassword, sendVerification } = require("./mailController");
 
 module.exports.getAllTasks = async (req, res) => {
-  const cursor = req.body.cursor;
-  const take = req.body.take;
+  const cursor = parseInt(req.query.cursor);
+  const take = parseInt(req.query.take);
 
   return model
     .getAllTasks(cursor, take)
@@ -18,10 +16,10 @@ module.exports.getAllTasks = async (req, res) => {
 };
 
 module.exports.getTaskById = async (req, res) => {
-  const { id } = req.body;
+  const { task_id } = req.query;
 
   return model
-    .getTaskById(id)
+    .getTaskById(parseInt(task_id))
     .then((task) => {
       return res.status(200).json(task);
     })
@@ -30,11 +28,24 @@ module.exports.getTaskById = async (req, res) => {
     });
 };
 
-module.exports.deleteTask = async (req, res) => {
-  const { id } = req.body;
+module.exports.getSitesForUser = async (req, res) => {
+  const { user_id } = req.query;
 
   return model
-    .deleteTask(id)
+    .getSitesForUser(parseInt(user_id))
+    .then((sites) => {
+      return res.status(200).json(sites);
+    })
+    .catch((error) => {
+      return res.status(500).json({ error: error.message });
+    });
+};
+
+module.exports.deleteTask = async (req, res) => {
+  const { task_id, user_id, site_id } = req.body;
+
+  return model
+    .deleteTask(parseInt(task_id), parseInt(user_id), parseInt(site_id))
     .then(() => {
       return res.sendStatus(200);
     })
@@ -44,12 +55,23 @@ module.exports.deleteTask = async (req, res) => {
 };
 
 module.exports.getQueueByTaskId = async (req, res) => {
-  const { id, cursor, take } = req.body;
+  const { task_id, cursor, take } = req.query;
 
   return model
-    .getAllTaskQueueByTaskId(cursor, take, id)
+    .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take))
     .then((task) => {
       return res.status(200).json(task);
+    })
+    .catch((error) => {
+      return res.status(500).json({ error: error.message });
+    });
+};
+
+module.exports.getTaskLength = async (req, res) => {
+  return model
+    .getTaskLength()
+    .then((taskLength) => {
+      return res.status(200).json(taskLength);
     })
     .catch((error) => {
       return res.status(500).json({ error: error.message });
@@ -57,10 +79,10 @@ module.exports.getQueueByTaskId = async (req, res) => {
 };
 
 module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
-  const { id, cursor, take, filter } = req.body;
+  const { task_id, cursor, take, filter } = req.query;
 
   return model
-    .getAllTaskQueueByTaskIdAndFilter(cursor, take, id, filter)
+    .getAllTaskQueueByTaskIdAndFilter(parseInt(task_id), filter, parseInt(cursor), parseInt(take))
     .then((task) => {
       return res.status(200).json(task);
     })
@@ -68,16 +90,12 @@ module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
       return res.status(500).json({ error: error.message });
     });
 };
-
-module.exports.deleteQueue = async (req, res) => {
-  const { id } = req.body;
-
-  return model
-    .deleteTaskQueue(id)
-    .then(() => {
-      return res.sendStatus(200);
-    })
-    .catch((error) => {
-      return res.status(500).json({ error: error.message });
-    });
+module.exports.getStatusOptions = async (req, res) => {
+  try {
+    const statuses = await model.getStatusOptions();
+    return res.status(200).json(statuses);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
 };
+

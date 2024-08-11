@@ -1,21 +1,20 @@
 const prisma = require("./prisma");
 
-module.exports.createTaskModel = async function (taskName, tableName, pkName, payload, priorityStatus, taskByUser, siteId) {
+module.exports.createTaskModel = async function (task_name, table_name, pk_name, payload, priority, task_by_user, site_id) {
   try {
     // console.log("Starting transaction...");
-    const result = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`
+
+    await prisma.$executeRaw`
         CALL create_task(
-          ${taskName}::VARCHAR,
-          ${tableName}::VARCHAR,
-          ${pkName}::VARCHAR,
+          ${task_name}::VARCHAR,
+          ${table_name}::VARCHAR,
+          ${pk_name}::VARCHAR,
           ${payload}::JSONB,
-          ${priorityStatus}::VARCHAR,
-          ${taskByUser}::INT,
-          ${siteId}::INT
+          ${priority}::VARCHAR,
+          ${task_by_user}::INT,
+          ${site_id}::INT
         )
       `;
-    });
 
     return Promise.resolve("Task created successfully");
   } catch (error) {
@@ -24,10 +23,10 @@ module.exports.createTaskModel = async function (taskName, tableName, pkName, pa
   }
 };
 
-module.exports.getAllTaskQueueByTaskId = async function (cursor, take, taskId) {
+module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take = 10) {
   try {
     const taskQueues = await prisma.um_task_queue.findMany({
-      where: { task_id: taskId },
+      where: { task_id: task_id },
       cursor: cursor ? { task_queue_id: cursor } : undefined,
       take: take || 10,
       skip: cursor ? 1 : 0,
@@ -49,11 +48,32 @@ module.exports.getAllTaskQueueByTaskId = async function (cursor, take, taskId) {
   }
 };
 
-module.exports.getAllTaskQueueByTaskIdAndFilter = async function (cursor, take, taskId, filter) {
+module.exports.getSitesForUser = async function (user_id) {
+  try {
+    const userPermissions = await prisma.um_user_site_role_permission.findMany({
+      where: { user_id: user_id },
+      select: { site_id: true },
+    });
+
+    const siteIds = userPermissions.map((up) => up.site_id);
+  
+    const sites = await prisma.um_site.findMany({
+      where: { site_id: { in: siteIds } },
+    });
+
+    return sites;
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.getAllTaskQueueByTaskIdAndFilter = async function (task_id, filter, cursor, take = 10) {
   try {
     const taskQueues = await prisma.um_task_queue.findMany({
       where: {
-        task_id: taskId,
+        task_id: task_id,
         status_id: prisma.um_status
           .findFirst({ where: { status_name: filter }, select: { status_id: true } })
           .then((status) => status.status_id),
@@ -79,20 +99,18 @@ module.exports.getAllTaskQueueByTaskIdAndFilter = async function (cursor, take, 
   }
 };
 
-module.exports.deleteTaskQueue = async function (taskQueueId) {
-  return prisma.um_task_queue
-    .delete({
-      where: { task_queue_id: taskQueueId },
-    })
-    .catch(function (error) {
-      throw error;
-    })
-    .finally(() => {
-      prisma.$disconnect();
-    });
+module.exports.getTaskLength = async function () {
+  try {
+    const taskLength = await prisma.um_task.count();
+    return taskLength;
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
 };
 
-module.exports.getAllTasks = async function (cursor, take) {
+module.exports.getAllTasks = async function (cursor, take = 10) {
   try {
     const tasks = await prisma.um_task.findMany({
       cursor: cursor ? { task_id: cursor } : undefined,
@@ -103,7 +121,7 @@ module.exports.getAllTasks = async function (cursor, take) {
       },
     });
 
-    const newCursor = tasks.length > 0 ? tasks[tasks.length - 1].task_id : null;
+    const newCursor = tasks.length > 0 ? tasks[tasks.length - 2].task_id : null;
 
     return {
       tasks,
@@ -116,10 +134,10 @@ module.exports.getAllTasks = async function (cursor, take) {
   }
 };
 
-module.exports.getTaskById = async function (taskId) {
+module.exports.getTaskById = async function (task_id) {
   try {
     const task = await prisma.um_task.findUnique({
-      where: { task_id: taskId },
+      where: { task_id: task_id },
       include: {
         um_task_queue: true,
       },
@@ -133,14 +151,14 @@ module.exports.getTaskById = async function (taskId) {
   }
 };
 
-module.exports.deleteTask = async function (taskId, userId, siteId) {
+module.exports.deleteTask = async function (task_id, user_id, site_id) {
   try {
     const result = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`
         CALL delete_task(
-          ${taskId}::INT,
-          ${userId}::INT,
-          ${siteId ? `${siteId}::INT` : `NULL::INT`}
+          ${task_id}::INT,
+          ${user_id}::INT,
+          ${site_id ? `${site_id}::INT` : `NULL::INT`}
         )`;
     });
 
@@ -151,11 +169,11 @@ module.exports.deleteTask = async function (taskId, userId, siteId) {
   }
 };
 
-module.exports.updateTaskQueue = async function (taskQueueId, statusId) {
+module.exports.updateTaskQueue = async function (task_queue_id, status_id) {
   return prisma.um_task_queue
     .update({
-      where: { task_queue_id: taskQueueId },
-      data: { status_id: statusId, updated_at: new Date() },
+      where: { task_queue_id: task_queue_id },
+      data: { status_id: status_id, updated_at: new Date() },
     })
     .catch(function (error) {
       throw error;
@@ -164,3 +182,4 @@ module.exports.updateTaskQueue = async function (taskQueueId, statusId) {
       prisma.$disconnect();
     });
 };
+
