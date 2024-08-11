@@ -1,10 +1,13 @@
+require("dotenv").config();
 const express = require("express");
 const createHttpError = require("http-errors");
 const cors = require("cors");
-
 const cron = require("node-cron");
-const { cronjob } = require("./cron/cron");
+const helmet = require("helmet");
+const jwt = require("jsonwebtoken");
 
+const secret = process.env.JWT_SECRET;
+const { cronjob } = require("./cron/cron");
 const mainRoute = require("./routes/mainRoutes");
 const {
   analyzeFailedLogins,
@@ -14,11 +17,39 @@ const {
 } = require("./monitoring/AnalyzeLogins");
 
 const app = express();
+app.use(cors());
+app.use(helmet());
 app.use(express.json()); // to process JSON in request body
-
 app.use(express.static("public"));
 
-app.use(cors());
+// Middleware to attach log data and extract JWT information
+app.use((req, res, next) => {
+  req.logData = {
+    request_method: req.method,
+    api_requested: req.originalUrl,
+    user_ip: req.headers["x-forwarded-for"] || req.ip,
+    user_os: req.get("User-Agent") || "UNKNOWN_USER_OS",
+    headers: req.headers,
+    body: req.body,
+  };
+
+  // Extract and decode JWT
+  const token = req.headers["authorization"]?.split(" ")[1];
+  if (token) {
+    try {
+      const decoded = jwt.verify(token, secret);
+      req.user_id = decoded.user_id || "UNKNOWN_USER_ID";
+      req.site_id = decoded.site_id || "UNKNOWN_SITE_ID";
+    } catch (error) {
+      console.error("Invalid token:", error.message);
+      req.user_id = "UNKNOWN_USER_ID";
+      req.site_id = "UNKNOWN_SITE_ID";
+    }
+  }
+
+  next();
+});
+
 app.use("/api", mainRoute);
 
 app.use(function (req, res, next) {
