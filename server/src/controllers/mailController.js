@@ -4,15 +4,17 @@ const ExcelJS = require("exceljs");
 const validator = require("validator");
 const fs = require("fs");
 const path = require("path");
+const prisma = require("../models/prisma");
 
 const templates = {
   invite: fs.readFileSync(path.join(__dirname, "../templates/inviteTemplate/invite.html"), "utf-8"),
   verification: fs.readFileSync(path.join(__dirname, "../templates/verificationTemplate/index.html"), "utf-8"),
   reset: fs.readFileSync(path.join(__dirname, "../templates/resetTemplate/reset_password.html"), "utf-8"),
-  alert: fs.readFileSync(path.join(__dirname, "../templates/alertTemplate/alert.html"), "utf-8"),
+  alert: fs.readFileSync(path.join(__dirname, "../templates/alertTemplate/a.html"), "utf-8"),
 };
 
 const taskModel = require("../models/tasks");
+const { generateResetPasswordToken } = require("../middleware/jwtMiddleware");
 
 // using MailerSend SMTP transport
 const transporter = nodemailer.createTransport({
@@ -281,7 +283,27 @@ module.exports.createResetPasswordTask = async (req, res, next) => {
   }
 };
 
-module.exports.createAlertTask = async (req, res, next) => {};
+module.exports.sendAlertEmailTask = async (suspiciousActivities) => {
+  try {
+    const userId = suspiciousActivities[0].user_id;
+    const siteId = suspiciousActivities[0].site_id;
+    const token = generateResetPasswordToken(userId, siteId);
+
+    const data = {
+      taskName: "sendAlert",
+      tableName: "um_user",
+      pkName: "user_id",
+      payload: { data: [userId], content: `https://authinc.site/resetPassword?token=${token}`, siteId: siteId },
+      priority: "Critical",
+      taskByUser: parseInt(userId),
+      siteId: parseInt(siteId),
+    };
+
+    await taskModel.createTaskModel(...Object.values(data));
+  } catch (error) {
+    console.error("Error sending alert email:", error);
+  }
+};
 
 /**
  * Get emails from uploaded file
@@ -329,17 +351,26 @@ module.exports.getEmails = async function (req, res, next) {
     worksheet.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return; // Skip header row
 
-      const email = row.getCell(columnMappings["email"]).value;
+      let email;
+      if (row.getCell(columnMappings["email"]).value.text) {
+        email = row.getCell(columnMappings["email"]).value.text;
+      } else {
+        email = row.getCell(columnMappings["email"]).value;
+      }
       const contactData = {};
+
+      console.log("Email: ", email);
 
       Object.keys(columnMappings).forEach((header) => {
         contactData[header] = row.getCell(columnMappings[header]).value;
       });
 
       if (email && typeof email === "string" && validator.isEmail(email)) {
-        result.validContacts.push(contactData);
+        const { email, ...others } = contactData;
+        result.validContacts.push({ email: email.text, ...others });
       } else {
-        result.invalidContacts.push(contactData);
+        const { email, ...others } = contactData;
+        result.invalidContacts.push({ email: email.text, ...others });
       }
     });
 

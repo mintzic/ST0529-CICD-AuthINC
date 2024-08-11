@@ -25,7 +25,7 @@ module.exports.inviteTask = async (task) => {
     },
   };
 
-  if (typeof payload.data[0] === "string") {
+  if (typeof payload.data[0] === "object" && payload.data[0].email) {
     await sendByEmail();
   } else if (user_id !== null || record_id !== null) {
     await sendById();
@@ -78,13 +78,12 @@ module.exports.inviteTask = async (task) => {
 
       await sendInvite(email, defaultEmailContent, (error, info) => {
         if (error) {
-          console.error(error);
+          throw error;
         } else {
           console.log("Email sent: " + info.response);
         }
       });
     } catch (error) {
-      console.error(error);
       return Promise.reject("Error in verifyByEmail");
     }
   }
