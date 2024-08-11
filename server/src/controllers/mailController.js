@@ -219,16 +219,13 @@ module.exports.createInviteTask = async (req, res, next) => {
  * Create a task in the task table and send verification emails to multiple emails
  */
 module.exports.createVerificationTask = async (req, res, next) => {
-  if (res.locals.error) {
-    return next();
-  }
-
   try {
     const { user_id, site_id, token, email } = req.body;
 
     if (email) {
       if (!validator.isEmail(email)) {
-        return res.status(400).send("Invalid email address");
+        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        return next();
       }
     }
 
@@ -248,6 +245,7 @@ module.exports.createVerificationTask = async (req, res, next) => {
     res.locals.success = "Verification Task created successfully";
     next();
   } catch (error) {
+    console.error("Error creating Verification Task");
     res.locals.error = [500, "Error creating Verification Task", error];
     next();
   }
@@ -255,12 +253,15 @@ module.exports.createVerificationTask = async (req, res, next) => {
 
 // This function is for debugging purposes
 module.exports.createResetPasswordTask = async (req, res, next) => {
-  if (res.locals.error) {
-    return next();
-  }
-
   try {
     const { token, email, user_id, site_id } = req.body;
+
+    if (email) {
+      if (!validator.isEmail(email)) {
+        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        return next();
+      }
+    }
 
     const data = {
       taskName: "sendResetPassword",
@@ -351,11 +352,11 @@ module.exports.getEmails = async function (req, res, next) {
     worksheet.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return; // Skip header row
 
-      let email;
+      let recipient;
       if (row.getCell(columnMappings["email"]).value.text) {
-        email = row.getCell(columnMappings["email"]).value.text;
+        recipient = row.getCell(columnMappings["email"]).value.text;
       } else {
-        email = row.getCell(columnMappings["email"]).value;
+        recipient = row.getCell(columnMappings["email"]).value;
       }
       const contactData = {};
 
@@ -365,12 +366,12 @@ module.exports.getEmails = async function (req, res, next) {
         contactData[header] = row.getCell(columnMappings[header]).value;
       });
 
-      if (email && typeof email === "string" && validator.isEmail(email)) {
+      if (recipient && typeof recipient === "string" && validator.isEmail(email)) {
         const { email, ...others } = contactData;
-        result.validContacts.push({ email: email.text, ...others });
+        result.validContacts.push({ email: recipient, ...others });
       } else {
         const { email, ...others } = contactData;
-        result.invalidContacts.push({ email: email.text, ...others });
+        result.invalidContacts.push({ email: recipient, ...others });
       }
     });
 
