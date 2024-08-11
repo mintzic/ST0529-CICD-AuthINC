@@ -4,9 +4,11 @@ const router = express.Router();
 const notificationRoutes = require("./notificationRoutes");
 const mailRoutes = require("./mailRoutes");
 const taskRoutes = require("./taskRoutes");
+const debugRoutes = require("./debugRoutes");
 
 router.use("/n", notificationRoutes);
 router.use("/m", mailRoutes);
 router.use("/t", taskRoutes);
+router.use("/d", debugRoutes);
 
 module.exports = router;
