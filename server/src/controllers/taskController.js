@@ -16,10 +16,10 @@ module.exports.getAllTasks = async (req, res) => {
 };
 
 module.exports.getTaskById = async (req, res) => {
-  const { id } = req.query;
+  const { task_id } = req.query;
 
   return model
-    .getTaskById(parseInt(id))
+    .getTaskById(parseInt(task_id))
     .then((task) => {
       return res.status(200).json(task);
     })
@@ -28,11 +28,24 @@ module.exports.getTaskById = async (req, res) => {
     });
 };
 
-module.exports.deleteTask = async (req, res) => {
-  const { id } = req.body;
+module.exports.getSitesForUser = async (req, res) => {
+  const { user_id } = req.query;
 
   return model
-    .deleteTask(parseInt(id))
+    .getSitesForUser(parseInt(user_id))
+    .then((sites) => {
+      return res.status(200).json(sites);
+    })
+    .catch((error) => {
+      return res.status(500).json({ error: error.message });
+    });
+};
+
+module.exports.deleteTask = async (req, res) => {
+  const { task_id, user_id, site_id } = req.body;
+
+  return model
+    .deleteTask(parseInt(task_id), parseInt(user_id), parseInt(site_id))
     .then(() => {
       return res.sendStatus(200);
     })
@@ -42,10 +55,10 @@ module.exports.deleteTask = async (req, res) => {
 };
 
 module.exports.getQueueByTaskId = async (req, res) => {
-  const { id, cursor, take } = req.query;
+  const { task_id, cursor, take } = req.query;
 
   return model
-    .getAllTaskQueueByTaskId(parseInt(cursor), parseInt(take), parseInt(id))
+    .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take))
     .then((task) => {
       return res.status(200).json(task);
     })
@@ -66,25 +79,12 @@ module.exports.getTaskLength = async (req, res) => {
 };
 
 module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
-  const { id, cursor, take, filter } = req.query;
+  const { task_id, cursor, take, filter } = req.query;
 
   return model
-    .getAllTaskQueueByTaskIdAndFilter(parseInt(cursor), parseInt(take), parseInt(id), filter)
+    .getAllTaskQueueByTaskIdAndFilter(parseInt(task_id), filter, parseInt(cursor), parseInt(take))
     .then((task) => {
       return res.status(200).json(task);
-    })
-    .catch((error) => {
-      return res.status(500).json({ error: error.message });
-    });
-};
-
-module.exports.deleteQueue = async (req, res) => {
-  const { id } = req.body;
-
-  return model
-    .deleteTaskQueue(id)
-    .then(() => {
-      return res.sendStatus(200);
     })
     .catch((error) => {
       return res.status(500).json({ error: error.message });
