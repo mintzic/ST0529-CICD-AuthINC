@@ -15,9 +15,9 @@ module.exports.inviteTask = async (task) => {
     subject: "AuthINC Invitation 🌱",
     text: "You have been invited to join our platform",
     html: {
-      header: `Welcome to ${site?.site_name}`,
+      header: `Welcome to ${site?.site_name || "Our Site"}`,
       greeting: "Dear Sir/Madam,",
-      body: `<p style="line-height: 140%">You have been invited to ${site?.site_name}.</p>
+      body: `<p style="line-height: 140%">You have been invited to ${site?.site_name || "Our Site"}.</p>
         <p style="line-height: 140%">Please click the link below to join</p>`,
       URL: payload.content,
       footer: "Thank you for choosing AuthINC",
