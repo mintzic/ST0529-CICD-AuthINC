@@ -128,10 +128,10 @@ module.exports.deleteNotification = async (notification_id, user_id, site_id) =>
       )
     `;
 
-    console.log("Notification deleted", result);
-    return result;
+    return Promise.resolve("Notification deleted successfully");
   } catch (error) {
-    throw error;
+    console.error("Error deleting notification:", error);
+    return Promise.reject(error);
   } finally {
     await prisma.$disconnect();
   }
