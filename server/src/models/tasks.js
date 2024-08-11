@@ -23,11 +23,26 @@ module.exports.createTaskModel = async function (task_name, table_name, pk_name,
   }
 };
 
-module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take = 10) {
+module.exports.getAllTaskQueueByTaskId = async function (cursor, take, taskId, statusId) {
   try {
     const taskQueues = await prisma.um_task_queue.findMany({
-      where: { task_id: task_id },
-      cursor: cursor ? { task_queue_id: cursor } : undefined,
+      where: {
+        task_id: taskId,
+        ...(statusId && { status_id: statusId }),
+      },
+      include: {
+        um_task: {
+          select: {
+            task_name: true,
+          },
+        },
+        um_status: {
+          select: {
+            status_name: true,
+          },
+        },
+      },
+      cursor: cursor ? { task_queue_id: parseInt(cursor) } : undefined,
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
@@ -35,7 +50,7 @@ module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take =
       },
     });
 
-    const newCursor = taskQueues.length > 0 ? taskQueues[taskQueues.length - 1].task_queue_id : null;
+    const newCursor = taskQueues.length > 0 ? taskQueues[taskQueues.length - 2].task_queue_id.toString() : null;
 
     return {
       taskQueues,
@@ -47,7 +62,6 @@ module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take =
     await prisma.$disconnect();
   }
 };
-
 
 module.exports.getSitesForUser = async function (user_id) {
   try {
