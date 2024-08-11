@@ -53,6 +53,8 @@ const Tasks = () => {
   const [queuePage, setQueuePage] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [hasMoreQueuePages, setHasMoreQueuePages] = useState(true);
+  const [queueCounts, setQueueCounts] = useState([]);
 
   useEffect(() => {
     fetchTasks();
@@ -127,20 +129,32 @@ const Tasks = () => {
       const response = await axios.get('https://authinc-inc2024-group2.onrender.com/api/t/q/i', {
         params: {
           id: task_id,
-          cursor: newCursor
+          cursor: newCursor,
+          take: 11  // Request one extra item to check if there are more pages
         },
         headers: {
           'Content-Type': 'application/json'
         }
       });
 
-      setTaskQueue(response.data.taskQueues);
+      const receivedQueue = response.data.taskQueues.slice(0, 10);  // Only use the first 10 items
+      setTaskQueue(receivedQueue);
+      setHasMoreQueuePages(response.data.taskQueues.length > 10);  // If we received 11 items, there are more pages
+
       if (!isPrev) {
-        setPrevQueueCursors(prev => [...prev, queueCursor].filter(Boolean));
         setQueueCursor(response.data.cursor);
-        setQueuePage(prev => prev + 1);
+        if (newCursor !== null) {
+          setPrevQueueCursors(prev => {
+            const newCursors = new Set([...prev, newCursor]);
+            return Array.from(newCursors);
+          });
+        }
+        setQueueCounts(prev => [...prev, receivedQueue.length]);
+        setQueuePage(prev => newCursor ? prev + 1 : 1);
       } else {
+        setQueueCursor(prevQueueCursors[prevQueueCursors.length - 1]);
         setQueuePage(prev => prev - 1);
+        setQueueCounts(prev => prev.slice(0, -1));
       }
     } catch (error) {
       console.error("Error fetching task queue:", error);
@@ -154,26 +168,30 @@ const Tasks = () => {
       setQueueCursor(null);
       setPrevQueueCursors([]);
       setQueuePage(1);
+      setQueueCounts([]);
     } else {
       setExpandedTaskId(task.task_id);
       setQueueCursor(null);
       setPrevQueueCursors([]);
       setQueuePage(1);
+      setQueueCounts([]);
       await fetchTaskQueue(task.task_id);
     }
   };
 
   const handleNextQueue = () => {
-    if (queueCursor && expandedTaskId) {
+    if (queueCursor && expandedTaskId && hasMoreQueuePages) {
       fetchTaskQueue(expandedTaskId, queueCursor);
     }
   };
 
   const handlePrevQueue = () => {
-    if (prevQueueCursors.length > 0 && expandedTaskId) {
-      const prevCursor = prevQueueCursors[prevQueueCursors.length - 1];
+    if (prevQueueCursors.length > 1 && expandedTaskId) {
+      const prevCursor = prevQueueCursors[prevQueueCursors.length - 2];
       setPrevQueueCursors(prev => prev.slice(0, -1));
       fetchTaskQueue(expandedTaskId, prevCursor, true);
+    } else if (expandedTaskId) {
+      fetchTaskQueue(expandedTaskId, null, false);
     }
   };
 
@@ -342,9 +360,11 @@ const Tasks = () => {
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
-                          {taskQueue.map((queueItem) => (
+                          {taskQueue.map((queueItem, index) => (
                             <tr key={queueItem.task_queue_id}>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.status_id}</td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
+                                {queueCounts.slice(0, queuePage - 1).reduce((sum, count) => sum + count, 0) + index + 1}
+                              </td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.task_id}</td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {new Date(queueItem.updated_at).toLocaleString()}
@@ -364,7 +384,7 @@ const Tasks = () => {
                         <span className="text-sm text-gray-500">Page {queuePage}</span>
                         <button
                           onClick={handleNextQueue}
-                          disabled={!queueCursor}
+                          disabled={!hasMoreQueuePages}
                           className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
                         >
                           Next
