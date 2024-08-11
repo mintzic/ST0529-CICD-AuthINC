@@ -4,9 +4,13 @@ const validator = require("validator");
 module.exports.getAllTasks = async (req, res) => {
   const cursor = parseInt(req.query.cursor);
   const take = parseInt(req.query.take);
+  const priority = req.query.priority;
+  const date = req.query.date;
+  const sortBy = req.query.sortBy || 'created_at';
+  const sortOrder = req.query.sortOrder || 'desc';
 
   return model
-    .getAllTasks(cursor, take)
+    .getAllTasks(cursor, take, priority, date, sortBy, sortOrder)
     .then((tasks) => {
       return res.status(200).json(tasks);
     })
@@ -55,10 +59,14 @@ module.exports.deleteTask = async (req, res) => {
 };
 
 module.exports.getQueueByTaskId = async (req, res) => {
-  const { task_id, cursor, take } = req.query;
-
+  const { task_id, cursor, take, statusFilter } = req.query;
   return model
-    .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take))
+    .getAllTaskQueueByTaskId(
+      parseInt(task_id),
+      cursor ? parseInt(cursor) : undefined,
+      parseInt(take),
+      statusFilter ? parseInt(statusFilter) : undefined
+    )
     .then((task) => {
       return res.status(200).json(task);
     })
