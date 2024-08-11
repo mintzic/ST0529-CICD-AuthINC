@@ -58,7 +58,7 @@ const Notifications = () => {
         ...notification,
         content: sanitizeInput(notification.content) // Sanitize content from the API
       })));
-      
+
       if (response.data && response.data.notifications) {
         const receivedNotifications = response.data.notifications.slice(0, 10);  // Only use the first 10 tasks
         setNotifications(receivedNotifications);
@@ -96,10 +96,8 @@ const Notifications = () => {
   };
 
   const handlePrevTasks = () => {
-    console.log("prevCursors", prevCursors);
     if (prevCursors.length > 1) {
       const prevCursor = prevCursors[prevCursors.length - 2];
-      console.log("prevCursor ", prevCursor, " prevCursors ", prevCursors);
       setPrevCursors(prev => prev.slice(0, -1));
       fetchNotifications(prevCursor, true);
     } else {
@@ -115,9 +113,11 @@ const Notifications = () => {
           'Content-Type': 'application/json'
         }
       });
-      if (response) {
-        setCategoryOptions(response.data);
-        console.log(response)
+      if (response.ok) {
+        setCategoryOptions(response.data.map(category => ({
+          ...category,
+          category_name: sanitizeInput(category.category_name) // Sanitize content from the API
+        })));
       }
     } catch (error) {
       console.error(error);
@@ -131,9 +131,11 @@ const Notifications = () => {
           'Content-Type': 'application/json'
         }
       });
-      if (response) {
-        setTypeOptions(response.data);
-        console.log(response);
+      if (response.ok) {
+        setTypeOptions(response.data.map(type => ({
+          ...type,
+          type_name: sanitizeInput(type.type_name) // Sanitize content from the API
+        })));
       }
     } catch (error) {
       console.error(error);
@@ -149,8 +151,10 @@ const Notifications = () => {
       });
 
       const sites = response.data;
-
-      setSiteOptions(response.data);
+      setSiteOptions(response.data.map(site => ({
+        ...site,
+        site_name: sanitizeInput(site.site_name) // Sanitize content from the API
+      })));
 
       // Set the default value to the first site in the fetched data
       if (sites.length > 0) {
@@ -165,8 +169,16 @@ const Notifications = () => {
 
   const handleDeleteNotification = async (id) => {
     await fetch(`https://authinc-inc2024-group2.onrender.com/api/n/${id}`, { method: "DELETE" });
-    setNotifications(notifications.filter((notification) => notification.id !== id));
+    fetchNotifications();
   };
+
+  const handleClearFilters = () => {
+    setSelectedSite(siteOptions[0].site_name);
+    setSelectedCategory("");
+    setSelectedType("");
+    setSortOption("");
+    fetchNotifications();
+  }
 
   const sortedNotifications = [...notifications].sort((a, b) => {
     switch (sortOption) {
@@ -195,12 +207,22 @@ const Notifications = () => {
             <select
               id='filterSite'
               value={selectedSite}
-              onChange={(e) => setSelectedSite(e.target.value)}
+              onChange={(e) => {
+                const selectedOption = e.target.options[e.target.selectedIndex];
+                const siteId = selectedOption.getAttribute('data-site-id');
+                setSelectedSite(siteId);
+              }}
               className='form-select bg-white border border-gray-300 rounded-md p-2'
             >
-              <option value=''></option>
-              {siteOptions.map((site, index) => (
-                <option key={index} value={site}>{site}</option>
+              {siteOptions.length === 0 ? (
+                <option value=''>No options available</option>
+              ) : (
+                <option value=''>Select a site</option>
+              )}
+              {siteOptions.map((site) => (
+                <option key={site.site_id} value={site.site_id} data-site-id={site.site_id}>
+                  {site.site_name}
+                </option>
               ))}
             </select>
           </div>
@@ -214,7 +236,7 @@ const Notifications = () => {
             >
               <option value=''>All Categories</option>
               {categoryOptions.map((category, index) => (
-                <option key={index} value={category}>{category}</option>
+                <option key={index} value={category.category_name}>{category.category_name}</option>
               ))}
             </select>
           </div>
@@ -228,7 +250,7 @@ const Notifications = () => {
             >
               <option value=''>All Types</option>
               {typeOptions.map((type, index) => (
-                <option key={index} value={type}>{type}</option>
+                <option key={index} value={type.type_name}>{type.type_name}</option>
               ))}
             </select>
           </div>
@@ -251,14 +273,7 @@ const Notifications = () => {
           <div className='flex items-end'>
             <button
               type='button'
-              onClick={() => {
-                setSelectedSite("");
-                setSelectedCategory("");
-                setSelectedType("");
-                setSortOption("");
-                setCurrentPage(1);
-                fetchNotifications();
-              }}
+              onClick={() => { handleClearFilters }}
               className='bg-gray-500 text-white px-4 py-2 rounded-md hover:bg-gray-600'
             >
               Clear Filters
@@ -273,7 +288,6 @@ const Notifications = () => {
             <th className='py-2 px-4 border-b'>Status</th>
             <th className='py-2 px-4 border-b'>Time</th>
             <th className='py-2 px-4 border-b'>Category</th>
-            <th className='py-2 px-4 border-b'>Site Name</th>
             <th className='py-2 px-4 border-b'>Type</th>
             <th className='py-2 px-4 border-b'>Action</th>
           </tr>
@@ -284,9 +298,8 @@ const Notifications = () => {
               <td className='py-2 px-4 border-b'>{notification.content}</td>
               <td className='py-2 px-4 border-b'>{notification.status}</td>
               <td className='py-2 px-4 border-b'>{notification.time}</td>
-              <td className='py-2 px-4 border-b'>{notification.category}</td>
-              <td className='py-2 px-4 border-b'>{notification.site_name}</td>
-              <td className='py-2 px-4 border-b'>{notification.type}</td>
+              <td className='py-2 px-4 border-b'>{notification.category_name}</td>
+              <td className='py-2 px-4 border-b'>{notification.type_name}</td>
               <td className='py-2 px-4 border-b'>
                 <button
                   type='button'
