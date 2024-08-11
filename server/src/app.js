@@ -1,6 +1,7 @@
 const express = require("express");
 const createHttpError = require("http-errors");
 const cors = require("cors");
+const helmet = require("helmet");
 
 const cron = require("node-cron");
 const { cronjob } = require("./cron/cron");
@@ -10,6 +11,7 @@ const mainRoute = require("./routes/mainRoutes");
 const app = express();
 app.use(express.json()); // to process JSON in request body
 
+app.use(helmet()); 
 app.use(express.static("public"));
 
 app.use(cors());

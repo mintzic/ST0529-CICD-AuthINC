@@ -46,7 +46,6 @@ const Tasks = () => {
   const [queueCursor, setQueueCursor] = useState(null);
   const [prevQueueCursors, setPrevQueueCursors] = useState([]);
   const [expandedTaskId, setExpandedTaskId] = useState(null);
-  const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [sortOption, setSortOption] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -57,9 +56,12 @@ const Tasks = () => {
   const [queueCounts, setQueueCounts] = useState([]);
   const [isOnlyOneTaskPage, setIsOnlyOneTaskPage] = useState(true);
   const [isOnlyOneQueuePage, setIsOnlyOneQueuePage] = useState(true);
+  const [statusOptions, setStatusOptions] = useState([]);
+  const [selectedStatus, setSelectedStatus] = useState("");
 
   useEffect(() => {
     fetchTasks();
+    fetchStatusOptions();
   }, []);
 
   const fetchTasks = async (cursor = null, isPrev = false) => {
@@ -69,25 +71,22 @@ const Tasks = () => {
       const response = await axios.get("https://authinc-inc2024-group2.onrender.com/api/t/t", {
         params: {
           cursor: cursor,
-          take: 11  // Request one extra item to check if there are more pages
+          take: 11
         },
         headers: {
           'Content-Type': 'application/json'
         }
       });
-      console.log("response data", response.data);
       if (response.data && response.data.tasks) {
-        const receivedTasks = response.data.tasks.slice(0, 10);  // Only use the first 10 tasks
+        const receivedTasks = response.data.tasks.slice(0, 10);
         setTasks(receivedTasks);
-        setHasMorePages(response.data.tasks.length > 10);  // If we received 11 items, there are more pages
+        setHasMorePages(response.data.tasks.length > 10);
         setIsOnlyOneTaskPage(response.data.tasks.length <= 10 && currentPage === 1);
         if (!isPrev) {
           setNextCursor(response.data.cursor);
           if (cursor !== null) {
             setPrevCursors(prev => {
-              // Create a Set from the previous values and the new cursor
               const newCursors = new Set([...prev, cursor]);
-              // Convert the Set back to an array
               return Array.from(newCursors);
             });
           }
@@ -108,42 +107,34 @@ const Tasks = () => {
     }
   };
 
-  const handleNextTasks = () => {
-    if (nextCursor && hasMorePages) {
-      fetchTasks(nextCursor);
+  const fetchStatusOptions = async () => {
+    console.log("Fetching status options...");
+    try {
+      const response = await axios.get("https://authinc-inc2024-group2.onrender.com/api/t/q/statuses");
+      setStatusOptions(response.data);
+      console.log("Status options:", response.data); 
+    } catch (error) {
+      console.error("Error fetching status options:", error);
     }
   };
 
-  const handlePrevTasks = () => {
-    console.log("prevCursors", prevCursors);
-    if (prevCursors.length > 1) {
-      const prevCursor = prevCursors[prevCursors.length - 2];
-      console.log("prevCursor ", prevCursor, " prevCursors ", prevCursors);
-      setPrevCursors(prev => prev.slice(0, -1));
-      fetchTasks(prevCursor, true);
-    } else {
-      fetchTasks(null, false);
-    }
-  };
-
-  const fetchTaskQueue = async (task_id, newCursor = null, isPrev = false) => {
+  const fetchTaskQueue = async (taskId, newCursor = null, isPrev = false) => {
     try {
       const response = await axios.get('https://authinc-inc2024-group2.onrender.com/api/t/q/i', {
         params: {
-          task_id: task_id,
+          id: taskId,
           cursor: newCursor,
-          take: 11  // Request one extra item to check if there are more pages
+          take: 11,
+          status: selectedStatus
         },
         headers: {
           'Content-Type': 'application/json'
         }
       });
 
-      console.log("response data taskq", response.data);
-
-      const receivedQueue = response.data.taskQueues.slice(0, 10);  // Only use the first 10 items
+      const receivedQueue = response.data.taskQueues.slice(0, 10);
       setTaskQueue(receivedQueue);
-      setHasMoreQueuePages(response.data.taskQueues.length > 10);  // If we received 11 items, there are more pages
+      setHasMoreQueuePages(response.data.taskQueues.length > 10);
       setIsOnlyOneQueuePage(response.data.taskQueues.length <= 10 && queuePage === 1);
 
       if (!isPrev) {
@@ -163,6 +154,22 @@ const Tasks = () => {
       }
     } catch (error) {
       console.error("Error fetching task queue:", error);
+    }
+  };
+
+  const handleNextTasks = () => {
+    if (nextCursor && hasMorePages) {
+      fetchTasks(nextCursor);
+    }
+  };
+
+  const handlePrevTasks = () => {
+    if (prevCursors.length > 1) {
+      const prevCursor = prevCursors[prevCursors.length - 2];
+      setPrevCursors(prev => prev.slice(0, -1));
+      fetchTasks(prevCursor, true);
+    } else {
+      fetchTasks(null, false);
     }
   };
 
@@ -200,20 +207,30 @@ const Tasks = () => {
     }
   };
 
-  const handleStatusChange = (e) => setSelectedStatus(e.target.value);
+  const handleStatusChange = (e) => {
+    setSelectedStatus(e.target.value);
+    if (expandedTaskId) {
+      setQueueCursor(null);
+      setPrevQueueCursors([]);
+      setQueuePage(1);
+      setQueueCounts([]);
+      fetchTaskQueue(expandedTaskId);
+    }
+  };
+
   const handleDateChange = (e) => setSelectedDate(e.target.value);
   const handleSortChange = (e) => setSortOption(e.target.value);
   const handleClearFilters = () => {
     setSelectedStatus("");
     setSelectedDate("");
     setSortOption("");
+    if (expandedTaskId) {
+      fetchTaskQueue(expandedTaskId);
+    }
   };
 
   const filteredTasks = tasks.filter((task) => {
-    return (
-      (selectedStatus ? task.status === selectedStatus : true) &&
-      (selectedDate ? new Date(task.created_at).toISOString().split("T")[0] === selectedDate : true)
-    );
+    return (selectedDate ? new Date(task.created_at).toISOString().split("T")[0] === selectedDate : true);
   });
 
   const sortedTasks = [...filteredTasks].sort((a, b) => {
@@ -249,10 +266,9 @@ const Tasks = () => {
               className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
             >
               <option value="">All Statuses</option>
-              <option value="pending">Pending</option>
-              <option value="in progress">In Progress</option>
-              <option value="completed">Completed</option>
-              <option value="failed">Failed</option>
+              {statusOptions.map(status => (
+                <option key={status.status_id} value={status.status_id}>{status.status_name}</option>
+              ))}
             </select>
           </div>
           <div>
