@@ -5,14 +5,33 @@ const mailController = require("../controllers/mailController");
 
 const jwtMiddleware = require("../middleware/jwtMiddleware");
 const siteMiddleware = require("../middleware/siteMiddleware");
+const logRequestMiddleware = require("../middleware/logRequestMiddleware");
 
 const upload = multer();
 
-router.post("/c", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, mailController.createEmailTask);
-router.post("/i", upload.single("file"), mailController.getEmails, mailController.createInviteTask);
-router.post("/v", mailController.createVerificationTask);
-// router.post("/r", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, mailController.createResetPasswordTask);
-// Debugging
-router.post("/r", mailController.createResetPasswordTask);
+router.post(
+  "/c",
+  jwtMiddleware.verifyToken,
+  siteMiddleware.getSiteIdBySiteApiKey,
+  mailController.createEmailTask,
+  logRequestMiddleware.logRequestMiddleware
+);
+router.post(
+  "/i",
+  upload.single("file"),
+  jwtMiddleware.verifyToken,
+  siteMiddleware.getSiteIdBySiteApiKey,
+  mailController.getEmails,
+  mailController.createInviteTask,
+  logRequestMiddleware.logRequestMiddleware
+);
+router.post("/v", mailController.createVerificationTask, logRequestMiddleware.logRequestMiddleware);
+router.post(
+  "/r",
+  jwtMiddleware.verifyToken,
+  siteMiddleware.getSiteIdBySiteApiKey,
+  mailController.createResetPasswordTask,
+  logRequestMiddleware.logRequestMiddleware
+);
 
 module.exports = router;

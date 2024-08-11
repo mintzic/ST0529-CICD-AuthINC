@@ -1,7 +1,7 @@
 const prisma = require("../models/prisma");
 const logger = require("../Logger");
 
-const logRequestMiddleware = async (req, res, next) => {
+module.exports.logRequestMiddleware = async (req, res, next) => {
   const { user_id, site_id, table_name, record_id } = req.locals || {};
   const error = res.locals.error;
 
@@ -65,5 +65,3 @@ const logRequestMiddleware = async (req, res, next) => {
     return res.status(500).json({ error: "Internal server error" });
   }
 };
-
-module.exports = logRequestMiddleware;
