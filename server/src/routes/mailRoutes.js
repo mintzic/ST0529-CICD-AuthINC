@@ -19,8 +19,8 @@ router.post(
 router.post(
   "/i",
   upload.single("file"),
-  // jwtMiddleware.verifyToken,
-  // siteMiddleware.getSiteIdBySiteApiKey,
+  jwtMiddleware.verifyToken,
+  siteMiddleware.getSiteIdBySiteApiKey,
   mailController.getEmails,
   mailController.createInviteTask,
   logRequestMiddleware.logRequestMiddleware
@@ -28,8 +28,8 @@ router.post(
 router.post("/v", mailController.createVerificationTask, logRequestMiddleware.logRequestMiddleware);
 router.post(
   "/r",
-  // jwtMiddleware.verifyToken,
-  // siteMiddleware.getSiteIdBySiteApiKey,
+  jwtMiddleware.verifyToken,
+  siteMiddleware.getSiteIdBySiteApiKey,
   mailController.createResetPasswordTask,
   logRequestMiddleware.logRequestMiddleware
 );
