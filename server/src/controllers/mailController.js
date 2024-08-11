@@ -1,6 +1,6 @@
 require("dotenv").config();
 const nodemailer = require("nodemailer");
-const xlsx = require("xlsx");
+const ExcelJS = require("exceljs");
 const validator = require("validator");
 const fs = require("fs");
 const path = require("path");
@@ -140,7 +140,8 @@ module.exports.createEmailTask = async (req, res) => {
 module.exports.createInviteTask = async (req, res, next) => {
   try {
     const { contact } = res.locals;
-    const { url, userId, siteId, email } = req.body;
+    const { user_id, site_id } = req.body || res.locals;
+    const { url, email } = req.body;
 
     if (email) {
       if (!validator.isEmail(email)) {
@@ -150,12 +151,12 @@ module.exports.createInviteTask = async (req, res, next) => {
 
     const data = {
       taskName: "sendInvite",
-      tableName: userId ? "um_user" : null,
-      pkName: userId ? "user_id" : null,
-      payloadMsg: { data: contact.validContacts, content: url, siteId: siteId },
+      tableName: user_id ? "um_user" : null,
+      pkName: user_id ? "user_id" : null,
+      payloadMsg: { data: contact.validContacts, content: url, siteId: site_id },
       priorityStatus: "High",
-      taskByUser: parseInt(userId) || null,
-      siteId: parseInt(siteId),
+      taskByUser: parseInt(user_id) || null,
+      siteId: parseInt(site_id),
     };
 
     // console.log("Received: ", data);
@@ -227,7 +228,7 @@ module.exports.createResetPasswordTask = async (req, res) => {
 /**
  * Get emails from uploaded file
  */
-module.exports.getEmails = function (req, res, next) {
+module.exports.getEmails = async function (req, res, next) {
   const result = {
     validContacts: [],
     invalidContacts: [],
@@ -250,17 +251,38 @@ module.exports.getEmails = function (req, res, next) {
   }
 
   try {
-    const workbook = xlsx.read(req.file.buffer, { type: "buffer" });
-    const sheetName = workbook.SheetNames[0];
-    const sheet = workbook.Sheets[sheetName];
-    const data = xlsx.utils.sheet_to_json(sheet);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(req.file.buffer);
+    const worksheet = workbook.getWorksheet(1);
 
-    data.forEach((row) => {
-      const { email } = row;
+    let emailColumnIndex = null;
+    let messageColumnIndex = null;
+
+    // Assume the first row contains headers
+    worksheet.getRow(1).eachCell((cell, colNumber) => {
+      const header = cell.value.toLowerCase().trim();
+      if (header === "email") {
+        emailColumnIndex = colNumber;
+      } else if (header === "message") {
+        messageColumnIndex = colNumber;
+      }
+    });
+
+    if (emailColumnIndex === null) {
+      return res.status(400).send("No email column found in the file.");
+    }
+
+    // Iterate over the rows starting from the second row
+    worksheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return; // Skip header row
+
+      const email = row.getCell(emailColumnIndex).value;
+      const message = messageColumnIndex ? row.getCell(messageColumnIndex).value : null;
+
       if (email && typeof email === "string" && validator.isEmail(email)) {
-        result.validContacts.push(email);
+        result.validContacts.push({ email: email, message: message });
       } else {
-        result.invalidContacts.push(email);
+        result.invalidContacts.push({ email: email, message: message });
       }
     });
 

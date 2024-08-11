@@ -20,9 +20,6 @@ router.get("/s/t", siteMiddleware.getSiteIdBySiteApiKey, notificationController.
 router.get("/s/c", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteCategory);
 router.get("/s/t/c", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteTypeCategory);
 
-// Debug mode
-router.post("/d", notificationController.createNotificationTask);
-
 router.post("/", jwtMiddleware.verifyToken, notificationController.createNotificationTask);
 router.post("/s", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, notificationController.createNotificationTask);
 router.delete("/", jwtMiddleware.verifyToken, siteMiddleware.getSiteIdBySiteApiKey, notificationController.deleteNotification);

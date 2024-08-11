@@ -102,7 +102,7 @@ module.exports.deleteNotification = async (notification_id, user_site_row_id, si
   }
 };
 
-module.exports.getAllNotifications = async (cursor, take) => {
+module.exports.getAllNotifications = async (cursor, take = 10) => {
   try {
     const notifications = await prisma.um_notification_user_site.findMany({
       cursor: cursor ? { notification_id: cursor } : undefined,
@@ -126,11 +126,11 @@ module.exports.getAllNotifications = async (cursor, take) => {
   }
 };
 
-module.exports.getNotificationById = async (id) => {
+module.exports.getNotificationById = async (notification_id) => {
   try {
     const notification = await prisma.um_notification_user_site.findFirst({
       where: {
-        notification_id: id,
+        notification_id: notification_id,
       },
     });
 

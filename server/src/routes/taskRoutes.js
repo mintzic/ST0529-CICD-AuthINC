@@ -8,8 +8,8 @@ router.get("/t", taskController.getAllTasks);
 router.get("/p", taskController.getTaskLength);
 router.delete("/t", taskController.deleteTask);
 router.get("/t/i", taskController.getTaskById);
+router.get("/t/s", taskController.getSitesForUser);
 
-router.delete("/q", taskController.deleteQueue);
 router.get("/q/i", taskController.getQueueByTaskId);
 router.get("/q/i/f", taskController.getQueueByTaskIdAndFilter);
 
