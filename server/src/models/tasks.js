@@ -120,17 +120,21 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
 
   try {
     let where = {};
+
+    // Filter by priority if provided
     if (priority) {
       where.priority = priority;
       console.log(`Model: Filtering by priority: ${priority}`);
     }
+
+    // Filter by date if provided
     if (date) {
       // Parse the date string into a Date object in UTC
-      const parsedDate = new Date(date);
+      const parsedDate = new Date(date + 'T00:00:00Z');
       console.log(`Model: Parsed date: ${parsedDate.toISOString()}`);
 
       // Create a date range for the entire day in UTC
-      const startDate = new Date(Date.UTC(parsedDate.getUTCFullYear(), parsedDate.getUTCMonth(), parsedDate.getUTCDate()));
+      const startDate = new Date(parsedDate);
       const endDate = new Date(startDate);
       endDate.setUTCDate(endDate.getUTCDate() + 1);
 
@@ -143,20 +147,11 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       console.log(`  End: ${endDate.toISOString()}`);
     }
 
-    console.log('Model: Prisma query parameters:', JSON.stringify({
-      where,
-      cursor: cursor ? { task_id: cursor } : undefined,
-      take: take || 10,
-      skip: cursor ? 1 : 0,
-      orderBy: {
-        [sortBy]: sortOrder,
-      },
-    }, null, 2));
-
+    // Prisma query
     const tasks = await prisma.um_task.findMany({
       where,
       cursor: cursor ? { task_id: parseInt(cursor) } : undefined,
-      take: take || 10,
+      take,
       skip: cursor ? 1 : 0,
       orderBy: {
         [sortBy]: sortOrder,
@@ -164,7 +159,6 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
     });
 
     console.log(`Model: Retrieved ${tasks.length} tasks`);
-    console.log('Model: Retrieved tasks created_at dates:');
     tasks.forEach((task, index) => {
       console.log(`  Task ${index + 1}: ${task.created_at.toISOString()}`);
     });
@@ -184,31 +178,6 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
   }
 };
 
-    const tasks = await prisma.um_task.findMany({
-      where,
-      cursor: cursor ? { task_id: cursor } : undefined,
-      take: take || 10,
-      skip: cursor ? 1 : 0,
-      orderBy: {
-        [sortBy]: sortOrder,
-      },
-    });
-
-    console.log(`Model: Retrieved ${tasks.length} tasks`);
-    const newCursor = tasks.length > 0 ? tasks[tasks.length - 1].task_id : null;
-    console.log(`Model: New cursor: ${newCursor}`);
-
-    return {
-      tasks,
-      cursor: newCursor,
-    };
-  } catch (error) {
-    console.error('Model: Error occurred:', error);
-    throw error;
-  } finally {
-    await prisma.$disconnect();
-  }
-};
 
 module.exports.getTaskById = async function (task_id) {
   try {
