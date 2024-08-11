@@ -55,6 +55,8 @@ const Tasks = () => {
   const [error, setError] = useState(null);
   const [hasMoreQueuePages, setHasMoreQueuePages] = useState(true);
   const [queueCounts, setQueueCounts] = useState([]);
+  const [isOnlyOneTaskPage, setIsOnlyOneTaskPage] = useState(true);
+  const [isOnlyOneQueuePage, setIsOnlyOneQueuePage] = useState(true);
 
   useEffect(() => {
     fetchTasks();
@@ -78,7 +80,7 @@ const Tasks = () => {
         const receivedTasks = response.data.tasks.slice(0, 10);  // Only use the first 10 tasks
         setTasks(receivedTasks);
         setHasMorePages(response.data.tasks.length > 10);  // If we received 11 items, there are more pages
-
+        setIsOnlyOneTaskPage(response.data.tasks.length <= 10 && currentPage === 1);
         if (!isPrev) {
           setNextCursor(response.data.cursor);
           if (cursor !== null) {
@@ -128,7 +130,7 @@ const Tasks = () => {
     try {
       const response = await axios.get('https://authinc-inc2024-group2.onrender.com/api/t/q/i', {
         params: {
-          id: task_id,
+          task_id: task_id,
           cursor: newCursor,
           take: 11  // Request one extra item to check if there are more pages
         },
@@ -137,9 +139,12 @@ const Tasks = () => {
         }
       });
 
+      console.log("response data taskq", response.data);
+
       const receivedQueue = response.data.taskQueues.slice(0, 10);  // Only use the first 10 items
       setTaskQueue(receivedQueue);
       setHasMoreQueuePages(response.data.taskQueues.length > 10);  // If we received 11 items, there are more pages
+      setIsOnlyOneQueuePage(response.data.taskQueues.length <= 10 && queuePage === 1);
 
       if (!isPrev) {
         setQueueCursor(response.data.cursor);
@@ -226,9 +231,8 @@ const Tasks = () => {
     }
   });
 
-  // Return statement will be provided separately
   return (
-    <div className="mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div className="mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
       <div className="text-center">
         <h1 className="text-5xl font-bold mb-8">Tasks</h1>
       </div>
@@ -360,10 +364,10 @@ const Tasks = () => {
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
-                          {taskQueue.map((queueItem, index) => (
+                          {taskQueue.map((queueItem, queueIndex) => (
                             <tr key={queueItem.task_queue_id}>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
-                                {queueCounts.slice(0, queuePage - 1).reduce((sum, count) => sum + count, 0) + index + 1}
+                                {queueCounts.slice(0, queuePage - 1).reduce((sum, count) => sum + count, 0) + queueIndex + 1}
                               </td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.task_id}</td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
@@ -373,23 +377,6 @@ const Tasks = () => {
                           ))}
                         </tbody>
                       </table>
-                      <div className="mt-4 flex justify-between items-center">
-                        <button
-                          onClick={handlePrevQueue}
-                          disabled={queuePage === 1}
-                          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
-                        >
-                          Previous
-                        </button>
-                        <span className="text-sm text-gray-500">Page {queuePage}</span>
-                        <button
-                          onClick={handleNextQueue}
-                          disabled={!hasMoreQueuePages}
-                          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
-                        >
-                          Next
-                        </button>
-                      </div>
                     </td>
                   </tr>
                 )}
@@ -398,27 +385,56 @@ const Tasks = () => {
           </tbody>
         </table>
       </div>
-      <div className="mt-4 flex justify-between items-center">
-        <button
-          onClick={handlePrevTasks}
-          disabled={currentPage === 1 || isLoading}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
-        >
-          Previous
-        </button>
-        <span className="text-sm text-gray-500">
-          Page {currentPage}
-          {isLoading && " (Loading...)"}
-          {error && <span className="text-red-500"> Error: {error}</span>}
-        </span>
-        <button
-          onClick={handleNextTasks}
-          disabled={!hasMorePages || isLoading}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
-        >
-          Next
-        </button>
-      </div>
+  
+      {/* Pagination controls for main tasks */}
+      {!isOnlyOneTaskPage && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white p-4 shadow-md z-10">
+          <div className="max-w-7xl mx-auto flex justify-between items-center">
+            <button
+              onClick={handlePrevTasks}
+              disabled={currentPage === 1 || isLoading}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            <span className="text-sm text-gray-500">
+              Page {currentPage}
+              {isLoading && " (Loading...)"}
+              {error && <span className="text-red-500"> Error: {error}</span>}
+            </span>
+            <button
+              onClick={handleNextTasks}
+              disabled={!hasMorePages || isLoading}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+  
+      {/* Pagination controls for task queue */}
+      {expandedTaskId && !isOnlyOneQueuePage && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white p-4 shadow-md z-20">
+          <div className="max-w-7xl mx-auto flex justify-between items-center">
+            <button
+              onClick={handlePrevQueue}
+              disabled={queuePage === 1}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            <span className="text-sm text-gray-500">Task Queue Page {queuePage}</span>
+            <button
+              onClick={handleNextQueue}
+              disabled={!hasMoreQueuePages}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
