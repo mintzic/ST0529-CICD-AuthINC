@@ -25,7 +25,7 @@ module.exports.inviteTask = async (task) => {
     },
   };
 
-  if (typeof payload.data[0] === "object" && payload.data[0].email) {
+  if (typeof payload.data[0] === "object") {
     await sendByEmail();
   } else if (user_id !== null || record_id !== null) {
     await sendById();
