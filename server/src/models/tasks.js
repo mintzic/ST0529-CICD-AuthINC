@@ -56,7 +56,7 @@ module.exports.getSitesForUser = async function (user_id) {
     });
 
     const siteIds = userPermissions.map((up) => up.site_id);
-  
+
     const sites = await prisma.um_site.findMany({
       where: { site_id: { in: siteIds } },
     });
@@ -110,29 +110,71 @@ module.exports.getTaskLength = async function () {
   }
 };
 
-module.exports.getAllTasks = async function (cursor, take = 10) {
+module.exports.getAllTasks = async function (cursor, take = 10, priority, date, sortBy, sortOrder) {
+  console.log('Model: Received parameters:');
+  console.log(`cursor: ${cursor}, take: ${take}, priority: ${priority}, date: ${date}`);
+  console.log(`sortBy: ${sortBy}, sortOrder: ${sortOrder}`);
+
   try {
+    let where = {};
+
+    // Filter by priority if provided
+    if (priority) {
+      where.priority = priority;
+      console.log(`Model: Filtering by priority: ${priority}`);
+    }
+
+    // Filter by date if provided
+    if (date) {
+      // Parse the date string into a Date object in UTC
+      const parsedDate = new Date(date + 'T00:00:00Z');
+      console.log(`Model: Parsed date: ${parsedDate.toISOString()}`);
+
+      // Create a date range for the entire day in UTC
+      const startDate = new Date(parsedDate);
+      const endDate = new Date(startDate);
+      endDate.setUTCDate(endDate.getUTCDate() + 1);
+
+      where.created_at = {
+        gte: startDate,
+        lt: endDate
+      };
+      console.log(`Model: Filtering by date range (UTC):`);
+      console.log(`  Start: ${startDate.toISOString()}`);
+      console.log(`  End: ${endDate.toISOString()}`);
+    }
+
+    // Prisma query
     const tasks = await prisma.um_task.findMany({
-      cursor: cursor ? { task_id: cursor } : undefined,
-      take: take || 10,
+      where,
+      cursor: cursor ? { task_id: parseInt(cursor) } : undefined,
+      take,
       skip: cursor ? 1 : 0,
       orderBy: {
-        task_id: "desc",
+        [sortBy]: sortOrder,
       },
     });
 
-    const newCursor = tasks.length > 0 ? tasks[tasks.length - 2].task_id : null;
+    console.log(`Model: Retrieved ${tasks.length} tasks`);
+    tasks.forEach((task, index) => {
+      console.log(`  Task ${index + 1}: ${task.created_at.toISOString()}`);
+    });
+
+    const newCursor = tasks.length > 0 ? tasks[tasks.length - 1].task_id : null;
+    console.log(`Model: New cursor: ${newCursor}`);
 
     return {
       tasks,
       cursor: newCursor,
     };
   } catch (error) {
+    console.error('Model: Error occurred:', error);
     throw error;
   } finally {
     await prisma.$disconnect();
   }
 };
+
 
 module.exports.getTaskById = async function (task_id) {
   try {
@@ -153,19 +195,17 @@ module.exports.getTaskById = async function (task_id) {
 
 module.exports.deleteTask = async function (task_id, user_id, site_id) {
   try {
-    const result = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`
+    await prisma.$executeRaw`
         CALL delete_task(
           ${task_id}::INT,
           ${user_id}::INT,
-          ${site_id ? `${site_id}::INT` : `NULL::INT`}
+          ${site_id}::INT
         )`;
-    });
 
-    return "Task deleted successfully";
+    return Promise.resolve("Task deleted successfully");
   } catch (error) {
-    console.error("Error deleting task:", error);
-    throw error;
+    console.error("Error creating task:", error);
+    return Promise.reject(error);
   }
 };
 
@@ -182,4 +222,3 @@ module.exports.updateTaskQueue = async function (task_queue_id, status_id) {
       prisma.$disconnect();
     });
 };
-

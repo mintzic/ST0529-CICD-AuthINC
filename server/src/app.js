@@ -15,6 +15,7 @@ const {
   getLoginsForLast12Hours,
   analyzeDifferentIPLogins,
 } = require("./monitoring/AnalyzeLogins");
+const { sendAlertEmailTask } = require("./controllers/mailController");
 
 const app = express();
 app.use(cors());
@@ -73,7 +74,8 @@ cron.schedule("0 */12 * * *", async () => {
     const suspiciousActivities = analyzeDifferentIPLogins(logs);
 
     if (suspiciousActivities.length > 0) {
-      sendAlertEmail(suspiciousActivities);
+      console.log("Suspicious activities detected:", suspiciousActivities);
+      await sendAlertEmailTask(suspiciousActivities);
     }
   } catch (error) {
     console.error("Error monitoring IP address changes:", error);
@@ -87,7 +89,8 @@ cron.schedule("0 * * * *", async () => {
     const suspiciousActivities = analyzeFailedLogins(failedLogins);
 
     if (suspiciousActivities.length > 0) {
-      sendAlertEmail(suspiciousActivities);
+      console.log("Suspicious activities detected:", suspiciousActivities);
+      await sendAlertEmailTask(suspiciousActivities);
     }
   } catch (error) {
     console.error("Error monitoring failed logins:", error);

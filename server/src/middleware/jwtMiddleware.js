@@ -170,13 +170,11 @@ module.exports.checkRefreshTokenValidTime = async (req, res, next) => {
   }
 };
 
-module.exports.generateResetPasswordToken = (req, res, next) => {
-  console.log("Reset Password Token Middleware");
-  const { user_id } = res.locals;
-  res.locals.service_id = 1;
-
+module.exports.generateResetPasswordToken = (user_id, site_id) => {
+  console.log("Generating Reset Password Token");
   const payload = {
     user_id,
+    site_id,
     issued_at: Math.floor(Date.now() / 1000),
   };
 
@@ -185,18 +183,14 @@ module.exports.generateResetPasswordToken = (req, res, next) => {
     expiresIn: resetPasswordTokenDuration,
   };
 
-  const callback = (err, token) => {
-    if (err) {
-      console.error("Error Generating Reset Password JWT: ", err);
-      res.status(500).json(err);
-    } else {
-      res.locals.token = token;
-      console.log("Reset Password Token: ", token);
-      next();
-    }
-  };
-
-  jwt.sign(payload, resetPasswordSecretKey, options, callback);
+  try {
+    const token = jwt.sign(payload, resetPasswordSecretKey, options);
+    console.log("Reset Password Token: ", token);
+    return token;
+  } catch (err) {
+    console.error("Error Generating Reset Password JWT: ", err);
+    throw new Error("Token generation failed");
+  }
 };
 
 // Check if the token has not expired
