@@ -110,6 +110,9 @@ module.exports.getTaskLength = async function () {
   }
 };
 
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+
 module.exports.getAllTasks = async function (cursor, take = 10, priority, date, sortBy, sortOrder) {
   console.log('Model: Received parameters:');
   console.log(`cursor: ${cursor}, take: ${take}, priority: ${priority}, date: ${date}`);
@@ -122,20 +125,20 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       console.log(`Model: Filtering by priority: ${priority}`);
     }
     if (date) {
-      // Parse the date string into a Date object
+      // Parse the date string into a Date object in UTC
       const parsedDate = new Date(date);
-      console.log(`Model: Parsed date: ${parsedDate}`);
+      console.log(`Model: Parsed date: ${parsedDate.toISOString()}`);
 
-      // Create a date range for the entire day
-      const startDate = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate());
+      // Create a date range for the entire day in UTC
+      const startDate = new Date(Date.UTC(parsedDate.getUTCFullYear(), parsedDate.getUTCMonth(), parsedDate.getUTCDate()));
       const endDate = new Date(startDate);
-      endDate.setDate(endDate.getDate() + 1);
+      endDate.setUTCDate(endDate.getUTCDate() + 1);
 
       where.created_at = {
         gte: startDate,
         lt: endDate
       };
-      console.log(`Model: Filtering by date range:`);
+      console.log(`Model: Filtering by date range (UTC):`);
       console.log(`  Start: ${startDate.toISOString()}`);
       console.log(`  End: ${endDate.toISOString()}`);
     }
@@ -152,7 +155,7 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
 
     const tasks = await prisma.um_task.findMany({
       where,
-      cursor: cursor ? { task_id: cursor } : undefined,
+      cursor: cursor ? { task_id: parseInt(cursor) } : undefined,
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
@@ -163,7 +166,7 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
     console.log(`Model: Retrieved ${tasks.length} tasks`);
     console.log('Model: Retrieved tasks created_at dates:');
     tasks.forEach((task, index) => {
-      console.log(`  Task ${index + 1}: ${task.created_at}`);
+      console.log(`  Task ${index + 1}: ${task.created_at.toISOString()}`);
     });
 
     const newCursor = tasks.length > 0 ? tasks[tasks.length - 1].task_id : null;
