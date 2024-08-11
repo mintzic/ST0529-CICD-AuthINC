@@ -110,9 +110,6 @@ module.exports.getTaskLength = async function () {
   }
 };
 
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-
 module.exports.getAllTasks = async function (cursor, take = 10, priority, date, sortBy, sortOrder) {
   console.log('Model: Received parameters:');
   console.log(`cursor: ${cursor}, take: ${take}, priority: ${priority}, date: ${date}`);
