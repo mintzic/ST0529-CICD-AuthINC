@@ -23,22 +23,66 @@ module.exports.createTaskModel = async function (task_name, table_name, pk_name,
   }
 };
 
-module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take = 10) {
+module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take = 10, statusFilter = '') {
   try {
+    let whereClause = { task_id: task_id };
+    
+    // Add status filter if provided
+    if (statusFilter) {
+      whereClause.um_status = {
+        status_name: statusFilter
+      };
+    }
+
     const taskQueues = await prisma.um_task_queue.findMany({
-      where: { task_id: task_id },
+      where: whereClause,
       cursor: cursor ? { task_queue_id: cursor } : undefined,
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
         task_queue_id: "desc",
       },
+      include: {
+        um_status: {
+          select: {
+            status_id: true,
+            status_name: true
+          },
+        },
+        um_user: {
+          select: {
+            email: true
+          }
+        },
+      },
+    });
+    
+    const processedTaskQueues = taskQueues.map(queue => {
+      let email = null;
+      if (queue.payload && queue.payload.data && queue.payload.data[0]) {
+        const data = queue.payload.data[0];
+        if (typeof data === 'string') {
+          email = data;
+        } else if (typeof data === 'object' && data !== null) {
+          email = data.email || null;
+        }
+      }
+     
+      if (email === null && queue.um_user) {
+        email = queue.um_user.email;
+      }
+      return {
+        ...queue,
+        extracted_email: email,
+        status: queue.um_status.status_name,
+        status_id: queue.um_status.status_id
+      };
     });
 
-    const newCursor = taskQueues.length > 0 ? taskQueues[taskQueues.length - 1].task_queue_id : null;
-
+    const newCursor = processedTaskQueues.length > 1 ? processedTaskQueues[processedTaskQueues.length - 2].task_queue_id : null;
+    
     return {
-      taskQueues,
+      taskQueues: processedTaskQueues,
       cursor: newCursor,
     };
   } catch (error) {
@@ -129,7 +173,6 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       // Parse the date string into a Date object in UTC
       const parsedDate = new Date(date + 'T00:00:00Z');
       console.log(`Model: Parsed date: ${parsedDate.toISOString()}`);
-
       // Create a date range for the entire day in UTC
       const startDate = new Date(parsedDate);
       const endDate = new Date(startDate);
@@ -160,9 +203,8 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       console.log(`  Task ${index + 1}: ${task.created_at.toISOString()}`);
     });
 
-    const newCursor = tasks.length > 0 ? tasks[tasks.length - 1].task_id : null;
+    const newCursor = tasks.length > 0 ? tasks[tasks.length - 2].task_id : null;
     console.log(`Model: New cursor: ${newCursor}`);
-
     return {
       tasks,
       cursor: newCursor,

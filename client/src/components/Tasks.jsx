@@ -70,6 +70,9 @@ const Tasks = () => {
   const [isOnlyOneTaskPage, setIsOnlyOneTaskPage] = useState(true);
   const [isOnlyOneQueuePage, setIsOnlyOneQueuePage] = useState(true);
   const [queueStatusFilter, setQueueStatusFilter] = useState("");
+  const [isLoadingQueue, setIsLoadingQueue] = useState(false);
+  const [queueError, setQueueError] = useState(null);
+
 
   // New state for filters and sorting
   const [priority, setPriority] = useState("");
@@ -93,7 +96,7 @@ const Tasks = () => {
         console.log("Selected date (local):", selectedDate);
         console.log("Formatted date for API (UTC):", formattedDate);
       }
-  
+
       console.log("Sending request with params:", {
         cursor,
         take: 11,
@@ -102,8 +105,8 @@ const Tasks = () => {
         sortBy: sortOption.split('-')[0],
         sortOrder: sortOption.split('-')[1]
       });
-  
-      const response = await axios.get("https://authinc-inc2024-group2.onrender.com/api/t/t", {
+
+      const response = await axios.get(import.meta.env.VITE_G2_API_URL + 'api/t/t', {
         params: {
           cursor: cursor,
           take: 11,
@@ -116,7 +119,7 @@ const Tasks = () => {
           'Content-Type': 'application/json'
         }
       });
-      
+
       console.log("Response data:", response.data);
       if (response.data && response.data.tasks) {
         const receivedTasks = response.data.tasks.slice(0, 10);
@@ -147,7 +150,7 @@ const Tasks = () => {
       setIsLoading(false);
     }
   };
-  
+
   const handleNextTasks = () => {
     if (nextCursor && hasMorePages) {
       fetchTasks(nextCursor);
@@ -193,12 +196,14 @@ const Tasks = () => {
     setSortOption("");
   };
 
-  const fetchTaskQueue = async (task_id, newCursor = null, isPrev = false) => {
+  const fetchTaskQueue = async (task_id, cursor = null, isPrev = false) => {
+    setIsLoadingQueue(true);
+    setQueueError(null);
     try {
-      const response = await axios.get('https://authinc-inc2024-group2.onrender.com/api/t/q/i', {
+      const response = await axios.get(import.meta.env.VITE_G2_API_URL + 'api/t/q/i', {
         params: {
           task_id: task_id,
-          cursor: newCursor,
+          cursor: cursor,
           take: 11,
           statusFilter: queueStatusFilter
         },
@@ -206,31 +211,34 @@ const Tasks = () => {
           'Content-Type': 'application/json'
         }
       });
-
-      console.log("response data taskq", response.data);
-
-      const receivedQueue = response.data.taskQueues.slice(0, 10);  // Only use the first 10 items
-      setTaskQueue(receivedQueue);
-      setHasMoreQueuePages(response.data.taskQueues.length > 10);  // If we received 11 items, there are more pages
-      setIsOnlyOneQueuePage(response.data.taskQueues.length <= 10 && queuePage === 1);
-
-      if (!isPrev) {
-        setQueueCursor(response.data.cursor);
-        if (newCursor !== null) {
-          setPrevQueueCursors(prev => {
-            const newCursors = new Set([...prev, newCursor]);
-            return Array.from(newCursors);
-          });
+      if (response.data && response.data.taskQueues) {
+        const receivedQueue = response.data.taskQueues.slice(0, 10);
+        setTaskQueue(receivedQueue);
+        setHasMoreQueuePages(response.data.taskQueues.length > 10);
+        setIsOnlyOneQueuePage(response.data.taskQueues.length <= 10 && queuePage === 1);
+        if (!isPrev) {
+          setQueueCursor(response.data.cursor);
+          if (cursor !== null) {
+            setPrevQueueCursors(prev => {
+              const newCursors = new Set([...prev, cursor]);
+              return Array.from(newCursors);
+            });
+          }
+          setQueueCounts(prev => [...prev, receivedQueue.length]);
+          setQueuePage(prev => cursor ? prev + 1 : 1);
+        } else {
+          // For previous page requests, we don't need to update the cursor
+          // The current cursor is already in prevQueueCursors
+          setQueuePage(prev => prev - 1);
+          setQueueCounts(prev => prev.slice(0, -1));
         }
-        setQueueCounts(prev => [...prev, receivedQueue.length]);
-        setQueuePage(prev => newCursor ? prev + 1 : 1);
       } else {
-        setQueueCursor(prevQueueCursors[prevQueueCursors.length - 1]);
-        setQueuePage(prev => prev - 1);
-        setQueueCounts(prev => prev.slice(0, -1));
+        throw new Error("Unexpected response format");
       }
     } catch (error) {
-      console.error("Error fetching task queue:", error);
+      setQueueError("Error fetching task queue: " + error.message);
+    } finally {
+      setIsLoadingQueue(false);
     }
   };
 
@@ -253,11 +261,11 @@ const Tasks = () => {
   };
 
   const handleNextQueue = () => {
-    if (queueCursor && expandedTaskId && hasMoreQueuePages) {
+    if (queueCursor && hasMoreQueuePages && expandedTaskId) {
       fetchTaskQueue(expandedTaskId, queueCursor);
     }
   };
-
+  
   const handlePrevQueue = () => {
     if (prevQueueCursors.length > 1 && expandedTaskId) {
       const prevCursor = prevQueueCursors[prevQueueCursors.length - 2];
@@ -267,14 +275,17 @@ const Tasks = () => {
       fetchTaskQueue(expandedTaskId, null, false);
     }
   };
-
+  
   const handleQueueStatusFilterChange = (e) => {
     setQueueStatusFilter(e.target.value);
     if (expandedTaskId) {
+      setQueueCursor(null);
+      setPrevQueueCursors([]);
+      setQueuePage(1);
+      setQueueCounts([]);
       fetchTaskQueue(expandedTaskId);
     }
   };
-
   return (
     <div className="mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
       <div className="text-center">
@@ -403,7 +414,7 @@ const Tasks = () => {
                 </tr>
                 {expandedTaskId === task.task_id && (
                   <tr>
-                    <td colSpan="6" className="px-6 py-4 bg-gray-50">
+                    <td colSpan="7" className="px-6 py-4 bg-gray-50">
                       <div className="flex justify-between items-center mb-4">
                         <h3 className="text-lg font-semibold">Task Queue</h3>
                         <div className="flex space-x-4">
@@ -413,10 +424,10 @@ const Tasks = () => {
                             className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
                           >
                             <option value="">All Statuses</option>
-                            <option value="3">Pending</option>
-                            <option value="5">Processing</option>
-                            <option value="6">Completed</option>
-                            <option value="7">Failed</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Processing">Processing</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Failed">Failed</option>
                           </select>
                         </div>
                       </div>
@@ -436,16 +447,41 @@ const Tasks = () => {
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {queueCounts.slice(0, queuePage - 1).reduce((sum, count) => sum + count, 0) + queueIndex + 1}
                               </td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.payload.data[0]}</td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.extracted_email}</td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.payload.siteId}</td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {new Date(queueItem.updated_at).toLocaleString()}
                               </td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{getStatusName(queueItem.status_id)}</td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.um_status.status_name}</td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
+
+                      {/* Pagination controls for task queue */}
+                      {taskQueue.length > 0 && (
+                        <div className="mt-4 flex justify-between">
+                          <button
+                            onClick={handlePrevQueue}
+                            disabled={queuePage === 1 || isLoadingQueue}
+                            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                          >
+                            Previous
+                          </button>
+                          <span className="text-sm text-gray-500">
+                            Queue Page {queuePage}
+                            {isLoadingQueue && " (Loading...)"}
+                            {queueError && <span className="text-red-500"> Error: {queueError}</span>}
+                          </span>
+                          <button
+                            onClick={handleNextQueue}
+                            disabled={!hasMoreQueuePages || isLoadingQueue}
+                            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                          >
+                            Next
+                          </button>
+                        </div>
+                      )}
                     </td>
                   </tr>
                 )}
@@ -473,27 +509,6 @@ const Tasks = () => {
           <button
             onClick={handleNextTasks}
             disabled={!hasMorePages || isLoading}
-            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
-          >
-            Next
-          </button>
-        </div>
-      )}
-
-      {/* Pagination controls for task queue */}
-      {expandedTaskId && !isOnlyOneQueuePage && (
-        <div className="mt-4 flex justify-between">
-          <button
-            onClick={handlePrevQueue}
-            disabled={queuePage === 1}
-            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
-          >
-            Previous
-          </button>
-          <span className="text-sm text-gray-500">Task Queue Page {queuePage}</span>
-          <button
-            onClick={handleNextQueue}
-            disabled={!hasMoreQueuePages}
             className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             Next
