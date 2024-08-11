@@ -111,16 +111,32 @@ module.exports.getTaskLength = async function () {
 };
 
 module.exports.getAllTasks = async function (cursor, take = 10, priority, date, sortBy, sortOrder) {
+  console.log('Model: Received parameters:');
+  console.log(`cursor: ${cursor}, take: ${take}, priority: ${priority}, date: ${date}`);
+  console.log(`sortBy: ${sortBy}, sortOrder: ${sortOrder}`);
+
   try {
     let where = {};
     if (priority) {
       where.priority = priority;
+      console.log(`Model: Filtering by priority: ${priority}`);
     }
     if (date) {
       where.created_at = {
         equals: new Date(date)
       };
+      console.log(`Model: Filtering by date: ${date}`);
     }
+
+    console.log('Model: Prisma query parameters:', {
+      where,
+      cursor: cursor ? { task_id: cursor } : undefined,
+      take: take || 10,
+      skip: cursor ? 1 : 0,
+      orderBy: {
+        [sortBy]: sortOrder,
+      },
+    });
 
     const tasks = await prisma.um_task.findMany({
       where,
@@ -131,12 +147,17 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
         [sortBy]: sortOrder,
       },
     });
+
+    console.log(`Model: Retrieved ${tasks.length} tasks`);
     const newCursor = tasks.length > 0 ? tasks[tasks.length - 1].task_id : null;
+    console.log(`Model: New cursor: ${newCursor}`);
+
     return {
       tasks,
       cursor: newCursor,
     };
   } catch (error) {
+    console.error('Model: Error occurred:', error);
     throw error;
   } finally {
     await prisma.$disconnect();
