@@ -122,19 +122,25 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       console.log(`Model: Filtering by priority: ${priority}`);
     }
     if (date) {
+      // Parse the date string into a Date object
+      const parsedDate = new Date(date);
+      console.log(`Model: Parsed date: ${parsedDate}`);
+
       // Create a date range for the entire day
-      const startDate = new Date(date);
-      const endDate = new Date(date);
+      const startDate = new Date(parsedDate.getFullYear(), parsedDate.getMonth(), parsedDate.getDate());
+      const endDate = new Date(startDate);
       endDate.setDate(endDate.getDate() + 1);
 
       where.created_at = {
         gte: startDate,
         lt: endDate
       };
-      console.log(`Model: Filtering by date range: ${startDate.toISOString()} to ${endDate.toISOString()}`);
+      console.log(`Model: Filtering by date range:`);
+      console.log(`  Start: ${startDate.toISOString()}`);
+      console.log(`  End: ${endDate.toISOString()}`);
     }
 
-    console.log('Model: Prisma query parameters:', {
+    console.log('Model: Prisma query parameters:', JSON.stringify({
       where,
       cursor: cursor ? { task_id: cursor } : undefined,
       take: take || 10,
@@ -142,7 +148,7 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       orderBy: {
         [sortBy]: sortOrder,
       },
-    });
+    }, null, 2));
 
     const tasks = await prisma.um_task.findMany({
       where,
@@ -155,6 +161,11 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
     });
 
     console.log(`Model: Retrieved ${tasks.length} tasks`);
+    console.log('Model: Retrieved tasks created_at dates:');
+    tasks.forEach((task, index) => {
+      console.log(`  Task ${index + 1}: ${task.created_at}`);
+    });
+
     const newCursor = tasks.length > 0 ? tasks[tasks.length - 1].task_id : null;
     console.log(`Model: New cursor: ${newCursor}`);
 
