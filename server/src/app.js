@@ -73,7 +73,8 @@ cron.schedule("0 */12 * * *", async () => {
     const suspiciousActivities = analyzeDifferentIPLogins(logs);
 
     if (suspiciousActivities.length > 0) {
-      sendAlertEmail(suspiciousActivities);
+      console.log("Suspicious activities detected:", suspiciousActivities);
+      // sendAlertEmail(suspiciousActivities);
     }
   } catch (error) {
     console.error("Error monitoring IP address changes:", error);
@@ -87,7 +88,8 @@ cron.schedule("0 * * * *", async () => {
     const suspiciousActivities = analyzeFailedLogins(failedLogins);
 
     if (suspiciousActivities.length > 0) {
-      sendAlertEmail(suspiciousActivities);
+      console.log("Suspicious activities detected:", suspiciousActivities);
+      // sendAlertEmail(suspiciousActivities);
     }
   } catch (error) {
     console.error("Error monitoring failed logins:", error);

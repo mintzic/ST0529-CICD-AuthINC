@@ -6,6 +6,34 @@ const fetchUserDataFromRelatedTables = require("../recursiveFetch");
 module.exports.resetPasswdTask = async (task) => {
   const { um_task, record_id, payload, user_id } = task;
 
+  const profile = await prisma.um_user_profile.findFirst({
+    where: { user_id: user_id, site_id: payload.siteId },
+    select: { profile_name: true },
+  });
+
+  const site = await prisma.um_site.findFirst({
+    where: { site_id: payload.siteId },
+    select: { site_name: true },
+  });
+
+  const defaultEmailContent = {
+    subject: "AuthINC Password Reset 🌱",
+    text: "You have requested to reset your password",
+    html: {
+      header: `Reset your password for ${site?.site_name || "Your Site"}`,
+      greeting: `Dear ${profile?.profile_name || "Sir/Madam"},`,
+      body: `
+        <p style="line-height: 140%">
+          We received a request to reset the password for your ${site?.site_name || "site"} account associated with this email
+          address. If you made this request, please follow the instructions below to reset your password. If you
+          did not request a password reset, please ignore this email.
+        </p>`,
+      URL: payload.content,
+      footer: "Thank you for choosing AuthINC",
+      credits: "Powered by AuthINC",
+    },
+  };
+
   if (typeof payload.data[0] === "string") {
     await resetPwdByEmail();
   } else if (user_id !== null || record_id !== null) {
@@ -32,19 +60,9 @@ module.exports.resetPasswdTask = async (task) => {
         return Promise.reject("Invalid data");
       }
 
-      const site = await prisma.um_site.findFirst({
-        where: { site_id: payload.siteId },
-        select: { site_name: true },
-      });
+      console.log("Email sent: ", email, payload);
 
-      const modified_payload = {
-        site: site?.site_name,
-        ...payload,
-      };
-
-      // console.log("Email sent: ", email, modified_payload);
-
-      await sendResetPassword(email, modified_payload, (error, info) => {
+      await sendResetPassword(email, defaultEmailContent, (error, info) => {
         if (error) {
           throw error;
         } else {
@@ -70,14 +88,9 @@ module.exports.resetPasswdTask = async (task) => {
         select: { site_name: true },
       });
 
-      const modified_payload = {
-        site: site?.site_name,
-        ...payload,
-      };
+      console.log("Email sent: ", email, payload);
 
-      // console.log("Email sent: ", email, modified_payload);
-
-      await sendResetPassword(email, modified_payload, (error, info) => {
+      await sendResetPassword(email, defaultEmailContent, (error, info) => {
         if (error) {
           throw error;
         } else {
