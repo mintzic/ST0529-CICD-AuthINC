@@ -110,11 +110,8 @@ module.exports.getTaskLength = async function () {
   }
 };
 
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-
 module.exports.getAllTasks = async function (cursor, take = 10, priority, date, sortBy, sortOrder) {
-  console.log('Model: Received parameters:');
+  console.log("Model: Received parameters:");
   console.log(`cursor: ${cursor}, take: ${take}, priority: ${priority}, date: ${date}`);
   console.log(`sortBy: ${sortBy}, sortOrder: ${sortOrder}`);
 
@@ -130,7 +127,7 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
     // Filter by date if provided
     if (date) {
       // Parse the date string into a Date object in UTC
-      const parsedDate = new Date(date + 'T00:00:00Z');
+      const parsedDate = new Date(date + "T00:00:00Z");
       console.log(`Model: Parsed date: ${parsedDate.toISOString()}`);
 
       // Create a date range for the entire day in UTC
@@ -140,7 +137,7 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
 
       where.created_at = {
         gte: startDate,
-        lt: endDate
+        lt: endDate,
       };
       console.log(`Model: Filtering by date range (UTC):`);
       console.log(`  Start: ${startDate.toISOString()}`);
@@ -171,13 +168,12 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       cursor: newCursor,
     };
   } catch (error) {
-    console.error('Model: Error occurred:', error);
+    console.error("Model: Error occurred:", error);
     throw error;
   } finally {
     await prisma.$disconnect();
   }
 };
-
 
 module.exports.getTaskById = async function (task_id) {
   try {
