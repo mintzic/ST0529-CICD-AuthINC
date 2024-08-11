@@ -23,30 +23,30 @@ module.exports.createTaskModel = async function (task_name, table_name, pk_name,
   }
 };
 
-module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take = 10) {
-  try {
-    const taskQueues = await prisma.um_task_queue.findMany({
-      where: { task_id: task_id },
-      cursor: cursor ? { task_queue_id: cursor } : undefined,
-      take: take || 10,
-      skip: cursor ? 1 : 0,
-      orderBy: {
-        task_queue_id: "desc",
-      },
-    });
+// module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take = 10) {
+//   try {
+//     const taskQueues = await prisma.um_task_queue.findMany({
+//       where: { task_id: task_id },
+//       cursor: cursor ? { task_queue_id: cursor } : undefined,
+//       take: take || 10,
+//       skip: cursor ? 1 : 0,
+//       orderBy: {
+//         task_queue_id: "desc",
+//       },
+//     });
 
-    const newCursor = taskQueues.length > 0 ? taskQueues[taskQueues.length - 1].task_queue_id : null;
+//     const newCursor = taskQueues.length > 0 ? taskQueues[taskQueues.length - 1].task_queue_id : null;
 
-    return {
-      taskQueues,
-      cursor: newCursor,
-    };
-  } catch (error) {
-    throw error;
-  } finally {
-    await prisma.$disconnect();
-  }
-};
+//     return {
+//       taskQueues,
+//       cursor: newCursor,
+//     };
+//   } catch (error) {
+//     throw error;
+//   } finally {
+//     await prisma.$disconnect();
+//   }
+// };
 
 module.exports.getSitesForUser = async function (user_id) {
   try {
@@ -56,7 +56,7 @@ module.exports.getSitesForUser = async function (user_id) {
     });
 
     const siteIds = userPermissions.map((up) => up.site_id);
-
+  
     const sites = await prisma.um_site.findMany({
       where: { site_id: { in: siteIds } },
     });
@@ -181,4 +181,96 @@ module.exports.updateTaskQueue = async function (task_queue_id, status_id) {
     .finally(() => {
       prisma.$disconnect();
     });
+};
+module.exports.getFilterOptions = async function () {
+  try {
+    const sites = await prisma.um_site.findMany({
+      select: {
+        site_id: true,
+        site_name: true,
+      },
+      orderBy: {
+        site_name: "asc",
+      },
+    });
+
+    const statuses = await prisma.um_status.findMany({
+      select: {
+        status_id: true,
+        status_name: true,
+      },
+      orderBy: {
+        status_name: "asc",
+      },
+    });
+
+    return {
+      sites,
+      statuses,
+    };
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.getStatusOptions = async function () {
+  try {
+    const statuses = await prisma.um_status.findMany({
+      select: {
+        status_id: true,
+        status_name: true,
+      },
+      orderBy: {
+        status_name: "asc",
+      },
+    });
+
+    return statuses;
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.getAllTaskQueueByTaskId = async function (cursor, take, taskId, statusId) {
+  try {
+    const taskQueues = await prisma.um_task_queue.findMany({
+      where: {
+        task_id: taskId,
+        ...(statusId && { status_id: statusId }),
+      },
+      include: {
+        um_task: {
+          select: {
+            task_name: true,
+          },
+        },
+        um_status: {
+          select: {
+            status_name: true,
+          },
+        },
+      },
+      cursor: cursor ? { task_queue_id: parseInt(cursor) } : undefined,
+      take: take || 10,
+      skip: cursor ? 1 : 0,
+      orderBy: {
+        task_queue_id: "desc",
+      },
+    });
+
+    const newCursor = taskQueues.length > 0 ? taskQueues[taskQueues.length - 2].task_queue_id.toString() : null;
+
+    return {
+      taskQueues,
+      cursor: newCursor,
+    };
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
 };

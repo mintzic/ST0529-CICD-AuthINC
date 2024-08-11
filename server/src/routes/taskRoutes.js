@@ -13,6 +13,5 @@ router.get("/t/s", taskController.getSitesForUser);
 router.get("/q/i", taskController.getQueueByTaskId);
 router.get("/q/i/f", taskController.getQueueByTaskIdAndFilter);
 
-// router.post("/", taskController.createTask);
-
+router.get("/q/statuses", taskController.getStatusOptions);
 module.exports = router;
