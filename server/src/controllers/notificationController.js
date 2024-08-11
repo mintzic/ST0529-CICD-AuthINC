@@ -82,47 +82,47 @@ module.exports.createNotification = async function (notification_user_id, user_i
   }
 };
 
-module.exports.deleteNotification = async function (req, res) {
+module.exports.deleteNotification = async function (req, res, next) {
   try {
     const { user_id, site_id } = res.locals;
     const { notification_id } = req.body;
 
     await model.deleteNotification(notification_id, user_id, site_id);
-    res.status(200).send();
+    res.locals.success = "Notification deleted successfully";
+    next();
   } catch (error) {
-    res.status(500).send("Error deleting notification");
+    res.locals.error = [500, "Error deleting notification", error];
+    next();
   }
 };
 
-module.exports.deleteNotificationCategory = async function (req, res) {
+module.exports.deleteNotificationCategory = async function (req, res, next) {
   try {
     const { user_id, site_id } = req.body || res.locals;
     const { category } = req.body;
     const category_id = await model.getCategoryId(category);
 
-    console.log(user_id, site_id, category_id);
-
     await model.deleteNotificationCategory(category_id, user_id, site_id);
-    res.status(200).send();
+    res.locals.success = "Notification category deleted successfully";
+    next();
   } catch (error) {
-    console.error(error);
-    res.status(500).send("Error deleting notification category");
+    res.locals.error = [500, "Error deleting notification category", error];
+    next();
   }
 };
 
-module.exports.deleteNotificationType = async function (req, res) {
+module.exports.deleteNotificationType = async function (req, res, next) {
   try {
     const { user_id, site_id } = req.body || res.locals;
     const { type } = req.body;
     const type_id = await model.getTypeId(type);
 
-    console.log(user_id, site_id, type_id);
-
     await model.deleteNotificationType(type_id, user_id, site_id);
-    res.status(200).send();
+    res.locals.success = "Notification type deleted successfully";
+    next();
   } catch (error) {
-    console.error(error);
-    res.status(500).send("Error deleting notification type");
+    res.locals.error = [500, "Error deleting notification type", error];
+    next();
   }
 };
 
