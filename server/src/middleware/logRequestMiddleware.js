@@ -22,14 +22,14 @@ module.exports.logRequestMiddleware = async (req, res, next) => {
 
       logger.info("Request logged", logData);
 
-      await prisma.um_request_log.create({
-        data: {
-          ...logData,
-          created_at: new Date(),
-          headers: JSON.stringify(logData.headers),
-          body: JSON.stringify(logData.body),
-        },
-      });
+      // await prisma.um_request_log.create({
+      //   data: {
+      //     ...logData,
+      //     created_at: new Date(),
+      //     headers: JSON.stringify(logData.headers),
+      //     body: JSON.stringify(logData.body),
+      //   },
+      // });
 
       res.status(error_msg[0]).json({ error: error_msg[1] });
     }
@@ -50,18 +50,18 @@ module.exports.logRequestMiddleware = async (req, res, next) => {
 
     logger.info("Request logged", logData);
 
-    try {
-      await prisma.um_request_log.create({
-        data: {
-          ...logData,
-          created_at: new Date(),
-          headers: JSON.stringify(logData.headers),
-          body: JSON.stringify(logData.body),
-        },
-      });
-    } catch (dbError) {
-      console.error("Failed to log request to database:", dbError);
-    }
+    // try {
+    //   await prisma.um_request_log.create({
+    //     data: {
+    //       ...logData,
+    //       created_at: new Date(),
+    //       headers: JSON.stringify(logData.headers),
+    //       body: JSON.stringify(logData.body),
+    //     },
+    //   });
+    // } catch (dbError) {
+    //   console.error("Failed to log request to database:", dbError);
+    // }
 
     return res.status(500).json({ error: "Internal server error" });
   }
