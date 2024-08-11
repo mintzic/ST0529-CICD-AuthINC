@@ -4,13 +4,23 @@ const validator = require("validator");
 module.exports.getAllTasks = async (req, res) => {
   const cursor = parseInt(req.query.cursor);
   const take = parseInt(req.query.take);
+  const priority = req.query.priority;
+  const date = req.query.date;
+  const sortBy = req.query.sortBy || 'created_at';
+  const sortOrder = req.query.sortOrder || 'desc';
+
+  console.log('Controller: Received query parameters:');
+  console.log(`cursor: ${cursor}, take: ${take}, priority: ${priority}, date: ${date}`);
+  console.log(`sortBy: ${sortBy}, sortOrder: ${sortOrder}`);
 
   return model
-    .getAllTasks(cursor, take)
+    .getAllTasks(cursor, take, priority, date, sortBy, sortOrder)
     .then((tasks) => {
+      console.log(`Controller: Retrieved ${tasks.tasks.length} tasks`);
       return res.status(200).json(tasks);
     })
     .catch((error) => {
+      console.error('Controller: Error occurred:', error.message);
       return res.status(500).json({ error: error.message });
     });
 };
@@ -54,18 +64,18 @@ module.exports.deleteTask = async (req, res) => {
     });
 };
 
-// module.exports.getQueueByTaskId = async (req, res) => {
-//   const { task_id, cursor, take } = req.query;
+module.exports.getQueueByTaskId = async (req, res) => {
+  const { task_id, cursor, take } = req.query;
 
-//   return model
-//     .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take))
-//     .then((task) => {
-//       return res.status(200).json(task);
-//     })
-//     .catch((error) => {
-//       return res.status(500).json({ error: error.message });
-//     });
-// };
+  return model
+    .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take))
+    .then((task) => {
+      return res.status(200).json(task);
+    })
+    .catch((error) => {
+      return res.status(500).json({ error: error.message });
+    });
+};
 
 module.exports.getTaskLength = async (req, res) => {
   return model
@@ -99,15 +109,3 @@ module.exports.getStatusOptions = async (req, res) => {
   }
 };
 
-module.exports.getQueueByTaskId = async (req, res) => {
-  const { id, cursor, take, status } = req.query;
-
-  return model
-    .getAllTaskQueueByTaskId(cursor, parseInt(take), parseInt(id), status ? parseInt(status) : undefined)
-    .then((task) => {
-      return res.status(200).json(task);
-    })
-    .catch((error) => {
-      return res.status(500).json({ error: error.message });
-    });
-};

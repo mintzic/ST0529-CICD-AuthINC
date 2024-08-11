@@ -1,5 +1,4 @@
-import { useState, useEffect } from "react";
-import "tailwindcss/tailwind.css";
+import React, { useState, useEffect } from "react";
 import axios from "axios";
 
 const getStatusBadge = (status) => {
@@ -39,62 +38,138 @@ const getStatusBadge = (status) => {
 
 const Tasks = () => {
   const [tasks, setTasks] = useState([]);
+  const [hasMorePages, setHasMorePages] = useState(true);
   const [taskQueue, setTaskQueue] = useState([]);
-  const [cursor, setCursor] = useState(null);
+  const [nextCursor, setNextCursor] = useState(null);
+  const [prevCursors, setPrevCursors] = useState([]);
+  const [taskCounts, setTaskCounts] = useState([]);
   const [queueCursor, setQueueCursor] = useState(null);
+  const [prevQueueCursors, setPrevQueueCursors] = useState([]);
   const [expandedTaskId, setExpandedTaskId] = useState(null);
-  const [selectedStatus, setSelectedStatus] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [sortOption, setSortOption] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [queuePage, setQueuePage] = useState(1);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [hasMoreQueuePages, setHasMoreQueuePages] = useState(true);
+  const [queueCounts, setQueueCounts] = useState([]);
+  const [isOnlyOneTaskPage, setIsOnlyOneTaskPage] = useState(true);
+  const [isOnlyOneQueuePage, setIsOnlyOneQueuePage] = useState(true);
+  const [statusOptions, setStatusOptions] = useState([]);
+  const [selectedStatus, setSelectedStatus] = useState("");
 
   useEffect(() => {
-    console.log("fetching tasks");
     fetchTasks();
+    fetchStatusOptions();
   }, []);
 
-  const fetchTasks = async (newCursor = null) => {
+  const fetchTasks = async (cursor = null, isPrev = false) => {
+    setIsLoading(true);
+    setError(null);
     try {
       const response = await axios.get("https://authinc-inc2024-group2.onrender.com/api/t/t", {
-        data: {
-          cursor: newCursor,
-          take: 10
+        params: {
+          cursor: cursor,
+          take: 11
         },
         headers: {
           'Content-Type': 'application/json'
         }
       });
-      if (newCursor) {
-        setTasks(prev => [...prev, ...response.data.tasks]);
+      if (response.data && response.data.tasks) {
+        const receivedTasks = response.data.tasks.slice(0, 10);
+        setTasks(receivedTasks);
+        setHasMorePages(response.data.tasks.length > 10);
+        setIsOnlyOneTaskPage(response.data.tasks.length <= 10 && currentPage === 1);
+        if (!isPrev) {
+          setNextCursor(response.data.cursor);
+          if (cursor !== null) {
+            setPrevCursors(prev => {
+              const newCursors = new Set([...prev, cursor]);
+              return Array.from(newCursors);
+            });
+          }
+          setTaskCounts(prev => [...prev, receivedTasks.length]);
+          setCurrentPage(prev => cursor ? prev + 1 : 1);
+        } else {
+          setNextCursor(prevCursors[prevCursors.length - 1]);
+          setCurrentPage(prev => prev - 1);
+          setTaskCounts(prev => prev.slice(0, -1));
+        }
       } else {
-        setTasks(response.data.tasks);
+        throw new Error("Unexpected response format");
       }
-      setCursor(response.data.cursor);
     } catch (error) {
-      console.error(error);
+      setError("Error fetching tasks: " + error.message);
+    } finally {
+      setIsLoading(false);
     }
   };
-  
-  const fetchTaskQueue = async (task_id, newCursor = null) => {
+
+  const fetchStatusOptions = async () => {
+    console.log("Fetching status options...");
     try {
-      const response = await axios.get('https://authinc-inc2024-group2.onrender.com/api/t/q/i',{
-        body: {
-          id: task_id,
-          cursor: newCursor
+      const response = await axios.get("https://authinc-inc2024-group2.onrender.com/api/t/q/statuses");
+      setStatusOptions(response.data);
+      console.log("Status options:", response.data); 
+    } catch (error) {
+      console.error("Error fetching status options:", error);
+    }
+  };
+
+  const fetchTaskQueue = async (taskId, newCursor = null, isPrev = false) => {
+    try {
+      const response = await axios.get('https://authinc-inc2024-group2.onrender.com/api/t/q/i', {
+        params: {
+          id: taskId,
+          cursor: newCursor,
+          take: 11,
+          status: selectedStatus
         },
         headers: {
           'Content-Type': 'application/json'
         }
       });
-  
-      console.log("task queue response:", response.data);
-      if (newCursor) {
-        setTaskQueue(prev => [...prev, ...response.data.taskQueues]);
+
+      const receivedQueue = response.data.taskQueues.slice(0, 10);
+      setTaskQueue(receivedQueue);
+      setHasMoreQueuePages(response.data.taskQueues.length > 10);
+      setIsOnlyOneQueuePage(response.data.taskQueues.length <= 10 && queuePage === 1);
+
+      if (!isPrev) {
+        setQueueCursor(response.data.cursor);
+        if (newCursor !== null) {
+          setPrevQueueCursors(prev => {
+            const newCursors = new Set([...prev, newCursor]);
+            return Array.from(newCursors);
+          });
+        }
+        setQueueCounts(prev => [...prev, receivedQueue.length]);
+        setQueuePage(prev => newCursor ? prev + 1 : 1);
       } else {
-        setTaskQueue(response.data.taskQueues);
+        setQueueCursor(prevQueueCursors[prevQueueCursors.length - 1]);
+        setQueuePage(prev => prev - 1);
+        setQueueCounts(prev => prev.slice(0, -1));
       }
-      setQueueCursor(response.data.cursor);
     } catch (error) {
       console.error("Error fetching task queue:", error);
+    }
+  };
+
+  const handleNextTasks = () => {
+    if (nextCursor && hasMorePages) {
+      fetchTasks(nextCursor);
+    }
+  };
+
+  const handlePrevTasks = () => {
+    if (prevCursors.length > 1) {
+      const prevCursor = prevCursors[prevCursors.length - 2];
+      setPrevCursors(prev => prev.slice(0, -1));
+      fetchTasks(prevCursor, true);
+    } else {
+      fetchTasks(null, false);
     }
   };
 
@@ -102,39 +177,60 @@ const Tasks = () => {
     if (expandedTaskId === task.task_id) {
       setExpandedTaskId(null);
       setTaskQueue([]);
+      setQueueCursor(null);
+      setPrevQueueCursors([]);
+      setQueuePage(1);
+      setQueueCounts([]);
     } else {
       setExpandedTaskId(task.task_id);
       setQueueCursor(null);
+      setPrevQueueCursors([]);
+      setQueuePage(1);
+      setQueueCounts([]);
       await fetchTaskQueue(task.task_id);
     }
   };
 
-  const handleLoadMoreTasks = async () => {
-    if (cursor) {
-      await fetchTasks(cursor);
+  const handleNextQueue = () => {
+    if (queueCursor && expandedTaskId && hasMoreQueuePages) {
+      fetchTaskQueue(expandedTaskId, queueCursor);
     }
   };
 
-  const handleLoadMoreQueue = async () => {
-    if (expandedTaskId && queueCursor) {
-      await fetchTaskQueue(expandedTaskId, queueCursor);
+  const handlePrevQueue = () => {
+    if (prevQueueCursors.length > 1 && expandedTaskId) {
+      const prevCursor = prevQueueCursors[prevQueueCursors.length - 2];
+      setPrevQueueCursors(prev => prev.slice(0, -1));
+      fetchTaskQueue(expandedTaskId, prevCursor, true);
+    } else if (expandedTaskId) {
+      fetchTaskQueue(expandedTaskId, null, false);
     }
   };
 
-  const handleStatusChange = (e) => setSelectedStatus(e.target.value);
+  const handleStatusChange = (e) => {
+    setSelectedStatus(e.target.value);
+    if (expandedTaskId) {
+      setQueueCursor(null);
+      setPrevQueueCursors([]);
+      setQueuePage(1);
+      setQueueCounts([]);
+      fetchTaskQueue(expandedTaskId);
+    }
+  };
+
   const handleDateChange = (e) => setSelectedDate(e.target.value);
   const handleSortChange = (e) => setSortOption(e.target.value);
   const handleClearFilters = () => {
     setSelectedStatus("");
     setSelectedDate("");
     setSortOption("");
+    if (expandedTaskId) {
+      fetchTaskQueue(expandedTaskId);
+    }
   };
 
   const filteredTasks = tasks.filter((task) => {
-    return (
-      (selectedStatus ? task.status === selectedStatus : true) &&
-      (selectedDate ? new Date(task.created_at).toISOString().split("T")[0] === selectedDate : true)
-    );
+    return (selectedDate ? new Date(task.created_at).toISOString().split("T")[0] === selectedDate : true);
   });
 
   const sortedTasks = [...filteredTasks].sort((a, b) => {
@@ -153,7 +249,7 @@ const Tasks = () => {
   });
 
   return (
-    <div className="mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div className="mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
       <div className="text-center">
         <h1 className="text-5xl font-bold mb-8">Tasks</h1>
       </div>
@@ -170,10 +266,9 @@ const Tasks = () => {
               className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
             >
               <option value="">All Statuses</option>
-              <option value="pending">Pending</option>
-              <option value="in progress">In Progress</option>
-              <option value="completed">Completed</option>
-              <option value="failed">Failed</option>
+              {statusOptions.map(status => (
+                <option key={status.status_id} value={status.status_id}>{status.status_name}</option>
+              ))}
             </select>
           </div>
           <div>
@@ -242,10 +337,10 @@ const Tasks = () => {
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
             {sortedTasks.map((task, index) => (
-              <>
-                <tr key={task.task_id} className="hover:bg-gray-50">
+              <React.Fragment key={task.task_id}>
+                <tr className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {index + 1}
+                    {taskCounts.slice(0, currentPage - 1).reduce((sum, count) => sum + count, 0) + index + 1}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {task.task_name}
@@ -264,7 +359,7 @@ const Tasks = () => {
                     {getStatusBadge(task.priority)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <button 
+                    <button
                       onClick={() => handleTaskClick(task)}
                       className="text-indigo-600 hover:text-indigo-900"
                     >
@@ -274,7 +369,7 @@ const Tasks = () => {
                 </tr>
                 {expandedTaskId === task.task_id && (
                   <tr>
-                    <td colSpan="5" className="px-6 py-4 bg-gray-50">
+                    <td colSpan="6" className="px-6 py-4 bg-gray-50">
                       <h3 className="text-lg font-semibold mb-2">Task Queue</h3>
                       <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-100">
@@ -285,9 +380,11 @@ const Tasks = () => {
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
-                          {taskQueue.map((queueItem) => (
+                          {taskQueue.map((queueItem, queueIndex) => (
                             <tr key={queueItem.task_queue_id}>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.status_id}</td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
+                                {queueCounts.slice(0, queuePage - 1).reduce((sum, count) => sum + count, 0) + queueIndex + 1}
+                              </td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.task_id}</td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {new Date(queueItem.updated_at).toLocaleString()}
@@ -296,30 +393,62 @@ const Tasks = () => {
                           ))}
                         </tbody>
                       </table>
-                      {queueCursor && (
-                        <button
-                          onClick={handleLoadMoreQueue}
-                          className="mt-4 px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-                        >
-                          Load More Queue Items
-                        </button>
-                      )}
                     </td>
                   </tr>
                 )}
-              </>
+              </React.Fragment>
             ))}
           </tbody>
         </table>
       </div>
-      {cursor && (
-        <div className="mt-4 text-center">
-          <button
-            onClick={handleLoadMoreTasks}
-            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-          >
-            Load More Tasks
-          </button>
+  
+      {/* Pagination controls for main tasks */}
+      {!isOnlyOneTaskPage && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white p-4 shadow-md z-10">
+          <div className="max-w-7xl mx-auto flex justify-between items-center">
+            <button
+              onClick={handlePrevTasks}
+              disabled={currentPage === 1 || isLoading}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            <span className="text-sm text-gray-500">
+              Page {currentPage}
+              {isLoading && " (Loading...)"}
+              {error && <span className="text-red-500"> Error: {error}</span>}
+            </span>
+            <button
+              onClick={handleNextTasks}
+              disabled={!hasMorePages || isLoading}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+  
+      {/* Pagination controls for task queue */}
+      {expandedTaskId && !isOnlyOneQueuePage && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white p-4 shadow-md z-20">
+          <div className="max-w-7xl mx-auto flex justify-between items-center">
+            <button
+              onClick={handlePrevQueue}
+              disabled={queuePage === 1}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Previous
+            </button>
+            <span className="text-sm text-gray-500">Task Queue Page {queuePage}</span>
+            <button
+              onClick={handleNextQueue}
+              disabled={!hasMoreQueuePages}
+              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Next
+            </button>
+          </div>
         </div>
       )}
     </div>
