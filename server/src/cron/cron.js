@@ -6,6 +6,7 @@ const tasks = {
   sendVerification: require("./tasks/verificationTask"),
   sendResetPassword: require("./tasks/resetPasswdTask"),
   sendNotification: require("./tasks/notificationTask"),
+  sendAlert: require("./tasks/sendAlertTask"),
 };
 
 async function queryTasks() {
@@ -104,6 +105,9 @@ async function executeTask(task, completedStatus, failedStatus) {
         break;
       case "sendNotification":
         await tasks.sendNotification.notificationTask(task);
+        break;
+      case "sendAlert":
+        await tasks.sendAlert.sendAlertTask(task);
         break;
       default:
         console.log(`Unknown task ${taskName} for task_id ${task.task_queue_id}`);

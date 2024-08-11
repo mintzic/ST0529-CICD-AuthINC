@@ -58,11 +58,42 @@ module.exports.getAllUsersFromSite = async (site_id) => {
     const users = await prisma.um_user_site_role_permission.findMany({
       where: { site_id: site_id },
       include: {
-        user: true,
+        um_user: true,
       },
     });
 
-    return users;
+    const userIds = users.map((user) => user.um_user.user_id);
+
+    return userIds;
+  } catch (error) {
+    console.error("Error retrieving users from site:", error);
+    throw new Error("Error retrieving users from site");
+  }
+};
+
+module.exports.getCategoryId = async (category_name) => {
+  try {
+    const category = await prisma.um_notification_category.findFirst({
+      where: { category_name: category_name },
+      select: { category_id: true },
+    });
+
+    return category?.category_id;
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.getTypeId = async (type_name) => {
+  try {
+    const type = await prisma.um_notification_type.findFirst({
+      where: { type_name: type_name },
+      select: { type_id: true },
+    });
+
+    return type?.type_id;
   } catch (error) {
     throw error;
   } finally {
@@ -87,16 +118,58 @@ module.exports.getUserSiteRoleId = async (user_id, site_id) => {
   }
 };
 
-module.exports.deleteNotification = async (notification_id, user_site_row_id, site_id) => {
+module.exports.deleteNotification = async (notification_id, user_id, site_id) => {
   try {
-    const result = await prisma.$queryRaw`
-      CALL delete_notification( ${notification_id}, ${user_site_row_id}, ${site_id} );
+    await prisma.$executeRaw`
+      CALL delete_notification( 
+        ${notification_id}::INT, 
+        ${user_id}::INT, 
+        ${site_id}::INT
+      )
     `;
 
     console.log("Notification deleted", result);
     return result;
   } catch (error) {
     throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.deleteNotificationCategory = async (category_id, user_id, site_id) => {
+  try {
+    await prisma.$executeRaw`
+      CALL delete_notification_category(
+        ${category_id}::INT,
+        ${user_id}::INT,
+        ${site_id}::INT
+      )
+    `;
+
+    return Promise.resolve("Category deleted successfully");
+  } catch (error) {
+    console.error("Error deleting category:", error);
+    return Promise.reject(error);
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.deleteNotificationType = async (type_id, user_id, site_id) => {
+  try {
+    await prisma.$executeRaw`
+      CALL delete_notification_type(
+        ${type_id}::INT,
+        ${user_id}::INT,
+        ${site_id}::INT
+      )
+    `;
+
+    return Promise.resolve("Type deleted successfully");
+  } catch (error) {
+    console.error("Error deleting type:", error);
+    return Promise.reject(error);
   } finally {
     await prisma.$disconnect();
   }

@@ -1,18 +1,24 @@
 const model = require("../models/notification");
 const taskModel = require("../models/tasks");
 
-module.exports.createNotificationTask = async function (req, res) {
+module.exports.createNotificationTask = async function (req, res, next) {
   try {
     const { type_name, category_name, content, priority } = req.body;
     const user_id = res.locals.user_id || req.body.user_id;
     const site_id = res.locals.site_id || req.body.site_id;
     let user_ids = req.body.user_ids;
 
-    if (!user_ids) {
-      await model.getAllUsersFromSite(site_id).then((users) => {
-        user_ids = users.map((user) => user.user_id);
-      });
+    if (!type_name || !category_name || !content || !priority || !user_id || !site_id) {
+      res.locals.error = [400, "Missing required fields", "Missing required fields"];
+      return next();
     }
+
+    if (!user_ids) {
+      user_ids = await model.getAllUsersFromSite(site_id);
+      console.log("User IDs: ", user_ids);
+    }
+
+    console.log("User IDs: ", user_ids);
 
     const data = {
       taskName: "sendNotification",
@@ -29,12 +35,14 @@ module.exports.createNotificationTask = async function (req, res) {
       siteId: parseInt(site_id),
     };
 
-    // console.log("Received: ", data);
+    console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.status(200).send();
+    res.locals.success = "Notification created successfully";
+    next();
   } catch (error) {
-    res.status(500).send("Error creating Notification task");
+    res.locals.error = [500, "Error creating notification", error];
+    next();
   }
 };
 
@@ -78,12 +86,43 @@ module.exports.deleteNotification = async function (req, res) {
   try {
     const { user_id, site_id } = res.locals;
     const { notification_id } = req.body;
-    const user_site_role_id = await model.getUserSiteRoleId(user_id, site_id);
 
-    const notification = await model.deleteNotification(notification_id, user_site_role_id, site_id);
-    res.status(200).json(notification);
+    await model.deleteNotification(notification_id, user_id, site_id);
+    res.status(200).send();
   } catch (error) {
     res.status(500).send("Error deleting notification");
+  }
+};
+
+module.exports.deleteNotificationCategory = async function (req, res) {
+  try {
+    const { user_id, site_id } = req.body || res.locals;
+    const { category } = req.body;
+    const category_id = await model.getCategoryId(category);
+
+    console.log(user_id, site_id, category_id);
+
+    await model.deleteNotificationCategory(category_id, user_id, site_id);
+    res.status(200).send();
+  } catch (error) {
+    console.error(error);
+    res.status(500).send("Error deleting notification category");
+  }
+};
+
+module.exports.deleteNotificationType = async function (req, res) {
+  try {
+    const { user_id, site_id } = req.body || res.locals;
+    const { type } = req.body;
+    const type_id = await model.getTypeId(type);
+
+    console.log(user_id, site_id, type_id);
+
+    await model.deleteNotificationType(type_id, user_id, site_id);
+    res.status(200).send();
+  } catch (error) {
+    console.error(error);
+    res.status(500).send("Error deleting notification type");
   }
 };
 

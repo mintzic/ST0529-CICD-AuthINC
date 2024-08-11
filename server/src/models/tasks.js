@@ -56,7 +56,7 @@ module.exports.getSitesForUser = async function (user_id) {
     });
 
     const siteIds = userPermissions.map((up) => up.site_id);
-  
+
     const sites = await prisma.um_site.findMany({
       where: { site_id: { in: siteIds } },
     });
@@ -198,19 +198,17 @@ module.exports.getTaskById = async function (task_id) {
 
 module.exports.deleteTask = async function (task_id, user_id, site_id) {
   try {
-    const result = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`
+    await prisma.$executeRaw`
         CALL delete_task(
           ${task_id}::INT,
           ${user_id}::INT,
-          ${site_id ? `${site_id}::INT` : `NULL::INT`}
+          ${site_id}::INT
         )`;
-    });
 
-    return "Task deleted successfully";
+    return Promise.resolve("Task deleted successfully");
   } catch (error) {
-    console.error("Error deleting task:", error);
-    throw error;
+    console.error("Error creating task:", error);
+    return Promise.reject(error);
   }
 };
 
@@ -227,4 +225,3 @@ module.exports.updateTaskQueue = async function (task_queue_id, status_id) {
       prisma.$disconnect();
     });
 };
-

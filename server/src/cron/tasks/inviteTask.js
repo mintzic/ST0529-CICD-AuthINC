@@ -6,7 +6,26 @@ const fetchUserDataFromRelatedTables = require("../recursiveFetch");
 module.exports.inviteTask = async (task) => {
   const { um_task, record_id, payload, user_id } = task;
 
-  if (typeof payload.data[0] === "string") {
+  const site = await prisma.um_site.findFirst({
+    where: { site_id: payload.siteId },
+    select: { site_name: true },
+  });
+
+  const defaultEmailContent = {
+    subject: "AuthINC Invitation 🌱",
+    text: "You have been invited to join our platform",
+    html: {
+      header: `Welcome to ${site?.site_name}`,
+      greeting: "Dear Sir/Madam,",
+      body: `<p style="line-height: 140%">You have been invited to ${site?.site_name}.</p>
+        <p style="line-height: 140%">Please click the link below to join</p>`,
+      URL: payload.content,
+      footer: "Thank you for choosing AuthINC",
+      credits: "Powered by AuthINC",
+    },
+  };
+
+  if (typeof payload.data[0] === "object" && payload.data[0].email) {
     await sendByEmail();
   } else if (user_id !== null || record_id !== null) {
     await sendById();
@@ -32,19 +51,9 @@ module.exports.inviteTask = async (task) => {
         return Promise.reject("Invalid data");
       }
 
-      const site = await prisma.um_site.findFirst({
-        where: { site_id: payload.siteId },
-        select: { site_name: true },
-      });
+      console.log("Email sent: ", email, payload);
 
-      const modified_payload = {
-        site: site?.site_name,
-        ...payload,
-      };
-
-      // console.log("Email sent: ", email, modified_payload);
-
-      await sendInvite(email, modified_payload, (error, info) => {
+      await sendInvite(email, defaultEmailContent, (error, info) => {
         if (error) {
           throw error;
         } else {
@@ -59,33 +68,22 @@ module.exports.inviteTask = async (task) => {
 
   async function sendByEmail() {
     try {
-      const email = payload.data[0];
+      const email = payload.data[0].email;
 
       if (!validator.isEmail(email)) {
         return Promise.reject("Invalid email address");
       }
 
-      const site = await prisma.um_site.findFirst({
-        where: { site_id: payload.siteId },
-        select: { site_name: true },
-      });
+      console.log("Email sent: ", email, payload);
 
-      const modified_payload = {
-        site: site?.site_name,
-        ...payload,
-      };
-
-      // console.log("Email sent: ", email, modified_payload);
-
-      await sendInvite(email, modified_payload, (error, info) => {
+      await sendInvite(email, defaultEmailContent, (error, info) => {
         if (error) {
-          console.error(error);
+          throw error;
         } else {
           console.log("Email sent: " + info.response);
         }
       });
     } catch (error) {
-      console.error(error);
       return Promise.reject("Error in verifyByEmail");
     }
   }

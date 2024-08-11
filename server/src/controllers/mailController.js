@@ -4,16 +4,17 @@ const ExcelJS = require("exceljs");
 const validator = require("validator");
 const fs = require("fs");
 const path = require("path");
+const prisma = require("../models/prisma");
 
-const inviteTemplatePath = path.join(__dirname, "../templates/inviteTemplate/invite.html");
-const verificationTemplatePath = path.join(__dirname, "../templates/verificationTemplate/index.html");
-const resetTemplatePath = path.join(__dirname, "../templates/resetTemplate/reset_password.html");
-
-const inviteTemplate = fs.readFileSync(inviteTemplatePath, "utf-8");
-const verificationTemplate = fs.readFileSync(verificationTemplatePath, "utf-8");
-const resetTemplate = fs.readFileSync(resetTemplatePath, "utf-8");
+const templates = {
+  invite: fs.readFileSync(path.join(__dirname, "../templates/inviteTemplate/invite.html"), "utf-8"),
+  verification: fs.readFileSync(path.join(__dirname, "../templates/verificationTemplate/index.html"), "utf-8"),
+  reset: fs.readFileSync(path.join(__dirname, "../templates/resetTemplate/reset_password.html"), "utf-8"),
+  alert: fs.readFileSync(path.join(__dirname, "../templates/alertTemplate/a.html"), "utf-8"),
+};
 
 const taskModel = require("../models/tasks");
+const { generateResetPasswordToken } = require("../middleware/jwtMiddleware");
 
 // using MailerSend SMTP transport
 const transporter = nodemailer.createTransport({
@@ -35,17 +36,20 @@ transporter.verify((error, success) => {
 });
 
 module.exports.sendInvite = async (email, payload, callback) => {
-  const htmlContent = inviteTemplate
-    .replace("{{site}}", payload.site)
-    .replace("{{site-desc}}", payload.site)
-    .replace("{{url}}", payload.content);
+  const htmlContent = templates.invite
+    .replace("{{header}}", payload.html.header)
+    .replace("{{greeting}}", payload.html.greeting)
+    .replace("{{body}}", payload.html.body)
+    .replace("{{token}}", payload.html.URL)
+    .replace("{{footer}}", payload.html.footer)
+    .replace("{{credits}}", payload.html.credits);
 
   // send mail with defined transport object
   const mailOptions = {
     from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
     to: email,
-    subject: "AuthINC Invitation 🌱",
-    text: "You have been invited to join our platform",
+    subject: payload.subject,
+    text: payload.text,
     html: payload.template || htmlContent,
     attachments: !payload.template
       ? [
@@ -67,15 +71,19 @@ module.exports.sendInvite = async (email, payload, callback) => {
 };
 
 module.exports.sendVerification = async (email, payload, callback) => {
-  const htmlContent = verificationTemplate
-    .replace("{{code}}", payload.content)
-    .replace("{{site}}", payload.site)
-    .replace("{{site-foo}}", payload.site);
+  const htmlContent = templates.verification
+    .replace("{{header}}", payload.html.header)
+    .replace("{{greeting}}", payload.html.greeting)
+    .replace("{{body}}", payload.html.body)
+    .replace("{{token}}", payload.html.URL)
+    .replace("{{footer}}", payload.html.footer)
+    .replace("{{credits}}", payload.html.credits);
 
   const mailOptions = {
     from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
     to: email,
-    subject: "Verify Email",
+    subject: payload.subject,
+    text: payload.text,
     html: payload.template || htmlContent,
     attachments: !payload.template
       ? [
@@ -97,15 +105,19 @@ module.exports.sendVerification = async (email, payload, callback) => {
 };
 
 module.exports.sendResetPassword = async (email, payload, callback) => {
-  const htmlContent = resetTemplate
-    .replace("{{site}}", payload.site)
-    .replace("{{site-desc}}", payload.site)
-    .replace("{{url}}", payload.content);
+  const htmlContent = templates.reset
+    .replace("{{header}}", payload.html.header)
+    .replace("{{greeting}}", payload.html.greeting)
+    .replace("{{body}}", payload.html.body)
+    .replace("{{token}}", payload.html.URL)
+    .replace("{{footer}}", payload.html.footer)
+    .replace("{{credits}}", payload.html.credits);
 
   const mailOptions = {
     from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
     to: email,
-    subject: "Reset Password",
+    subject: payload.subject,
+    text: payload.text,
     html: payload.template || htmlContent,
     attachments: !payload.template
       ? [
@@ -118,6 +130,35 @@ module.exports.sendResetPassword = async (email, payload, callback) => {
             filename: "image-2.png",
             path: path.join(__dirname, "../templates/resetTemplate/images/image-2.png"),
             cid: "image-2",
+          },
+        ]
+      : null,
+  };
+
+  transporter.sendMail(mailOptions, callback);
+};
+
+module.exports.sendAlert = async (email, payload, callback) => {
+  const htmlContent = templates.alert
+    .replace("{{header}}", payload.html.header)
+    .replace("{{greeting}}", payload.html.greeting)
+    .replace("{{body}}", payload.html.body)
+    .replace("{{token}}", payload.html.URL)
+    .replace("{{footer}}", payload.html.footer)
+    .replace("{{credits}}", payload.html.credits);
+
+  const mailOptions = {
+    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    to: email,
+    subject: payload.subject,
+    text: payload.text,
+    html: payload.template || htmlContent,
+    attachments: !payload.template
+      ? [
+          {
+            filename: "a.jpg",
+            path: path.join(__dirname, "../templates/alertTemplate/images/a.jpg"),
+            cid: "image-1",
           },
         ]
       : null,
@@ -177,7 +218,7 @@ module.exports.createInviteTask = async (req, res, next) => {
 /**
  * Create a task in the task table and send verification emails to multiple emails
  */
-module.exports.createVerificationTask = async (req, res) => {
+module.exports.createVerificationTask = async (req, res, next) => {
   if (res.locals.error) {
     return next();
   }
@@ -213,7 +254,7 @@ module.exports.createVerificationTask = async (req, res) => {
 };
 
 // This function is for debugging purposes
-module.exports.createResetPasswordTask = async (req, res) => {
+module.exports.createResetPasswordTask = async (req, res, next) => {
   if (res.locals.error) {
     return next();
   }
@@ -239,6 +280,28 @@ module.exports.createResetPasswordTask = async (req, res) => {
   } catch (error) {
     res.locals.error = [500, "Error creating Reset Password Task", error];
     next();
+  }
+};
+
+module.exports.sendAlertEmailTask = async (suspiciousActivities) => {
+  try {
+    const userId = suspiciousActivities[0].user_id;
+    const siteId = suspiciousActivities[0].site_id;
+    const token = generateResetPasswordToken(userId, siteId);
+
+    const data = {
+      taskName: "sendAlert",
+      tableName: "um_user",
+      pkName: "user_id",
+      payload: { data: [userId], content: `https://authinc.site/resetPassword?token=${token}`, siteId: siteId },
+      priority: "Critical",
+      taskByUser: parseInt(userId),
+      siteId: parseInt(siteId),
+    };
+
+    await taskModel.createTaskModel(...Object.values(data));
+  } catch (error) {
+    console.error("Error sending alert email:", error);
   }
 };
 
@@ -272,20 +335,15 @@ module.exports.getEmails = async function (req, res, next) {
     await workbook.xlsx.load(req.file.buffer);
     const worksheet = workbook.getWorksheet(1);
 
-    let emailColumnIndex = null;
-    let messageColumnIndex = null;
+    let columnMappings = {};
 
     // Assume the first row contains headers
     worksheet.getRow(1).eachCell((cell, colNumber) => {
       const header = cell.value.toLowerCase().trim();
-      if (header === "email") {
-        emailColumnIndex = colNumber;
-      } else if (header === "message") {
-        messageColumnIndex = colNumber;
-      }
+      columnMappings[header] = colNumber;
     });
 
-    if (emailColumnIndex === null) {
+    if (!columnMappings["email"]) {
       return res.status(400).send("No email column found in the file.");
     }
 
@@ -293,13 +351,26 @@ module.exports.getEmails = async function (req, res, next) {
     worksheet.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return; // Skip header row
 
-      const email = row.getCell(emailColumnIndex).value;
-      const message = messageColumnIndex ? row.getCell(messageColumnIndex).value : null;
+      let email;
+      if (row.getCell(columnMappings["email"]).value.text) {
+        email = row.getCell(columnMappings["email"]).value.text;
+      } else {
+        email = row.getCell(columnMappings["email"]).value;
+      }
+      const contactData = {};
+
+      console.log("Email: ", email);
+
+      Object.keys(columnMappings).forEach((header) => {
+        contactData[header] = row.getCell(columnMappings[header]).value;
+      });
 
       if (email && typeof email === "string" && validator.isEmail(email)) {
-        result.validContacts.push({ email: email, message: message });
+        const { email, ...others } = contactData;
+        result.validContacts.push({ email: email.text, ...others });
       } else {
-        result.invalidContacts.push({ email: email, message: message });
+        const { email, ...others } = contactData;
+        result.invalidContacts.push({ email: email.text, ...others });
       }
     });
 
@@ -310,7 +381,6 @@ module.exports.getEmails = async function (req, res, next) {
     res.locals.contact = result;
     next();
   } catch (error) {
-    // console.error("Error processing file:", error);
     res.locals.error = [500, "Error processing file", error];
     next();
   }
