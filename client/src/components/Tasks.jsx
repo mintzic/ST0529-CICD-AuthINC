@@ -36,6 +36,21 @@ const getStatusBadge = (status) => {
   }
 };
 
+const getStatusName = (status_id) => {
+  switch (status_id) {
+    case 3:
+      return "Pending";
+    case 5:
+      return "Processing";
+    case 6:
+      return "Completed";
+    case 7:
+      return "Failed";
+    default:
+      return "Unknown";
+  }
+};
+
 const Tasks = () => {
   const [tasks, setTasks] = useState([]);
   const [hasMorePages, setHasMorePages] = useState(true);
@@ -63,18 +78,37 @@ const Tasks = () => {
 
   useEffect(() => {
     fetchTasks();
-  }, []);
+  }, [priority, selectedDate, sortOption]);
 
   const fetchTasks = async (cursor = null, isPrev = false) => {
     setIsLoading(true);
     setError(null);
     try {
+      // Format the date for the API request
+      let formattedDate = null;
+      if (selectedDate) {
+        // Convert to UTC with time set to midnight
+        const localDate = new Date(selectedDate);
+        formattedDate = new Date(Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate())).toISOString().split('T')[0];
+        console.log("Selected date (local):", selectedDate);
+        console.log("Formatted date for API (UTC):", formattedDate);
+      }
+  
+      console.log("Sending request with params:", {
+        cursor,
+        take: 11,
+        priority,
+        date: formattedDate,
+        sortBy: sortOption.split('-')[0],
+        sortOrder: sortOption.split('-')[1]
+      });
+  
       const response = await axios.get("https://authinc-inc2024-group2.onrender.com/api/t/t", {
         params: {
           cursor: cursor,
           take: 11,
           priority: priority,
-          date: selectedDate,
+          date: formattedDate,
           sortBy: sortOption.split('-')[0],
           sortOrder: sortOption.split('-')[1]
         },
@@ -82,19 +116,18 @@ const Tasks = () => {
           'Content-Type': 'application/json'
         }
       });
-      console.log("response data", response.data);
+      
+      console.log("Response data:", response.data);
       if (response.data && response.data.tasks) {
-        const receivedTasks = response.data.tasks.slice(0, 10);  // Only use the first 10 tasks
+        const receivedTasks = response.data.tasks.slice(0, 10);
         setTasks(receivedTasks);
-        setHasMorePages(response.data.tasks.length > 10);  // If we received 11 items, there are more pages
+        setHasMorePages(response.data.tasks.length > 10);
         setIsOnlyOneTaskPage(response.data.tasks.length <= 10 && currentPage === 1);
         if (!isPrev) {
           setNextCursor(response.data.cursor);
           if (cursor !== null) {
             setPrevCursors(prev => {
-              // Create a Set from the previous values and the new cursor
               const newCursors = new Set([...prev, cursor]);
-              // Convert the Set back to an array
               return Array.from(newCursors);
             });
           }
@@ -114,7 +147,7 @@ const Tasks = () => {
       setIsLoading(false);
     }
   };
-
+  
   const handleNextTasks = () => {
     if (nextCursor && hasMorePages) {
       fetchTasks(nextCursor);
@@ -134,25 +167,30 @@ const Tasks = () => {
   };
 
   const handlePriorityChange = (e) => {
-    setPriority(e.target.value);
-    fetchTasks(null);
+    const newPriority = e.target.value;
+    console.log("Setting new priority:", newPriority);
+    setPriority(newPriority);
+    // Remove this line: fetchTasks(null);
   };
 
+
   const handleDateChange = (e) => {
-    setSelectedDate(e.target.value);
-    fetchTasks(null);
+    const newDate = e.target.value;
+    console.log("Date selected in picker:", newDate);
+    setSelectedDate(newDate);
   };
 
   const handleSortChange = (e) => {
-    setSortOption(e.target.value);
-    fetchTasks(null);
+    const newSortOption = e.target.value;
+    console.log("Setting new sort option:", newSortOption);
+    setSortOption(newSortOption);
+    // Remove this line: fetchTasks(null);
   };
 
   const handleClearFilters = () => {
     setPriority("");
     setSelectedDate("");
     setSortOption("");
-    fetchTasks(null);
   };
 
   const fetchTaskQueue = async (task_id, newCursor = null, isPrev = false) => {
@@ -237,7 +275,6 @@ const Tasks = () => {
     }
   };
 
-  // ... (return statement would go here)
   return (
     <div className="mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
       <div className="text-center">
@@ -378,8 +415,8 @@ const Tasks = () => {
                             <option value="">All Statuses</option>
                             <option value="3">Pending</option>
                             <option value="5">Processing</option>
-                            <option value="4">Completed</option>
-                            <option value="6">Failed</option>
+                            <option value="6">Completed</option>
+                            <option value="7">Failed</option>
                           </select>
                         </div>
                       </div>
@@ -404,7 +441,7 @@ const Tasks = () => {
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {new Date(queueItem.updated_at).toLocaleString()}
                               </td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.status_name}</td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{getStatusName(queueItem.status_id)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -417,7 +454,7 @@ const Tasks = () => {
           </tbody>
         </table>
       </div>
-  
+
       {/* Pagination controls for main tasks */}
       {!isOnlyOneTaskPage && (
         <div className="mt-4 flex justify-between">
@@ -442,7 +479,7 @@ const Tasks = () => {
           </button>
         </div>
       )}
-  
+
       {/* Pagination controls for task queue */}
       {expandedTaskId && !isOnlyOneQueuePage && (
         <div className="mt-4 flex justify-between">
