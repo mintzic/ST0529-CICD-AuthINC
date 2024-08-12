@@ -26,7 +26,7 @@ module.exports.createTaskModel = async function (task_name, table_name, pk_name,
 module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take = 10, statusFilter = '') {
   try {
     let whereClause = { task_id: task_id };
-    
+    console.log('statusFilter:', statusFilter);
     // Add status filter if provided
     if (statusFilter) {
       whereClause.um_status = {
@@ -56,7 +56,7 @@ module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take =
         },
       },
     });
-    
+   console.log('taskQueues:', taskQueues);
     const processedTaskQueues = taskQueues.map(queue => {
       let email = null;
       if (queue.payload && queue.payload.data && queue.payload.data[0]) {
@@ -78,9 +78,8 @@ module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take =
         status_id: queue.um_status.status_id
       };
     });
-
     const newCursor = processedTaskQueues.length > 1 ? processedTaskQueues[processedTaskQueues.length - 2].task_queue_id : null;
-    
+   
     return {
       taskQueues: processedTaskQueues,
       cursor: newCursor,
@@ -161,19 +160,15 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
 
   try {
     let where = {};
-
-    // Filter by priority if provided
     if (priority) {
       where.priority = priority;
       console.log(`Model: Filtering by priority: ${priority}`);
     }
 
-    // Filter by date if provided
     if (date) {
-      // Parse the date string into a Date object in UTC
-      const parsedDate = new Date(date + "T00:00:00Z");
+      const parsedDate = new Date(date + 'T00:00:00Z');
+
       console.log(`Model: Parsed date: ${parsedDate.toISOString()}`);
-      // Create a date range for the entire day in UTC
       const startDate = new Date(parsedDate);
       const endDate = new Date(startDate);
       endDate.setUTCDate(endDate.getUTCDate() + 1);
@@ -187,7 +182,6 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       console.log(`  End: ${endDate.toISOString()}`);
     }
 
-    // Prisma query
     const tasks = await prisma.um_task.findMany({
       where,
       cursor: cursor ? { task_id: parseInt(cursor) } : undefined,
@@ -203,7 +197,7 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       console.log(`  Task ${index + 1}: ${task.created_at.toISOString()}`);
     });
 
-    const newCursor = tasks.length > 0 ? tasks[tasks.length - 2].task_id : null;
+    const newCursor = tasks.length > 1 ? tasks[tasks.length - 2].task_id : null;
     console.log(`Model: New cursor: ${newCursor}`);
     return {
       tasks,
