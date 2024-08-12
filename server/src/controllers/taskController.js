@@ -65,10 +65,10 @@ module.exports.deleteTask = async (req, res) => {
 };
 
 module.exports.getQueueByTaskId = async (req, res) => {
-  const { task_id, cursor, take } = req.query;
-
+  const { task_id, cursor, take, statusFilter } = req.query;
+  console.log('Controller: Received query parameters:', task_id, cursor, take, statusFilter);
   return model
-    .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take))
+    .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take), statusFilter)
     .then((task) => {
       return res.status(200).json(task);
     })

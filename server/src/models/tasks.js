@@ -26,7 +26,7 @@ module.exports.createTaskModel = async function (task_name, table_name, pk_name,
 module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take = 10, statusFilter = '') {
   try {
     let whereClause = { task_id: task_id };
-    
+    console.log('statusFilter:', statusFilter);
     // Add status filter if provided
     if (statusFilter) {
       whereClause.um_status = {
@@ -56,7 +56,7 @@ module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take =
         },
       },
     });
-    
+   console.log('taskQueues:', taskQueues);
     const processedTaskQueues = taskQueues.map(queue => {
       let email = null;
       if (queue.payload && queue.payload.data && queue.payload.data[0]) {
@@ -78,9 +78,8 @@ module.exports.getAllTaskQueueByTaskId = async function (task_id, cursor, take =
         status_id: queue.um_status.status_id
       };
     });
-
     const newCursor = processedTaskQueues.length > 1 ? processedTaskQueues[processedTaskQueues.length - 2].task_queue_id : null;
-    
+   
     return {
       taskQueues: processedTaskQueues,
       cursor: newCursor,

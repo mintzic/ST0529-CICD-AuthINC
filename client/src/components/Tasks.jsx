@@ -36,21 +36,6 @@ const getStatusBadge = (status) => {
   }
 };
 
-const getStatusName = (status_id) => {
-  switch (status_id) {
-    case 3:
-      return "Pending";
-    case 5:
-      return "Processing";
-    case 6:
-      return "Completed";
-    case 7:
-      return "Failed";
-    default:
-      return "Unknown";
-  }
-};
-
 const Tasks = () => {
   const [tasks, setTasks] = useState([]);
   const [hasMorePages, setHasMorePages] = useState(true);
@@ -173,7 +158,6 @@ const Tasks = () => {
     const newPriority = e.target.value;
     console.log("Setting new priority:", newPriority);
     setPriority(newPriority);
-    // Remove this line: fetchTasks(null);
   };
 
 
@@ -181,13 +165,13 @@ const Tasks = () => {
     const newDate = e.target.value;
     console.log("Date selected in picker:", newDate);
     setSelectedDate(newDate);
+    console.log('Selected date:', selectedDate);
   };
 
   const handleSortChange = (e) => {
     const newSortOption = e.target.value;
     console.log("Setting new sort option:", newSortOption);
     setSortOption(newSortOption);
-    // Remove this line: fetchTasks(null);
   };
 
   const handleClearFilters = () => {
@@ -196,16 +180,17 @@ const Tasks = () => {
     setSortOption("");
   };
 
-  const fetchTaskQueue = async (task_id, cursor = null, isPrev = false) => {
+  const fetchTaskQueue = async (task_id, cursor = null, isPrev = false, statusFilter = queueStatusFilter) => {
     setIsLoadingQueue(true);
     setQueueError(null);
     try {
+      console.log("Sending request for task queue with params:", queueStatusFilter);
       const response = await axios.get(import.meta.env.VITE_G2_API_URL + 'api/t/q/i', {
         params: {
           task_id: task_id,
           cursor: cursor,
           take: 11,
-          statusFilter: queueStatusFilter
+          statusFilter: statusFilter
         },
         headers: {
           'Content-Type': 'application/json'
@@ -256,36 +241,39 @@ const Tasks = () => {
       setPrevQueueCursors([]);
       setQueuePage(1);
       setQueueCounts([]);
-      await fetchTaskQueue(task.task_id);
+      await fetchTaskQueue(task.task_id, null, false, queueStatusFilter);
     }
   };
 
   const handleNextQueue = () => {
     if (queueCursor && hasMoreQueuePages && expandedTaskId) {
-      fetchTaskQueue(expandedTaskId, queueCursor);
+      fetchTaskQueue(expandedTaskId, queueCursor, false, queueStatusFilter);
     }
   };
-  
+
   const handlePrevQueue = () => {
     if (prevQueueCursors.length > 1 && expandedTaskId) {
       const prevCursor = prevQueueCursors[prevQueueCursors.length - 2];
       setPrevQueueCursors(prev => prev.slice(0, -1));
-      fetchTaskQueue(expandedTaskId, prevCursor, true);
+      fetchTaskQueue(expandedTaskId, prevCursor, true, queueStatusFilter);
     } else if (expandedTaskId) {
-      fetchTaskQueue(expandedTaskId, null, false);
+      fetchTaskQueue(expandedTaskId, null, false, queueStatusFilter);
     }
   };
-  
+
   const handleQueueStatusFilterChange = (e) => {
-    setQueueStatusFilter(e.target.value);
+    const newValue = e.target.value;
+    console.log("Setting new queue status filter:", newValue);
+    setQueueStatusFilter(newValue);
     if (expandedTaskId) {
       setQueueCursor(null);
       setPrevQueueCursors([]);
       setQueuePage(1);
       setQueueCounts([]);
-      fetchTaskQueue(expandedTaskId);
+      fetchTaskQueue(expandedTaskId, null, false, newValue);  // Pass newValue directly
     }
   };
+
   return (
     <div className="mt-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-20">
       <div className="text-center">
@@ -393,6 +381,7 @@ const Tasks = () => {
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(task.created_at).toLocaleDateString('en-US', {
                       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+                      timeZone: 'UTC'
                     })}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
