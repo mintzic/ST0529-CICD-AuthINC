@@ -167,10 +167,48 @@ module.exports.sendAlert = async (email, payload, callback) => {
   transporter.sendMail(mailOptions, callback);
 };
 
+module.exports.sendEmail = async (email, payload, callback) => {
+  const mailOptions = {
+    from: `"${payload.from}" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    to: email,
+    subject: payload.subject,
+    text: payload.text,
+    html: payload.html,
+  };
+
+  transporter.sendMail(mailOptions, callback);
+};
+
 module.exports.createEmailTask = async (req, res, next) => {
   try {
+    const { email, subject, text, html, recipient } = req.body;
+    const { user_id, site_id } = req.body || res.locals;
+
+    if (email) {
+      if (!validator.isEmail(email)) {
+        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        return next();
+      }
+    }
+
+    const data = {
+      taskName: "sendEmail",
+      tableName: user_id ? "um_user" : null,
+      pkName: user_id ? "user_id" : null,
+      payload: { data: email ? [email] : [parseInt(recipient)], content: [subject, text, html], siteId: site_id },
+      priority: "Low",
+      taskByUser: parseInt(user_id) || null,
+      siteId: parseInt(site_id),
+    };
+
+    // console.log("Received: ", data);
+
+    await taskModel.createTaskModel(...Object.values(data));
+    res.locals.success = "Email Task created successfully";
+    next();
   } catch (error) {
-    res.status(500).send("Error creating task");
+    res.locals.error = [500, "Error creating Email Task", error];
+    next();
   }
 };
 
@@ -190,7 +228,8 @@ module.exports.createInviteTask = async (req, res, next) => {
 
     if (email) {
       if (!validator.isEmail(email)) {
-        return res.status(400).send("Invalid email address");
+        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        return next();
       }
     }
 
@@ -198,8 +237,8 @@ module.exports.createInviteTask = async (req, res, next) => {
       taskName: "sendInvite",
       tableName: user_id ? "um_user" : null,
       pkName: user_id ? "user_id" : null,
-      payloadMsg: { data: contact.validContacts, content: url, siteId: site_id },
-      priorityStatus: "High",
+      payload: { data: contact.validContacts, content: url, siteId: site_id },
+      priority: "High",
       taskByUser: parseInt(user_id) || null,
       siteId: parseInt(site_id),
     };
@@ -219,16 +258,13 @@ module.exports.createInviteTask = async (req, res, next) => {
  * Create a task in the task table and send verification emails to multiple emails
  */
 module.exports.createVerificationTask = async (req, res, next) => {
-  if (res.locals.error) {
-    return next();
-  }
-
   try {
     const { user_id, site_id, token, email } = req.body;
 
     if (email) {
       if (!validator.isEmail(email)) {
-        return res.status(400).send("Invalid email address");
+        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        return next();
       }
     }
 
@@ -248,6 +284,7 @@ module.exports.createVerificationTask = async (req, res, next) => {
     res.locals.success = "Verification Task created successfully";
     next();
   } catch (error) {
+    console.error("Error creating Verification Task");
     res.locals.error = [500, "Error creating Verification Task", error];
     next();
   }
@@ -255,12 +292,15 @@ module.exports.createVerificationTask = async (req, res, next) => {
 
 // This function is for debugging purposes
 module.exports.createResetPasswordTask = async (req, res, next) => {
-  if (res.locals.error) {
-    return next();
-  }
-
   try {
     const { token, email, user_id, site_id } = req.body;
+
+    if (email) {
+      if (!validator.isEmail(email)) {
+        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        return next();
+      }
+    }
 
     const data = {
       taskName: "sendResetPassword",
@@ -351,11 +391,11 @@ module.exports.getEmails = async function (req, res, next) {
     worksheet.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return; // Skip header row
 
-      let email;
+      let recipient;
       if (row.getCell(columnMappings["email"]).value.text) {
-        email = row.getCell(columnMappings["email"]).value.text;
+        recipient = row.getCell(columnMappings["email"]).value.text;
       } else {
-        email = row.getCell(columnMappings["email"]).value;
+        recipient = row.getCell(columnMappings["email"]).value;
       }
       const contactData = {};
 
@@ -365,12 +405,12 @@ module.exports.getEmails = async function (req, res, next) {
         contactData[header] = row.getCell(columnMappings[header]).value;
       });
 
-      if (email && typeof email === "string" && validator.isEmail(email)) {
+      if (recipient && typeof recipient === "string" && validator.isEmail(email)) {
         const { email, ...others } = contactData;
-        result.validContacts.push({ email: email.text, ...others });
+        result.validContacts.push({ email: recipient, ...others });
       } else {
         const { email, ...others } = contactData;
-        result.invalidContacts.push({ email: email.text, ...others });
+        result.invalidContacts.push({ email: recipient, ...others });
       }
     });
 
