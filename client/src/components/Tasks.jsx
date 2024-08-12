@@ -1,7 +1,26 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
+import DOMPurify from "dompurify";
+
+const sanitizeInput = (input) => {
+  if (typeof input === "string") {
+    return DOMPurify.sanitize(input);
+  }
+  return input;
+}
+
+const encodeOutput = (text) => {
+  if (typeof text !== 'string') return text;
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+};
 
 const getStatusBadge = (status) => {
+  const sanitizedStatus = sanitizeInput(status);
   switch (status) {
     case "Low":
       return (
@@ -30,7 +49,7 @@ const getStatusBadge = (status) => {
     default:
       return (
         <span className="inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
-          {status}
+          {encodeOutput(sanitizedStatus)}
         </span>
       );
   }
@@ -57,9 +76,6 @@ const Tasks = () => {
   const [queueStatusFilter, setQueueStatusFilter] = useState("");
   const [isLoadingQueue, setIsLoadingQueue] = useState(false);
   const [queueError, setQueueError] = useState(null);
-
-
-  // New state for filters and sorting
   const [priority, setPriority] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [sortOption, setSortOption] = useState("");
@@ -72,40 +88,28 @@ const Tasks = () => {
     setIsLoading(true);
     setError(null);
     try {
-      // Format the date for the API request
       let formattedDate = null;
       if (selectedDate) {
-        // Convert to UTC with time set to midnight
         const localDate = new Date(selectedDate);
         formattedDate = new Date(Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate())).toISOString().split('T')[0];
-        console.log("Selected date (local):", selectedDate);
-        console.log("Formatted date for API (UTC):", formattedDate);
       }
 
-      console.log("Sending request with params:", {
-        cursor,
+      const sanitizedParams = {
+        cursor: sanitizeInput(cursor),
         take: 11,
-        priority,
-        date: formattedDate,
-        sortBy: sortOption.split('-')[0],
-        sortOrder: sortOption.split('-')[1]
-      });
+        priority: sanitizeInput(priority),
+        date: sanitizeInput(formattedDate),
+        sortBy: sanitizeInput(sortOption.split('-')[0]),
+        sortOrder: sanitizeInput(sortOption.split('-')[1])
+      };
 
       const response = await axios.get(import.meta.env.VITE_G2_API_URL + 'api/t/t', {
-        params: {
-          cursor: cursor,
-          take: 11,
-          priority: priority,
-          date: formattedDate,
-          sortBy: sortOption.split('-')[0],
-          sortOrder: sortOption.split('-')[1]
-        },
+        params: sanitizedParams,
         headers: {
           'Content-Type': 'application/json'
         }
       });
 
-      console.log("Response data:", response.data);
       if (response.data && response.data.tasks) {
         const receivedTasks = response.data.tasks.slice(0, 10);
         setTasks(receivedTasks);
@@ -143,10 +147,8 @@ const Tasks = () => {
   };
 
   const handlePrevTasks = () => {
-    console.log("prevCursors", prevCursors);
     if (prevCursors.length > 1) {
       const prevCursor = prevCursors[prevCursors.length - 2];
-      console.log("prevCursor ", prevCursor, " prevCursors ", prevCursors);
       setPrevCursors(prev => prev.slice(0, -1));
       fetchTasks(prevCursor, true);
     } else {
@@ -156,21 +158,17 @@ const Tasks = () => {
 
   const handlePriorityChange = (e) => {
     const newPriority = e.target.value;
-    console.log("Setting new priority:", newPriority);
     setPriority(newPriority);
   };
 
 
   const handleDateChange = (e) => {
     const newDate = e.target.value;
-    console.log("Date selected in picker:", newDate);
     setSelectedDate(newDate);
-    console.log('Selected date:', selectedDate);
   };
 
   const handleSortChange = (e) => {
     const newSortOption = e.target.value;
-    console.log("Setting new sort option:", newSortOption);
     setSortOption(newSortOption);
   };
 
@@ -184,14 +182,15 @@ const Tasks = () => {
     setIsLoadingQueue(true);
     setQueueError(null);
     try {
-      console.log("Sending request for task queue with params:", queueStatusFilter);
+      const sanitizedParams = {
+        task_id: sanitizeInput(task_id),
+        cursor: sanitizeInput(cursor),
+        take: 11,
+        statusFilter: sanitizeInput(statusFilter)
+      };
+
       const response = await axios.get(import.meta.env.VITE_G2_API_URL + 'api/t/q/i', {
-        params: {
-          task_id: task_id,
-          cursor: cursor,
-          take: 11,
-          statusFilter: statusFilter
-        },
+        params: sanitizedParams,
         headers: {
           'Content-Type': 'application/json'
         }
@@ -212,8 +211,6 @@ const Tasks = () => {
           setQueueCounts(prev => [...prev, receivedQueue.length]);
           setQueuePage(prev => cursor ? prev + 1 : 1);
         } else {
-          // For previous page requests, we don't need to update the cursor
-          // The current cursor is already in prevQueueCursors
           setQueuePage(prev => prev - 1);
           setQueueCounts(prev => prev.slice(0, -1));
         }
@@ -262,15 +259,14 @@ const Tasks = () => {
   };
 
   const handleQueueStatusFilterChange = (e) => {
-    const newValue = e.target.value;
-    console.log("Setting new queue status filter:", newValue);
+    const newValue = sanitizeInput(e.target.value);
     setQueueStatusFilter(newValue);
     if (expandedTaskId) {
       setQueueCursor(null);
       setPrevQueueCursors([]);
       setQueuePage(1);
       setQueueCounts([]);
-      fetchTaskQueue(expandedTaskId, null, false, newValue);  // Pass newValue directly
+      fetchTaskQueue(expandedTaskId, null, false, newValue); 
     }
   };
 
@@ -373,10 +369,10 @@ const Tasks = () => {
                     {taskCounts.slice(0, currentPage - 1).reduce((sum, count) => sum + count, 0) + index + 1}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {task.task_name}
+                    {encodeOutput(task.task_name)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {task.task_by_user}
+                    {encodeOutput(task.task_by_user)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {new Date(task.created_at).toLocaleDateString('en-US', {
@@ -436,18 +432,22 @@ const Tasks = () => {
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {queueCounts.slice(0, queuePage - 1).reduce((sum, count) => sum + count, 0) + queueIndex + 1}
                               </td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.extracted_email}</td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.payload.siteId}</td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
+                                {encodeOutput(queueItem.extracted_email)}
+                              </td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
+                                {encodeOutput(queueItem.payload.siteId)}
+                              </td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {new Date(queueItem.updated_at).toLocaleString()}
                               </td>
-                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">{queueItem.um_status.status_name}</td>
+                              <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
+                                {encodeOutput(queueItem.um_status.status_name)}
+                              </td>
                             </tr>
                           ))}
                         </tbody>
                       </table>
-
-                      {/* Pagination controls for task queue */}
                       {taskQueue.length > 0 && (
                         <div className="mt-4 flex justify-between">
                           <button
@@ -460,7 +460,7 @@ const Tasks = () => {
                           <span className="text-sm text-gray-500">
                             Queue Page {queuePage}
                             {isLoadingQueue && " (Loading...)"}
-                            {queueError && <span className="text-red-500"> Error: {queueError}</span>}
+                            {queueError && <span className="text-red-500"> Error: {encodeOutput(queueError)}</span>}
                           </span>
                           <button
                             onClick={handleNextQueue}
@@ -479,8 +479,6 @@ const Tasks = () => {
           </tbody>
         </table>
       </div>
-
-      {/* Pagination controls for main tasks */}
       {!isOnlyOneTaskPage && (
         <div className="mt-4 flex justify-between">
           <button
@@ -493,7 +491,7 @@ const Tasks = () => {
           <span className="text-sm text-gray-500">
             Page {currentPage}
             {isLoading && " (Loading...)"}
-            {error && <span className="text-red-500"> Error: {error}</span>}
+            {error && <span className="text-red-500"> Error: {encodeOutput(error)}</span>}
           </span>
           <button
             onClick={handleNextTasks}

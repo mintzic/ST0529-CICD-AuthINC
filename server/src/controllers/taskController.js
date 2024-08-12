@@ -8,72 +8,91 @@ module.exports.getAllTasks = async (req, res) => {
   const date = req.query.date;
   const sortBy = req.query.sortBy || 'created_at';
   const sortOrder = req.query.sortOrder || 'desc';
-
-  console.log('Controller: Received query parameters:');
-  console.log(`cursor: ${cursor}, take: ${take}, priority: ${priority}, date: ${date}`);
-  console.log(`sortBy: ${sortBy}, sortOrder: ${sortOrder}`);
-
   return model
     .getAllTasks(cursor, take, priority, date, sortBy, sortOrder)
     .then((tasks) => {
-      console.log(`Controller: Retrieved ${tasks.tasks.length} tasks`);
       return res.status(200).json(tasks);
     })
     .catch((error) => {
-      console.error('Controller: Error occurred:', error.message);
       return res.status(500).json({ error: error.message });
     });
 };
 
 module.exports.getTaskById = async (req, res) => {
-  const { task_id } = req.query;
+  const task_id = parseInt(req.query.task_id);
+  if (isNaN(task_id) || task_id <= 0) {
+    return res.status(400).json({ error: "Invalid task_id" });
+  }
 
   return model
-    .getTaskById(parseInt(task_id))
+    .getTaskById(task_id)
     .then((task) => {
+      if (!task) {
+        return res.status(404).json({ error: "Task not found" });
+      }
       return res.status(200).json(task);
     })
     .catch((error) => {
-      return res.status(500).json({ error: error.message });
+      console.error('Error in getTaskById:', error);
+      return res.status(500).json({ error: "An error occurred while fetching the task" });
     });
 };
 
 module.exports.getSitesForUser = async (req, res) => {
-  const { user_id } = req.query;
+  const user_id = parseInt(req.query.user_id);
+  if (isNaN(user_id) || user_id <= 0) {
+    return res.status(400).json({ error: "Invalid user_id" });
+  }
 
   return model
-    .getSitesForUser(parseInt(user_id))
+    .getSitesForUser(user_id)
     .then((sites) => {
       return res.status(200).json(sites);
     })
     .catch((error) => {
-      return res.status(500).json({ error: error.message });
+      console.error('Error in getSitesForUser:', error);
+      return res.status(500).json({ error: "An error occurred while fetching sites" });
     });
 };
 
 module.exports.deleteTask = async (req, res) => {
-  const { task_id, user_id, site_id } = req.body;
+  const task_id = parseInt(req.body.task_id);
+  const user_id = parseInt(req.body.user_id);
+  const site_id = parseInt(req.body.site_id);
+
+  if (isNaN(task_id) || isNaN(user_id) || isNaN(site_id) || task_id <= 0 || user_id <= 0 || site_id <= 0) {
+    return res.status(400).json({ error: "Invalid input parameters" });
+  }
 
   return model
-    .deleteTask(parseInt(task_id), parseInt(user_id), parseInt(site_id))
+    .deleteTask(task_id, user_id, site_id)
     .then(() => {
       return res.sendStatus(200);
     })
     .catch((error) => {
-      return res.status(500).json({ error: error.message });
+      console.error('Error in deleteTask:', error);
+      return res.status(500).json({ error: "An error occurred while deleting the task" });
     });
 };
 
 module.exports.getQueueByTaskId = async (req, res) => {
-  const { task_id, cursor, take, statusFilter } = req.query;
-  console.log('Controller: Received query parameters:', task_id, cursor, take, statusFilter);
+  const task_id = parseInt(req.query.task_id);
+  const cursor = parseInt(req.query.cursor);
+  const take = parseInt(req.query.take);
+  const statusFilter = validator.escape(req.query.statusFilter || '');
+
+  if (isNaN(task_id) || task_id <= 0) {
+    return res.status(400).json({ error: "Invalid task_id" });
+  }
+
   return model
-    .getAllTaskQueueByTaskId(parseInt(task_id), parseInt(cursor), parseInt(take), statusFilter)
+    .getAllTaskQueueByTaskId(task_id, cursor, take, statusFilter)
     .then((task) => {
       return res.status(200).json(task);
     })
     .catch((error) => {
-      return res.status(500).json({ error: error.message });
+      console.error('Error in getQueueByTaskId:', error);
+      return res.status(500).json({ error: "An error occurred while fetching the task queue" });
     });
 };
 
@@ -84,28 +103,38 @@ module.exports.getTaskLength = async (req, res) => {
       return res.status(200).json(taskLength);
     })
     .catch((error) => {
-      return res.status(500).json({ error: error.message });
+      console.error('Error in getTaskLength:', error);
+      return res.status(500).json({ error: "An error occurred while fetching task length" });
     });
 };
 
 module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
-  const { task_id, cursor, take, filter } = req.query;
+  const task_id = parseInt(req.query.task_id);
+  const cursor = parseInt(req.query.cursor);
+  const take = parseInt(req.query.take);
+  const filter = validator.escape(req.query.filter || '');
+
+  if (isNaN(task_id) || task_id <= 0) {
+    return res.status(400).json({ error: "Invalid task_id" });
+  }
 
   return model
-    .getAllTaskQueueByTaskIdAndFilter(parseInt(task_id), filter, parseInt(cursor), parseInt(take))
+    .getAllTaskQueueByTaskIdAndFilter(task_id, filter, cursor, take)
     .then((task) => {
       return res.status(200).json(task);
     })
     .catch((error) => {
-      return res.status(500).json({ error: error.message });
+      console.error('Error in getQueueByTaskIdAndFilter:', error);
+      return res.status(500).json({ error: "An error occurred while fetching the filtered task queue" });
     });
 };
+
 module.exports.getStatusOptions = async (req, res) => {
   try {
     const statuses = await model.getStatusOptions();
     return res.status(200).json(statuses);
   } catch (error) {
-    return res.status(500).json({ error: error.message });
+    console.error('Error in getStatusOptions:', error);
+    return res.status(500).json({ error: "An error occurred while fetching status options" });
   }
 };
-
