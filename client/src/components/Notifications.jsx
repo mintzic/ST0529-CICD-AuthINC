@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-// import xss from "xss"; // Import the xss library
+import xss from "xss"; // Import the xss library
 
 const Notifications = () => {
   const [notifications, setNotifications] = useState([]);
