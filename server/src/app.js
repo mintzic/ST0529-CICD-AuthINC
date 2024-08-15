@@ -21,28 +21,18 @@ const { sendAlertEmailTask } = require("./controllers/mailController");
 const app = express();
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 100
+  max: 100,
 });
 
 app.use(limiter);
 const corsOptions = {
- origin: [
- process.env.LOCAL_FRONTEND_URL,
- process.env.RENDER_FRONTEND_URL,
- process.env.CUSTOM_DOMAN_FRONTEND_URL,
- ],
- methods: ["GET", "POST", "PUT", "DELETE"],
- allowedHeaders: [
- "Content-Type",
- "Authorization",
- "site-api-key",
- "Set-Cookie",
- 'X-Requested-With'
- ],
- credentials: true,
- maxAge: 600,
- optionsSuccessStatus: 204 // Some legacy browsers choke on 204
- };
+  origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CUSTOM_DOMAN_FRONTEND_URL],
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  allowedHeaders: ["Content-Type", "Authorization", "site-api-key", "Set-Cookie", "X-Requested-With"],
+  credentials: true,
+  maxAge: 600,
+  optionsSuccessStatus: 204, // Some legacy browsers choke on 204
+};
 app.use(cors(corsOptions));
 app.use(helmet());
 app.use(express.json()); // to process JSON in request body
