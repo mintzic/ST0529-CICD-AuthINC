@@ -36,6 +36,7 @@ transporter.verify((error, success) => {
 });
 
 module.exports.sendInvite = async (email, payload, callback) => {
+  console.log("AT send invit")
   const htmlContent = templates.invite
     .replace("{{header}}", payload.html.header)
     .replace("{{greeting}}", payload.html.greeting)
@@ -399,13 +400,11 @@ module.exports.getEmails = async function (req, res, next) {
       }
       const contactData = {};
 
-      console.log("Email: ", email);
-
       Object.keys(columnMappings).forEach((header) => {
         contactData[header] = row.getCell(columnMappings[header]).value;
       });
 
-      if (recipient && typeof recipient === "string" && validator.isEmail(email)) {
+      if (recipient && typeof recipient === "string" && validator.isEmail(recipient)) {
         const { email, ...others } = contactData;
         result.validContacts.push({ email: recipient, ...others });
       } else {
