@@ -153,33 +153,31 @@ module.exports.getTaskLength = async function () {
   }
 };
 
-module.exports.getAllTasks = async function (cursor, take = 10, priority, date, sortBy, sortOrder) {
-  console.log("Model: Received parameters:");
-  console.log(`cursor: ${cursor}, take: ${take}, priority: ${priority}, date: ${date}`);
-  console.log(`sortBy: ${sortBy}, sortOrder: ${sortOrder}`);
-
+module.exports.getAllTasks = async function (cursor, take = 10, priority, date, sortBy, sortOrder, status) {
   try {
+    console.log('status:', status);
     let where = {};
     if (priority) {
       where.priority = priority;
-      console.log(`Model: Filtering by priority: ${priority}`);
     }
-
     if (date) {
       const parsedDate = new Date(date + 'T00:00:00Z');
-
-      console.log(`Model: Parsed date: ${parsedDate.toISOString()}`);
       const startDate = new Date(parsedDate);
       const endDate = new Date(startDate);
       endDate.setUTCDate(endDate.getUTCDate() + 1);
-
       where.created_at = {
         gte: startDate,
         lt: endDate,
       };
-      console.log(`Model: Filtering by date range (UTC):`);
-      console.log(`  Start: ${startDate.toISOString()}`);
-      console.log(`  End: ${endDate.toISOString()}`);
+    }
+    if (status) {
+      where.um_task_queue = {
+        some: {
+          um_status: {
+            status_name: status
+          }
+        }
+      };
     }
 
     const tasks = await prisma.um_task.findMany({
@@ -187,21 +185,38 @@ module.exports.getAllTasks = async function (cursor, take = 10, priority, date, 
       cursor: cursor ? { task_id: parseInt(cursor) } : undefined,
       take,
       skip: cursor ? 1 : 0,
+      include: {
+        um_task_queue: {
+          select: {
+            um_status: {
+              select: {
+                status_name: true
+              }
+            }
+          }
+        },
+      },
       orderBy: {
         [sortBy]: sortOrder,
       },
     });
 
-    console.log(`Model: Retrieved ${tasks.length} tasks`);
-    tasks.forEach((task, index) => {
-      console.log(`  Task ${index + 1}: ${task.created_at.toISOString()}`);
+    const taskStatuses = tasks.map(task => {
+      const queueStatuses = task.um_task_queue.map(queue => queue.um_status.status_name);
+     
+      if (queueStatuses.includes('Failed')) return 'Failed';
+      if (queueStatuses.includes('Processing')) return 'Processing';
+      if (queueStatuses.includes('Pending')) return 'Pending';
+      if (queueStatuses.every(status => status === 'Completed')) return 'Completed';
+     
+      return 'Unknown';
     });
 
     const newCursor = tasks.length > 1 ? tasks[tasks.length - 2].task_id : null;
-    console.log(`Model: New cursor: ${newCursor}`);
     return {
       tasks,
       cursor: newCursor,
+      taskStatuses
     };
   } catch (error) {
     console.error("Model: Error occurred:", error);

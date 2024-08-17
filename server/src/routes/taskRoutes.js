@@ -6,6 +6,7 @@ const router = express.Router();
 
 router.get("/t", taskController.getAllTasks);
 router.get("/p", taskController.getTaskLength);
+router.get("/t/p", taskController.getTaskPages);
 router.delete("/t", taskController.deleteTask);
 router.get("/t/i", taskController.getTaskById);
 router.get("/t/s", taskController.getSitesForUser);
