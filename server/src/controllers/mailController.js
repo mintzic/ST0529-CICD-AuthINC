@@ -47,7 +47,7 @@ module.exports.sendInvite = async (email, payload, callback) => {
 
   // send mail with defined transport object
   const mailOptions = {
-    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
