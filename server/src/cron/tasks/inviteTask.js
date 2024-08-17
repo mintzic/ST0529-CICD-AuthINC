@@ -12,15 +12,18 @@ module.exports.inviteTask = async (task) => {
   });
 
   const defaultEmailContent = {
-    subject: "AuthINC Invitation 🌱",
-    text: "You have been invited to join our platform",
+    subject: payload.data[0].subject || "AuthINC Invitation 🌱",
+    text: payload.data[0].text || "You have been invited to join our platform",
     html: {
-      header: `Welcome to ${site?.site_name || "Our Site"}`,
+      header:
+        payload.data[0].header || `Welcome to ${site?.site_name || "Our Site"}`,
       greeting: "Dear Sir/Madam,",
-      body: `<p style="line-height: 140%">You have been invited to ${site?.site_name || "Our Site"}.</p>
+      body:
+        payload.data[0].body ||
+        `<p style="line-height: 140%">You have been invited to ${site?.site_name || "Our Site"}.</p>
         <p style="line-height: 140%">Please click the link below to join</p>`,
       URL: payload.content,
-      footer: "Thank you for choosing AuthINC",
+      footer: payload.data[0].footer || "Thank you for choosing AuthINC",
       credits: "Powered by AuthINC",
     },
   };
@@ -39,7 +42,11 @@ module.exports.inviteTask = async (task) => {
 
       if (um_task.table_name && um_task.pk_name) {
         const primaryKeyValue = record_id === null ? user_id : record_id;
-        const data = await fetchUserDataFromRelatedTables(um_task.table_name, um_task.pk_name, primaryKeyValue);
+        const data = await fetchUserDataFromRelatedTables(
+          um_task.table_name,
+          um_task.pk_name,
+          primaryKeyValue,
+        );
         email = data[0].email;
       } else if (user_id !== null) {
         const user = await prisma.um_user.findFirst({
