@@ -57,6 +57,7 @@ const getStatusBadge = (status) => {
 
 const Tasks = () => {
   const [tasks, setTasks] = useState([]);
+  const [taskStatuses, setTaskStatuses] = useState([]);
   const [hasMorePages, setHasMorePages] = useState(true);
   const [taskQueue, setTaskQueue] = useState([]);
   const [nextCursor, setNextCursor] = useState(null);
@@ -79,10 +80,28 @@ const Tasks = () => {
   const [priority, setPriority] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [sortOption, setSortOption] = useState("");
+  const [taskStatusFilter, setTaskStatusFilter] = useState('');
+  const [totalPages, setTotalPages] = useState(0);
 
   useEffect(() => {
+    fetchTotalPages();
     fetchTasks();
-  }, [priority, selectedDate, sortOption]);
+  }, [priority, selectedDate, sortOption, taskStatusFilter]);
+
+  const fetchTotalPages = async () => {
+    try {
+      const response = await axios.get(import.meta.env.VITE_G2_API_URL + 'api/t/t/p');
+      console.log(response);
+      console.log("total pages", response.data);
+      if (response.data && response.data) {
+        setTotalPages(response.data);
+      } else {
+        throw new Error("Unexpected response format");
+      }
+    } catch(error){
+      console.error("Error fetching total pages: " + error.message);
+    }
+  };
 
   const fetchTasks = async (cursor = null, isPrev = false) => {
     setIsLoading(true);
@@ -100,7 +119,8 @@ const Tasks = () => {
         priority: sanitizeInput(priority),
         date: sanitizeInput(formattedDate),
         sortBy: sanitizeInput(sortOption.split('-')[0]),
-        sortOrder: sanitizeInput(sortOption.split('-')[1])
+        sortOrder: sanitizeInput(sortOption.split('-')[1]),
+        status: sanitizeInput(taskStatusFilter) 
       };
 
       const response = await axios.get(import.meta.env.VITE_G2_API_URL + 'api/t/t', {
@@ -112,9 +132,12 @@ const Tasks = () => {
 
       if (response.data && response.data.tasks) {
         const receivedTasks = response.data.tasks.slice(0, 10);
+        const receivedTaskStatuses = response.data.taskStatuses.slice(0, 10);
         setTasks(receivedTasks);
+        setTaskStatuses(receivedTaskStatuses);
         setHasMorePages(response.data.tasks.length > 10);
-        setIsOnlyOneTaskPage(response.data.tasks.length <= 10 && currentPage === 1);
+        setIsOnlyOneTaskPage(response.data.tasks.length <= 10 && currentPage == 1);
+
         if (!isPrev) {
           setNextCursor(response.data.cursor);
           if (cursor !== null) {
@@ -172,10 +195,21 @@ const Tasks = () => {
     setSortOption(newSortOption);
   };
 
+  const handleTaskStatusFilterChange = (e) => {
+    const newValue = e.target.value;
+    setTaskStatusFilter(newValue);
+    setNextCursor(null);
+    setPrevCursors([]);
+    setCurrentPage(1);
+    setTaskCounts([]);
+  };
+
+
   const handleClearFilters = () => {
     setPriority("");
     setSelectedDate("");
     setSortOption("");
+    setTaskStatusFilter("");
   };
 
   const fetchTaskQueue = async (task_id, cursor = null, isPrev = false, statusFilter = queueStatusFilter) => {
@@ -276,7 +310,7 @@ const Tasks = () => {
         <h1 className="text-5xl font-bold mb-8">Tasks</h1>
       </div>
       <div className="flex justify-center mb-8">
-        <form className="grid grid-cols-1 sm:grid-cols-4 gap-4 max-w-4xl w-full">
+        <form className="grid grid-cols-1 sm:grid-cols-5 gap-4 max-w-4xl w-full">
           <div>
             <label htmlFor="filterPriority" className="block text-sm font-medium text-gray-700">
               Filter by Priority:
@@ -292,6 +326,23 @@ const Tasks = () => {
               <option value="Medium">Medium</option>
               <option value="High">High</option>
               <option value="Critical">Critical</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="filterTaskStatus" className="block text-sm font-medium text-gray-700">
+              Filter by Status:
+            </label>
+            <select
+              id="filterTaskStatus"
+              value={taskStatusFilter}
+              onChange={handleTaskStatusFilterChange}
+              className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+            >
+              <option value="">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Processing">Processing</option>
+              <option value="Completed">Completed</option>
+              <option value="Failed">Failed</option>
             </select>
           </div>
           <div>
@@ -357,6 +408,9 @@ const Tasks = () => {
                 Priority
               </th>
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Status
+              </th>
+              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                 Actions
               </th>
             </tr>
@@ -387,6 +441,9 @@ const Tasks = () => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {getStatusBadge(task.priority)}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                    {taskStatuses[index]}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                     <button
@@ -479,7 +536,7 @@ const Tasks = () => {
           </tbody>
         </table>
       </div>
-      {!isOnlyOneTaskPage && (
+      {(
         <div className="mt-4 flex justify-between">
           <button
             onClick={handlePrevTasks}
@@ -489,7 +546,7 @@ const Tasks = () => {
             Previous
           </button>
           <span className="text-sm text-gray-500">
-            Page {currentPage}
+            Page {currentPage} out of {totalPages}
             {isLoading && " (Loading...)"}
             {error && <span className="text-red-500"> Error: {encodeOutput(error)}</span>}
           </span>

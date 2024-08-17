@@ -8,8 +8,9 @@ module.exports.getAllTasks = async (req, res) => {
   const date = req.query.date;
   const sortBy = req.query.sortBy || 'created_at';
   const sortOrder = req.query.sortOrder || 'desc';
+  const status = req.query.status;
   return model
-    .getAllTasks(cursor, take, priority, date, sortBy, sortOrder)
+    .getAllTasks(cursor, take, priority, date, sortBy, sortOrder, status)
     .then((tasks) => {
       return res.status(200).json(tasks);
     })
@@ -106,6 +107,19 @@ module.exports.getTaskLength = async (req, res) => {
       console.error('Error in getTaskLength:', error);
       return res.status(500).json({ error: "An error occurred while fetching task length" });
     });
+};
+
+module.exports.getTaskPages = async (req, res) => {
+  return model
+  .getTaskLength()
+  .then((taskLength) => {
+    const taskPages = Math.ceil(taskLength / 10);
+    return res.status(200).json(taskPages);
+  })
+  .catch((error) => {
+    console.error('Error in getTaskLength:', error);
+    return res.status(500).json({ error: "An error occurred while fetching task length" });
+  });
 };
 
 module.exports.getQueueByTaskIdAndFilter = async (req, res) => {
