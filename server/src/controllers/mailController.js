@@ -36,6 +36,7 @@ transporter.verify((error, success) => {
 });
 
 module.exports.sendInvite = async (email, payload, callback) => {
+  console.log("AT send invit")
   const htmlContent = templates.invite
     .replace("{{header}}", payload.html.header)
     .replace("{{greeting}}", payload.html.greeting)
@@ -46,7 +47,7 @@ module.exports.sendInvite = async (email, payload, callback) => {
 
   // send mail with defined transport object
   const mailOptions = {
-    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
@@ -80,7 +81,7 @@ module.exports.sendVerification = async (email, payload, callback) => {
     .replace("{{credits}}", payload.html.credits);
 
   const mailOptions = {
-    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
@@ -114,7 +115,7 @@ module.exports.sendResetPassword = async (email, payload, callback) => {
     .replace("{{credits}}", payload.html.credits);
 
   const mailOptions = {
-    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
@@ -148,7 +149,7 @@ module.exports.sendAlert = async (email, payload, callback) => {
     .replace("{{credits}}", payload.html.credits);
 
   const mailOptions = {
-    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
@@ -169,7 +170,7 @@ module.exports.sendAlert = async (email, payload, callback) => {
 
 module.exports.sendEmail = async (email, payload, callback) => {
   const mailOptions = {
-    from: `"${payload.from}" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"${payload.from}" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
@@ -359,7 +360,7 @@ module.exports.getEmails = async function (req, res, next) {
     res.locals.contact = result;
     return next();
   }
-
+  
   if ((!req.file || !req.file.buffer) && req.body.userId) {
     result.validContacts.push(parseInt(req.body.userId));
     res.locals.contact = result;
@@ -382,14 +383,14 @@ module.exports.getEmails = async function (req, res, next) {
       const header = cell.value.toLowerCase().trim();
       columnMappings[header] = colNumber;
     });
-
+    console.log(columnMappings);
     if (!columnMappings["email"]) {
       return res.status(400).send("No email column found in the file.");
     }
 
     // Iterate over the rows starting from the second row
     worksheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) return; // Skip header row
+      if (rowNumber === 1 || row.hidden || row.getCell(columnMappings["email"]).hidden) return;
 
       let recipient;
       if (row.getCell(columnMappings["email"]).value.text) {
@@ -399,13 +400,11 @@ module.exports.getEmails = async function (req, res, next) {
       }
       const contactData = {};
 
-      console.log("Email: ", email);
-
       Object.keys(columnMappings).forEach((header) => {
         contactData[header] = row.getCell(columnMappings[header]).value;
       });
 
-      if (recipient && typeof recipient === "string" && validator.isEmail(email)) {
+      if (recipient && typeof recipient === "string" && validator.isEmail(recipient)) {
         const { email, ...others } = contactData;
         result.validContacts.push({ email: recipient, ...others });
       } else {
@@ -414,10 +413,12 @@ module.exports.getEmails = async function (req, res, next) {
       }
     });
 
+
+
+
     if (result.validContacts.length === 0) {
       return res.status(400).send("No valid email addresses found in the file.");
     }
-
     res.locals.contact = result;
     next();
   } catch (error) {
