@@ -47,7 +47,7 @@ module.exports.sendInvite = async (email, payload, callback) => {
 
   // send mail with defined transport object
   const mailOptions = {
-    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
@@ -81,7 +81,7 @@ module.exports.sendVerification = async (email, payload, callback) => {
     .replace("{{credits}}", payload.html.credits);
 
   const mailOptions = {
-    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
@@ -115,7 +115,7 @@ module.exports.sendResetPassword = async (email, payload, callback) => {
     .replace("{{credits}}", payload.html.credits);
 
   const mailOptions = {
-    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
@@ -149,7 +149,7 @@ module.exports.sendAlert = async (email, payload, callback) => {
     .replace("{{credits}}", payload.html.credits);
 
   const mailOptions = {
-    from: `"AuthINC 🍃" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
@@ -170,7 +170,7 @@ module.exports.sendAlert = async (email, payload, callback) => {
 
 module.exports.sendEmail = async (email, payload, callback) => {
   const mailOptions = {
-    from: `"${payload.from}" <no-reply@${process.env.EMAIL_DOMAIN}>`,
+    from: `"${payload.from}" <${process.env.EMAIL_DOMAIN}>`,
     to: email,
     subject: payload.subject,
     text: payload.text,
