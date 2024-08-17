@@ -360,7 +360,7 @@ module.exports.getEmails = async function (req, res, next) {
     res.locals.contact = result;
     return next();
   }
-
+  
   if ((!req.file || !req.file.buffer) && req.body.userId) {
     result.validContacts.push(parseInt(req.body.userId));
     res.locals.contact = result;
@@ -383,14 +383,14 @@ module.exports.getEmails = async function (req, res, next) {
       const header = cell.value.toLowerCase().trim();
       columnMappings[header] = colNumber;
     });
-
+    console.log(columnMappings);
     if (!columnMappings["email"]) {
       return res.status(400).send("No email column found in the file.");
     }
 
     // Iterate over the rows starting from the second row
     worksheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) return; // Skip header row
+      if (rowNumber === 1 || row.hidden || row.getCell(columnMappings["email"]).hidden) return;
 
       let recipient;
       if (row.getCell(columnMappings["email"]).value.text) {
@@ -413,10 +413,12 @@ module.exports.getEmails = async function (req, res, next) {
       }
     });
 
+
+
+
     if (result.validContacts.length === 0) {
       return res.status(400).send("No valid email addresses found in the file.");
     }
-
     res.locals.contact = result;
     next();
   } catch (error) {

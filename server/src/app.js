@@ -34,7 +34,30 @@ const corsOptions = {
   optionsSuccessStatus: 204, // Some legacy browsers choke on 204
 };
 app.use(cors(corsOptions));
-app.use(helmet());
+// Helmet with Content Security Policy (CSP)
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"], 
+        scriptSrc: ["'self'"], 
+        styleSrc: ["'self'"],
+        imgSrc: ["'self'", "data:"], 
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'"], 
+        objectSrc: ["'none'"],
+        upgradeInsecureRequests: [], 
+        blockAllMixedContent: [], 
+        frameAncestors: ["'none'"], 
+      },
+    },
+    referrerPolicy: { policy: "no-referrer" }, 
+    hidePoweredBy: true, 
+    frameguard: { action: "deny" }, 
+    xssFilter: true,
+    noSniff: true, 
+  })
+);
 app.use(express.json()); // to process JSON in request body
 app.use(express.static("public"));
 
