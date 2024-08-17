@@ -13,16 +13,11 @@
     "multer": "^1.4.5-lts.1",
     "node-cron": "^3.0.3",
     "nodemailer": "^6.9.14",
-    "pg": "^8.11.3",
-    "pg-camelcase": "^0.0.3",
     "validator": "^13.12.0",
     "winston": "^3.14.1"
   },
   "scripts": {
     "start": "node server.js",
-    "generate": "npx prisma generate",
-    "pullDB": "npx prisma db pull",
-    "updateDB": "npx prisma db push",
     "dev": "nodemon server.js",
     "eslint": "eslint ."
   },

@@ -28,7 +28,11 @@ module.exports.sendAlertTask = async (task) => {
 
     if (um_task.table_name && um_task.pk_name) {
       const primaryKeyValue = record_id === null ? user_id : record_id;
-      const data = await fetchUserDataFromRelatedTables(um_task.table_name, um_task.pk_name, primaryKeyValue);
+      const data = await fetchUserDataFromRelatedTables(
+        um_task.table_name,
+        um_task.pk_name,
+        primaryKeyValue,
+      );
       email = data[0].email;
     } else if (user_id !== null) {
       const user = await prisma.um_user.findFirst({

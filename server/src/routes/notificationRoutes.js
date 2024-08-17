@@ -16,39 +16,60 @@ router.get("/t/c", notificationController.getNotificationByTypeCategory);
 router.get("/t/a", notificationController.getAllTypes);
 router.get("/c/a", notificationController.getAllCategories);
 
-router.get("/s", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySite);
-router.get("/s/t", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteType);
-router.get("/s/c", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteCategory);
-router.get("/s/t/c", siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteTypeCategory);
+router.get(
+  "/s",
+  siteMiddleware.getSiteIdBySiteApiKey,
+  notificationController.getNotificationBySite,
+);
+router.get(
+  "/s/t",
+  siteMiddleware.getSiteIdBySiteApiKey,
+  notificationController.getNotificationBySiteType,
+);
+router.get(
+  "/s/c",
+  siteMiddleware.getSiteIdBySiteApiKey,
+  notificationController.getNotificationBySiteCategory,
+);
+router.get(
+  "/s/t/c",
+  siteMiddleware.getSiteIdBySiteApiKey,
+  notificationController.getNotificationBySiteTypeCategory,
+);
 
-router.post("/", jwtMiddleware.verifyToken, notificationController.createNotificationTask, logRequestMiddleware.logRequestMiddleware);
+router.post(
+  "/",
+  jwtMiddleware.verifyToken,
+  notificationController.createNotificationTask,
+  logRequestMiddleware.logRequestMiddleware,
+);
 router.post(
   "/s",
   jwtMiddleware.verifyToken,
   siteMiddleware.getSiteIdBySiteApiKey,
   notificationController.createNotificationTask,
-  logRequestMiddleware.logRequestMiddleware
+  logRequestMiddleware.logRequestMiddleware,
 );
 router.delete(
   "/",
   jwtMiddleware.verifyToken,
   siteMiddleware.getSiteIdBySiteApiKey,
   notificationController.deleteNotification,
-  logRequestMiddleware.logRequestMiddleware
+  logRequestMiddleware.logRequestMiddleware,
 );
 router.delete(
   "/c",
   jwtMiddleware.verifyToken,
   siteMiddleware.getSiteIdBySiteApiKey,
   notificationController.deleteNotificationCategory,
-  logRequestMiddleware.logRequestMiddleware
+  logRequestMiddleware.logRequestMiddleware,
 );
 router.delete(
   "/t",
   jwtMiddleware.verifyToken,
   siteMiddleware.getSiteIdBySiteApiKey,
   notificationController.deleteNotificationType,
-  logRequestMiddleware.logRequestMiddleware
+  logRequestMiddleware.logRequestMiddleware,
 );
 
 module.exports = router;
