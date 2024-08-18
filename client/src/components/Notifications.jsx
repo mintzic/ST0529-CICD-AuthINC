@@ -35,59 +35,70 @@ const Notifications = () => {
   };
 
   const fetchNotifications = async (cursor = null, isPrev = false) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const response = await axios.post(
-        "https://authinc-inc2024-group2.onrender.com/api/n/s/t/c",
-        {
-          site_id: selectedSite,
-          type: selectedType !== "All Types" ? selectedType : undefined,
-          category: selectedCategory !== "All Categories" ? selectedCategory : undefined,
-          cursor: cursor,
-          take: 11  // Request one extra item to check if there are more pages
-        },
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+  setIsLoading(true);
+  setError(null);
+  try {
+    // Create an instance of URLSearchParams
+    const params = new URLSearchParams();
 
-      setNotifications(response.data.notifications.map(notification => ({
-        ...notification,
-        content: sanitizeInput(notification.content) // Sanitize content from the API
-      })));
-
-      if (response.data && response.data.notifications) {
-        const receivedNotifications = response.data.notifications.slice(0, 10);  // Only use the first 10 tasks
-        setNotifications(receivedNotifications);
-        setHasMorePages(response.data.notifications.length > 10);  // If we received 11 items, there are more pages
-
-        if (!isPrev) {
-          setNextCursor(response.data.cursor);
-          if (cursor !== null) {
-            setPrevCursors(prev => {
-              // Create a Set from the previous values and the new cursor
-              const newCursors = new Set([...prev, cursor]);
-              // Convert the Set back to an array
-              return Array.from(newCursors);
-            });
-          }
-          setCurrentPage(prev => cursor ? prev + 1 : 1);
-        } else {
-          setNextCursor(prevCursors[prevCursors.length - 1]);
-          setCurrentPage(prev => prev - 1);
-        }
-      } else {
-        throw new Error("Unexpected response format");
-      }
-    } catch (error) {
-      setError("Error fetching Notification: " + error.message);
-    } finally {
-      setIsLoading(false);
+    // Add parameters only if they are defined
+    params.append("site_id", selectedSite);
+    if (selectedType !== "All Types") {
+      params.append("type", selectedType);
     }
-  };
+    if (selectedCategory !== "All Categories") {
+      params.append("category", selectedCategory);
+    }
+    if (cursor !== null) {
+      params.append("cursor", cursor);
+    }
+    params.append("take", 11);  // Request one extra item to check if there are more pages
+
+    // Convert params to a query string
+    const queryString = params.toString();
+
+    const response = await axios.get(
+      "https://authinc-inc2024-group3.onrender.com/api/n/s/t/c",
+      {
+        params: queryString,
+        headers: {
+          "Content-Type": "application/json",
+        },
+      }
+    );
+
+    setNotifications(response.data.notifications.map(notification => ({
+      ...notification,
+      content: sanitizeInput(notification.content) // Sanitize content from the API
+    })));
+
+    if (response.data && response.data.notifications) {
+      const receivedNotifications = response.data.notifications.slice(0, 10);  // Only use the first 10 notifications
+      setNotifications(receivedNotifications);
+      setHasMorePages(response.data.notifications.length > 10);  // If we received 11 items, there are more pages
+
+      if (!isPrev) {
+        setNextCursor(response.data.cursor);
+        if (cursor !== null) {
+          setPrevCursors(prev => {
+            const newCursors = new Set([...prev, cursor]);
+            return Array.from(newCursors);
+          });
+        }
+        setCurrentPage(prev => cursor ? prev + 1 : 1);
+      } else {
+        setNextCursor(prevCursors[prevCursors.length - 1]);
+        setCurrentPage(prev => prev - 1);
+      }
+    } else {
+      throw new Error("Unexpected response format");
+    }
+  } catch (error) {
+    setError("Error fetching Notifications: " + error.message);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const handleNextTasks = () => {
     if (nextCursor && hasMorePages) {
@@ -144,7 +155,7 @@ const Notifications = () => {
 
   const fetchSiteOptions = async () => {
     try {
-      const response = await axios.get("https://authinc-inc2024-group3.onrender.com/api/n/s/s", {
+      const response = await axios.get("https://authinc-inc2024-group3.onrender.com/api/s/s", {
         headers: {
           'Content-Type': 'application/json'
         }
@@ -167,10 +178,14 @@ const Notifications = () => {
   };
 
 
-  const handleDeleteNotification = async (id) => {
-    await fetch(`https://authinc-inc2024-group2.onrender.com/api/n/${id}`, { method: "DELETE" });
-    fetchNotifications();
-  };
+const handleDeleteNotification = async (id) => {
+  try {
+    await axios.delete(`https://authinc-inc2024-group2.onrender.com/api/n/${id}`);
+    fetchNotifications(); // Refresh the notifications list
+  } catch (error) {
+    console.error('Error deleting notification:', error);
+  }
+};
 
   const handleClearFilters = () => {
     setSelectedSite(siteOptions[0].site_name);
@@ -273,7 +288,7 @@ const Notifications = () => {
           <div className='flex items-end'>
             <button
               type='button'
-              onClick={() => { handleClearFilters }}
+              onClick={handleClearFilters}
               className='bg-gray-500 text-white px-4 py-2 rounded-md hover:bg-gray-600'
             >
               Clear Filters
