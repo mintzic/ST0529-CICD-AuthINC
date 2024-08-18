@@ -215,8 +215,6 @@ const Notifications = () => {
         return a.content.localeCompare(b.content);
       case "Z-A":
         return b.content.localeCompare(a.content);
-      case "status":
-        return a.status.localeCompare(b.status);
       default:
         return 0;
     }
@@ -311,7 +309,6 @@ const Notifications = () => {
               <option value="earliest">Earliest</option>
               <option value="A-Z">A-Z</option>
               <option value="Z-A">Z-A</option>
-              <option value="status">Status</option>
             </select>
           </div>
           <div className="flex items-end">
