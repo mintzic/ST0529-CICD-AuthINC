@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import axios, { all } from "axios";
 import DOMPurify from "dompurify";
 
 const sanitizeInput = (input) => {
@@ -82,28 +82,13 @@ const Tasks = () => {
   const [sortOption, setSortOption] = useState("");
   const [taskStatusFilter, setTaskStatusFilter] = useState('');
   const [totalPages, setTotalPages] = useState(0);
+  const [jumpToPage, setJumpToPage] = useState('');
 
   useEffect(() => {
-    fetchTotalPages();
     fetchTasks();
   }, [priority, selectedDate, sortOption, taskStatusFilter]);
 
-  const fetchTotalPages = async () => {
-    try {
-      const response = await axios.get(import.meta.env.VITE_G2_API_URL + 'api/t/t/p');
-      console.log(response);
-      console.log("total pages", response.data);
-      if (response.data && response.data) {
-        setTotalPages(response.data);
-      } else {
-        throw new Error("Unexpected response format");
-      }
-    } catch(error){
-      console.error("Error fetching total pages: " + error.message);
-    }
-  };
-
-  const fetchTasks = async (cursor = null, isPrev = false) => {
+  const fetchTasks = async (cursor = null, isPrev = false, pageNumber = null) => {
     setIsLoading(true);
     setError(null);
     try {
@@ -130,29 +115,37 @@ const Tasks = () => {
         }
       });
 
+      console.log("Response", response.data);
       if (response.data && response.data.tasks) {
+        console.log("I M IN CORRECT RESPONSE");
         const receivedTasks = response.data.tasks.slice(0, 10);
         const receivedTaskStatuses = response.data.taskStatuses.slice(0, 10);
+
         setTasks(receivedTasks);
         setTaskStatuses(receivedTaskStatuses);
         setHasMorePages(response.data.tasks.length > 10);
         setIsOnlyOneTaskPage(response.data.tasks.length <= 10 && currentPage == 1);
+        setTotalPages(response.data.totalPages);
 
-        if (!isPrev) {
+        if(response.data.totalPages == 0){
+          setCurrentPage(0);
+        } else if (!isPrev) {
           setNextCursor(response.data.cursor);
-          if (cursor !== null) {
-            setPrevCursors(prev => {
-              const newCursors = new Set([...prev, cursor]);
-              return Array.from(newCursors);
-            });
-          }
+            if (cursor !== null) {
+              setPrevCursors(prev => {
+                const newCursors = new Set([...prev, cursor]);
+                return Array.from(newCursors);
+              });
+            }
           setTaskCounts(prev => [...prev, receivedTasks.length]);
-          setCurrentPage(prev => cursor ? prev + 1 : 1);
+          setCurrentPage(prev => pageNumber || (cursor ? prev + 1 : 1));
         } else {
           setNextCursor(prevCursors[prevCursors.length - 1]);
-          setCurrentPage(prev => prev - 1);
+          setCurrentPage(prev => pageNumber || prev - 1);
           setTaskCounts(prev => prev.slice(0, -1));
         }
+        return response.data;
+
       } else {
         throw new Error("Unexpected response format");
       }
@@ -161,6 +154,30 @@ const Tasks = () => {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleJumpToPage = async () => {
+    const pageNum = parseInt(jumpToPage);
+    if (isNaN(pageNum) || pageNum < 1 || pageNum > totalPages) {
+      setError("Invalid page number");
+      return;
+    }
+
+    let cursor = null;
+    if (pageNum > 1) {
+      if (prevCursors[pageNum - 2]) {
+        cursor = prevCursors[pageNum - 2];
+        setPrevCursors(prev => prev.slice(0, -1));
+      } else {
+        for (let i = 1; i < pageNum; i++) {
+          const response = await fetchTasks(cursor);
+          cursor = response.cursor;
+        }
+      }
+    }
+    console.log("All cursor", prevCursors);
+    console.log("Fetching page in jump", pageNum, "with cursor", cursor);
+    fetchTasks(cursor, false, pageNum);
   };
 
   const handleNextTasks = () => {
@@ -184,7 +201,6 @@ const Tasks = () => {
     setPriority(newPriority);
   };
 
-
   const handleDateChange = (e) => {
     const newDate = e.target.value;
     setSelectedDate(newDate);
@@ -203,7 +219,6 @@ const Tasks = () => {
     setCurrentPage(1);
     setTaskCounts([]);
   };
-
 
   const handleClearFilters = () => {
     setPriority("");
@@ -540,16 +555,33 @@ const Tasks = () => {
         <div className="mt-4 flex justify-between">
           <button
             onClick={handlePrevTasks}
-            disabled={currentPage === 1 || isLoading}
+            disabled={currentPage <= 1 || isLoading}
             className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             Previous
           </button>
           <span className="text-sm text-gray-500">
-            Page {currentPage} out of {totalPages}
+            Page {currentPage} out of  {totalPages}
             {isLoading && " (Loading...)"}
             {error && <span className="text-red-500"> Error: {encodeOutput(error)}</span>}
           </span>
+          <div className="flex items-center">
+            <input
+              type="number"
+              value={jumpToPage}
+              onChange={(e) => setJumpToPage(e.target.value)}
+              className="w-16 px-2 py-1 border rounded mr-2"
+              min="1"
+              max={totalPages}
+            />
+            <button
+              onClick={handleJumpToPage}
+              disabled={currentPage == 0 || isLoading}
+              className="px-4 py-2 bg-green-500 text-white rounded hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+            >
+              Jump
+            </button>
+          </div>
           <button
             onClick={handleNextTasks}
             disabled={!hasMorePages || isLoading}
