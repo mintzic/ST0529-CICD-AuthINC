@@ -18,6 +18,7 @@ const Notifications = () => {
   const [siteOptions, setSiteOptions] = useState([]);
 
   const [selectedSite, setSelectedSite] = useState("");
+  const [selectedSiteKey, setSelectedSiteKey] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedType, setSelectedType] = useState("");
 
@@ -53,6 +54,7 @@ const Notifications = () => {
           params: params,
           headers: {
             "Content-Type": "application/json",
+            "site-api-key": selectedSiteKey
           },
         }
       );
@@ -235,7 +237,9 @@ const Notifications = () => {
               onChange={(e) => {
                 const selectedOption = e.target.options[e.target.selectedIndex];
                 const siteId = selectedOption.getAttribute("data-site-id");
+                const siteKey = selectedOption.getAttribute("data-site-key");
                 setSelectedSite(siteId);
+                setSelecteSiteKey(siteKey);
               }}
               className="form-select bg-white border border-gray-300 rounded-md p-2"
             >
@@ -249,6 +253,7 @@ const Notifications = () => {
                   key={site.site_id}
                   value={site.site_id}
                   data-site-id={site.site_id}
+                  data-site-key={site.site_api_key}
                 >
                   {site.site_name}
                 </option>
