@@ -49,7 +49,7 @@ const Notifications = () => {
       };
 
       const response = await axios.get(
-        "https://authinc-inc2024-group3.onrender.com/api/n/s/t/c",
+        "https://authinc-inc2024-group2.onrender.com/api/n/s/t/c",
         {
           params: params,
           headers: {
