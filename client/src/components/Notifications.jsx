@@ -356,6 +356,5 @@ const handleDeleteNotification = async (id) => {
         </div>
       </>
     )}
-  </div>
-
+        
 export default Notifications;
