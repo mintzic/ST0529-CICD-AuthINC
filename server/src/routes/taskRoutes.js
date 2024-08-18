@@ -1,10 +1,11 @@
 const express = require("express");
 // const notificationController = require("../controllers/notificationController");
 const taskController = require("../controllers/taskController");
+const roleController = require("../controllers/roleController");
 
 const router = express.Router();
 
-router.get("/t", taskController.getAllTasks);
+router.get("/t", roleController.checkSuperAdmin, taskController.getAllTasks);
 router.get("/p", taskController.getTaskLength);
 router.get("/t/p", taskController.getTaskPages);
 router.delete("/t", taskController.deleteTask);
