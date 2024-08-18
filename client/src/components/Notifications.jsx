@@ -121,7 +121,7 @@ const Notifications = () => {
           },
         }
       );
-      if (response.status === 200) {
+      if (response.data) {
         setCategoryOptions(
           response.data.map((category) => ({
             ...category,
@@ -144,7 +144,7 @@ const Notifications = () => {
           },
         }
       );
-      if (response.status === 200) {
+      if (response.data) {
         setTypeOptions(
           response.data.map((type) => ({
             ...type,
