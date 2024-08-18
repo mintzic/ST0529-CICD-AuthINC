@@ -33,7 +33,6 @@ router.get(
 );
 router.get(
   "/s/t/c",
-  siteMiddleware.getSiteIdBySiteApiKey,
   notificationController.getNotificationBySiteTypeCategory,
 );
 
