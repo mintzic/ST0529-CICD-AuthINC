@@ -249,7 +249,7 @@ const Notifications = () => {
                 const siteId = selectedOption.getAttribute("data-site-id");
                 const siteKey = selectedOption.getAttribute("data-site-key");
                 setSelectedSite(siteId);
-                setSelecteSiteKey(siteKey);
+                setSelectedSiteKey(siteKey);
               }}
               className="form-select bg-white border border-gray-300 rounded-md p-2"
             >
