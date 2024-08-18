@@ -336,7 +336,6 @@ const Notifications = () => {
               <thead>
                 <tr>
                   <th className="py-2 px-4 border-b">Content</th>
-                  <th className="py-2 px-4 border-b">Status</th>
                   <th className="py-2 px-4 border-b">Time</th>
                   <th className="py-2 px-4 border-b">Category</th>
                   <th className="py-2 px-4 border-b">Type</th>
@@ -348,9 +347,6 @@ const Notifications = () => {
                   <tr key={notification.id}>
                     <td className="py-2 px-4 border-b">
                       {notification.content}
-                    </td>
-                    <td className="py-2 px-4 border-b">
-                      {notification.status}
                     </td>
                     <td className="py-2 px-4 border-b">{notification.time}</td>
                     <td className="py-2 px-4 border-b">
