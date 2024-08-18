@@ -72,7 +72,10 @@ const Notifications = () => {
       content: sanitizeInput(notification.content) // Sanitize content from the API
     })));
 
-    if (response.data && response.data.notifications) {
+    if (response.data.notifications.length === 0) {
+      setNotifications([]);
+      setHasMorePages(false);
+    } else {
       const receivedNotifications = response.data.notifications.slice(0, 10);  // Only use the first 10 notifications
       setNotifications(receivedNotifications);
       setHasMorePages(response.data.notifications.length > 10);  // If we received 11 items, there are more pages
@@ -90,9 +93,7 @@ const Notifications = () => {
         setNextCursor(prevCursors[prevCursors.length - 1]);
         setCurrentPage(prev => prev - 1);
       }
-    } else {
-      throw new Error("Unexpected response format");
-    }
+      
   } catch (error) {
     setError("Error fetching Notifications: " + error.message);
   } finally {
@@ -124,12 +125,11 @@ const Notifications = () => {
           'Content-Type': 'application/json'
         }
       });
-      if (response.ok) {
-        setCategoryOptions(response.data.map(category => ({
-          ...category,
-          category_name: sanitizeInput(category.category_name) // Sanitize content from the API
-        })));
-      }
+      if (response.status === 200) {
+      setCategoryOptions(response.data.map(category => ({
+        ...category,
+        category_name: sanitizeInput(category.category_name) // Sanitize content from the API
+      })));
     } catch (error) {
       console.error(error);
     }
@@ -142,7 +142,7 @@ const Notifications = () => {
           'Content-Type': 'application/json'
         }
       });
-      if (response.ok) {
+      if (response.status === 200) {
         setTypeOptions(response.data.map(type => ({
           ...type,
           type_name: sanitizeInput(type.type_name) // Sanitize content from the API
@@ -295,62 +295,67 @@ const handleDeleteNotification = async (id) => {
             </button>
           </div>
         </form>
+{notifications.length === 0 ? (
+      <div className="text-center text-gray-500 mt-4">
+        {isLoading ? "Loading notifications..." : "No notifications available"}
       </div>
-      <table className='min-w-full bg-white border border-gray-300'>
-        <thead>
-          <tr>
-            <th className='py-2 px-4 border-b'>Content</th>
-            <th className='py-2 px-4 border-b'>Status</th>
-            <th className='py-2 px-4 border-b'>Time</th>
-            <th className='py-2 px-4 border-b'>Category</th>
-            <th className='py-2 px-4 border-b'>Type</th>
-            <th className='py-2 px-4 border-b'>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sortedNotifications.map((notification) => (
-            <tr key={notification.id}>
-              <td className='py-2 px-4 border-b'>{notification.content}</td>
-              <td className='py-2 px-4 border-b'>{notification.status}</td>
-              <td className='py-2 px-4 border-b'>{notification.time}</td>
-              <td className='py-2 px-4 border-b'>{notification.category_name}</td>
-              <td className='py-2 px-4 border-b'>{notification.type_name}</td>
-              <td className='py-2 px-4 border-b'>
-                <button
-                  type='button'
-                  onClick={() => handleDeleteNotification(notification.id)}
-                  className='bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600'
-                >
-                  Delete
-                </button>
-              </td>
+    ) : (
+      <>
+        <table className="min-w-full bg-white border border-gray-300">
+          <thead>
+            <tr>
+              <th className="py-2 px-4 border-b">Content</th>
+              <th className="py-2 px-4 border-b">Status</th>
+              <th className="py-2 px-4 border-b">Time</th>
+              <th className="py-2 px-4 border-b">Category</th>
+              <th className="py-2 px-4 border-b">Type</th>
+              <th className="py-2 px-4 border-b">Action</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="mt-4 flex justify-between items-center">
-        <button
-          onClick={handlePrevTasks}
-          disabled={currentPage === 1 || isLoading}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
-        >
-          Previous
-        </button>
-        <span className="text-sm text-gray-500">
-          Page {currentPage}
-          {isLoading && " (Loading...)"}
-          {error && <span className="text-red-500"> Error: {error}</span>}
-        </span>
-        <button
-          onClick={handleNextTasks}
-          disabled={!hasMorePages || isLoading}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
-        >
-          Next
-        </button>
-      </div>
-    </div>
-  );
-};
+          </thead>
+          <tbody>
+            {sortedNotifications.map((notification) => (
+              <tr key={notification.id}>
+                <td className="py-2 px-4 border-b">{notification.content}</td>
+                <td className="py-2 px-4 border-b">{notification.status}</td>
+                <td className="py-2 px-4 border-b">{notification.time}</td>
+                <td className="py-2 px-4 border-b">{notification.category_name}</td>
+                <td className="py-2 px-4 border-b">{notification.type_name}</td>
+                <td className="py-2 px-4 border-b">
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteNotification(notification.id)}
+                    className="bg-red-500 text-white px-4 py-2 rounded-md hover:bg-red-600"
+                  >
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="mt-4 flex justify-between items-center">
+          <button
+            onClick={handlePrevTasks}
+            disabled={currentPage === 1 || isLoading}
+            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+          >
+            Previous
+          </button>
+          <span className="text-sm text-gray-500">
+            Page {currentPage}
+            {isLoading && " (Loading...)"}
+            {error && <span className="text-red-500"> Error: {error}</span>}
+          </span>
+          <button
+            onClick={handleNextTasks}
+            disabled={!hasMorePages || isLoading}
+            className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+          >
+            Next
+          </button>
+        </div>
+      </>
+    )}
+  </div>
 
 export default Notifications;
