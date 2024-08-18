@@ -277,14 +277,15 @@ module.exports.getNotificationBySiteCategory = async function (req, res) {
 module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
   try {
     const site_id = req.query.site_id || res.locals.site_id;
-    const { type, category, cursor, take } = req.query;
+    const filteredType = type === "" ? undefined : type;
+    const filteredCategory = category === "" ? undefined : category;
 
     const notification = await model.getNotificationBySiteTypeCategory(
       parseInt(site_id),
-      type,
-      category,
+      filteredType,
+      filteredCategory,
       parseInt(cursor),
-      parseInt(take),
+      parseInt(take)
     );
     res.status(200).json(notification);
   } catch (error) {
