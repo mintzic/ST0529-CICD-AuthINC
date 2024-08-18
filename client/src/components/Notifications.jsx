@@ -64,7 +64,7 @@ const Notifications = () => {
           params: queryString,
           headers: {
             "Content-Type": "application/json",
-            "site-api-key": selectedSiteKey
+            "site-api-key": selectedSiteKey,
           },
         }
       );
@@ -183,12 +183,14 @@ const Notifications = () => {
         response.data.map((site) => ({
           ...site,
           site_name: sanitizeInput(site.site_name), // Sanitize content from the API
+          site_api_key: site.site_api_key
         }))
       );
 
       // Set the default value to the first site in the fetched data
       if (sites.length > 0) {
-        setSelectedSite(sites[0].site_name); // Assuming each site has a site_name property
+        setSelectedSite(sites[0].site_name);
+        setSelectedSiteKey(sites[0].site_api_key);
         fetchNotifications();
       }
     } catch (error) {
