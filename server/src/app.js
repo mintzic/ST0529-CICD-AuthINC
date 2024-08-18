@@ -38,6 +38,7 @@ const corsOptions = {
     "site-api-key",
     "Set-Cookie",
     "X-Requested-With",
+    "Access-Control-Allow-Origin"
   ],
   credentials: true,
   maxAge: 600,
