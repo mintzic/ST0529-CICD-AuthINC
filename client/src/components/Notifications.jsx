@@ -39,29 +39,18 @@ const Notifications = () => {
     setIsLoading(true);
     setError(null);
     try {
-      // Create an instance of URLSearchParams
-      const params = new URLSearchParams();
-
-      // Add parameters only if they are defined
-      params.append("site_id", selectedSite);
-      if (selectedType !== "All Types") {
-        params.append("type", selectedType);
-      }
-      if (selectedCategory !== "All Categories") {
-        params.append("category", selectedCategory);
-      }
-      if (cursor !== null) {
-        params.append("cursor", cursor);
-      }
-      params.append("take", 11); // Request one extra item to check if there are more pages
-
-      // Convert params to a query string
-      const queryString = params.toString();
+      const params = {
+            site_id: selectedSite,
+            type: selectedType !== "All Types" ? selectedType : undefined,
+            category: selectedCategory !== "All Categories" ? selectedCategory : undefined,
+            cursor: cursor || undefined,
+            take: 11, // Request one extra item to check if there are more pages
+      };
 
       const response = await axios.get(
         "https://authinc-inc2024-group3.onrender.com/api/n/s/t/c",
         {
-          params: queryString,
+          params: params,
           headers: {
             "Content-Type": "application/json",
           },
