@@ -6,7 +6,7 @@ const jwtMiddleware = require("../middleware/jwtMiddleware");
 
 const router = express.Router();
 
-router.get("/t", jwtMiddleware.verifyToken, roleController.checkSuperAdmin, taskController.getAllTasks);
+router.get("/t", taskController.getAllTasks);
 router.get("/p", taskController.getTaskLength);
 router.get("/t/p", taskController.getTaskPages);
 router.delete("/t", taskController.deleteTask);

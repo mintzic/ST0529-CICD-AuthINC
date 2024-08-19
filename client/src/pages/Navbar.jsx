@@ -13,6 +13,9 @@ const Navbar = () => {
         <li>
           <Link to='/task'>Task</Link>
         </li>
+        <li>
+          <Link to='/taskDashboard'>TaskDashboard</Link>
+        </li>
       </ul>
     </nav>
   );

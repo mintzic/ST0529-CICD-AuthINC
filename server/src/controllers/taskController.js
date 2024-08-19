@@ -9,16 +9,19 @@ module.exports.getAllTasks = async (req, res) => {
   const sortBy = req.query.sortBy || "created_at";
   const sortOrder = req.query.sortOrder || "desc";
   const status = req.query.status;
-  console.log("Get is Running");
+  const page = parseInt(req.query.page);
 
-  return model
-    .getAllTasks(cursor, take, priority, date, sortBy, sortOrder, status)
-    .then((tasks) => {
-      return res.status(200).json(tasks);
-    })
-    .catch((error) => {
-      return res.status(500).json({ error: error.message });
-    });
+  try {
+    let result;
+    if (page) {
+      result = await model.getTasksForPage(page, take, priority, date, sortBy, sortOrder, status);
+    } else {
+      result = await model.getAllTasks(cursor, take, priority, date, sortBy, sortOrder, status);
+    }
+    return res.status(200).json(result);
+  } catch (error) {
+    return res.status(500).json({ error: error.message });
+  }
 };
 
 module.exports.getTaskById = async (req, res) => {
