@@ -9,8 +9,9 @@ module.exports.getFailedLoginsFromLastHour = async function () {
       created_at: {
         gte: oneHourAgo,
       },
-      api_requested: "api/user/login",
-      error_message: "wrong password",
+      api_requested: "/api/user/login",
+      // Match the error_message field to 'wrong password'
+      error_message: JSON.stringify({ message: "Incorrect email or password." }),
     },
     select: {
       user_id: true,
@@ -38,7 +39,9 @@ module.exports.analyzeFailedLogins = function (logins) {
     // Check if the user has failed the password 3 times within 10 minutes
     if (
       userFailures[userKey].length >= 3 &&
-      userFailures[userKey][userFailures[userKey].length - 1] - userFailures[userKey][userFailures[userKey].length - 3] < 10 * 60 * 1000
+      userFailures[userKey][userFailures[userKey].length - 1] -
+        userFailures[userKey][userFailures[userKey].length - 3] <
+        10 * 60 * 1000
     ) {
       suspiciousActivities.push({
         user_id,
@@ -74,7 +77,7 @@ module.exports.getLoginsForLast12Hours = async function () {
       created_at: {
         gte: twelveHoursAgo,
       },
-      api_requested: "api/user/login",
+      api_requested: "/api/user/login",
     },
     select: {
       user_id: true,
