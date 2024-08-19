@@ -281,12 +281,13 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
     const site_id = res.locals.site_id;
     const filteredType = type === "" ? undefined : type;
     const filteredCategory = category === "" ? undefined : category;
+    const parsedCursor = cursor === "" ? undefined: parseInt(cursor);
 
     const notification = await model.getNotificationBySiteTypeCategory(
       parseInt(site_id),
       filteredType,
       filteredCategory,
-      parseInt(cursor),
+      parsedCursor,
       parseInt(take)
     );
     res.status(200).json(notification);
