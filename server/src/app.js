@@ -5,8 +5,10 @@ const cors = require("cors");
 const cron = require("node-cron");
 const helmet = require("helmet");
 const jwt = require("jsonwebtoken");
+const rateLimit = require("express-rate-limit");
 
-const secret = process.env.JWT_SECRET;
+const secret = process.env.JWT_ACCESS_SECRET_KEY;
+
 const { cronjob } = require("./cron/cron");
 const mainRoute = require("./routes/mainRoutes");
 const {
@@ -18,8 +20,52 @@ const {
 const { sendAlertEmailTask } = require("./controllers/mailController");
 
 const app = express();
-app.use(cors());
-app.use(helmet());
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,
+});
+app.use(limiter);
+
+const corsOptions = {
+  origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CUSTOM_DOMAIN_FRONTEND_URL],
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "site-api-key",
+    "Set-Cookie",
+    "X-Requested-With",
+    "Access-Control-Allow-Origin",
+  ],
+  credentials: true,
+  maxAge: 600,
+  optionsSuccessStatus: 204, // Some legacy browsers choke on 204
+};
+app.use(cors(corsOptions));
+// Helmet with Content Security Policy (CSP)
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'"],
+        imgSrc: ["'self'", "data:"],
+        fontSrc: ["'self'"],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        upgradeInsecureRequests: [],
+        blockAllMixedContent: [],
+        frameAncestors: ["'none'"],
+      },
+    },
+    referrerPolicy: { policy: "no-referrer" },
+    hidePoweredBy: true,
+    frameguard: { action: "deny" },
+    xssFilter: true,
+    noSniff: true,
+  })
+);
 app.use(express.json()); // to process JSON in request body
 app.use(express.static("public"));
 

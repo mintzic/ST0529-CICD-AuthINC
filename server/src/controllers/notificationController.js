@@ -8,8 +8,19 @@ module.exports.createNotificationTask = async function (req, res, next) {
     const site_id = res.locals.site_id || req.body.site_id;
     let user_ids = req.body.user_ids;
 
-    if (!type_name || !category_name || !content || !priority || !user_id || !site_id) {
-      res.locals.error = [400, "Missing required fields", "Missing required fields"];
+    if (
+      !type_name ||
+      !category_name ||
+      !content ||
+      !priority ||
+      !user_id ||
+      !site_id
+    ) {
+      res.locals.error = [
+        400,
+        "Missing required fields",
+        "Missing required fields",
+      ];
       return next();
     }
 
@@ -73,9 +84,23 @@ module.exports.getNotificationLength = async function (req, res) {
   }
 };
 
-module.exports.createNotification = async function (notification_user_id, user_id, site_id, type_name, content, category_type) {
+module.exports.createNotification = async function (
+  notification_user_id,
+  user_id,
+  site_id,
+  type_name,
+  content,
+  category_type,
+) {
   try {
-    return await model.createNotification(notification_user_id, user_id, site_id, type_name, content, category_type);
+    return await model.createNotification(
+      notification_user_id,
+      user_id,
+      site_id,
+      type_name,
+      content,
+      category_type,
+    );
   } catch (error) {
     console.error("Error creating notification", error);
     return Promise.reject(error);
@@ -130,7 +155,10 @@ module.exports.getAllNotifications = async function (req, res) {
   try {
     const { cursor, take } = req.query;
 
-    const notifications = await model.getAllNotifications(parseInt(cursor), parseInt(take));
+    const notifications = await model.getAllNotifications(
+      parseInt(cursor),
+      parseInt(take),
+    );
     res.status(200).json(notifications);
   } catch (error) {
     res.status(500).send("Error fetching notifications");
@@ -141,7 +169,9 @@ module.exports.getNotificationById = async function (req, res) {
   try {
     const { notification_id } = req.query;
 
-    const notification = await model.getNotificationById(parseInt(notification_id));
+    const notification = await model.getNotificationById(
+      parseInt(notification_id),
+    );
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -152,7 +182,11 @@ module.exports.getNotificationByType = async function (req, res) {
   try {
     const { type, cursor, take } = req.query;
 
-    const notification = await model.getNotificationByType(type, parseInt(cursor), parseInt(take));
+    const notification = await model.getNotificationByType(
+      type,
+      parseInt(cursor),
+      parseInt(take),
+    );
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -163,7 +197,11 @@ module.exports.getNotificationByCategory = async function (req, res) {
   try {
     const { category, cursor, take } = req.query;
 
-    const notification = await model.getNotificationByCategory(category, parseInt(cursor), parseInt(take));
+    const notification = await model.getNotificationByCategory(
+      category,
+      parseInt(cursor),
+      parseInt(take),
+    );
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -174,7 +212,12 @@ module.exports.getNotificationByTypeCategory = async function (req, res) {
   try {
     const { type, category, cursor, take } = req.query;
 
-    const notification = await model.getNotificationByTypeCategory(type, category, parseInt(cursor), parseInt(take));
+    const notification = await model.getNotificationByTypeCategory(
+      type,
+      category,
+      parseInt(cursor),
+      parseInt(take),
+    );
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -186,7 +229,11 @@ module.exports.getNotificationBySite = async function (req, res) {
     const { cursor, take } = req.query;
     const site_id = res.query.site_id || res.locals.site_id;
 
-    const notification = await model.getNotificationBySite(parseInt(site_id), parseInt(cursor), parseInt(take));
+    const notification = await model.getNotificationBySite(
+      parseInt(site_id),
+      parseInt(cursor),
+      parseInt(take),
+    );
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -198,7 +245,12 @@ module.exports.getNotificationBySiteType = async function (req, res) {
     const site_id = res.query.site_id || res.locals.site_id;
     const { type, cursor, take } = res.query;
 
-    const notification = await model.getNotificationBySiteType(parseInt(site_id), type, parseInt(cursor), parseInt(take));
+    const notification = await model.getNotificationBySiteType(
+      parseInt(site_id),
+      type,
+      parseInt(cursor),
+      parseInt(take),
+    );
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -210,7 +262,12 @@ module.exports.getNotificationBySiteCategory = async function (req, res) {
     const site_id = res.query.site_id || res.locals.site_id;
     const { category, cursor, take } = res.query;
 
-    const notification = await model.getNotificationBySiteCategory(parseInt(site_id), category, parseInt(cursor), parseInt(take));
+    const notification = await model.getNotificationBySiteCategory(
+      parseInt(site_id),
+      category,
+      parseInt(cursor),
+      parseInt(take),
+    );
     res.status(200).json(notification);
   } catch (error) {
     res.status(500).send("Error fetching notification");
@@ -218,14 +275,40 @@ module.exports.getNotificationBySiteCategory = async function (req, res) {
 };
 
 module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
+  console.log("Running getNotificationBySiteTypeCategory");
   try {
-    const site_id = res.query.site_id || res.locals.site_id;
-    const { type, category, cursor, take } = res.query;
+    const { type, category, cursor, take } = req.query;
 
-    const notification = await model.getNotificationBySiteTypeCategory(parseInt(site_id), type, category, parseInt(cursor), parseInt(take));
-    res.status(200).json(notification);
+    // Log relevant info, but avoid logging sensitive information
+    console.log(`Category: ${category || 'N/A'}, Type: ${type || 'N/A'}`);
+
+    // Validation and sanitization
+    const site_id = res.locals.site_id;
+    if (!site_id) {
+      return res.status(400).send("Site ID is missing");
+    }
+
+    const filteredType = type ? type : undefined;
+    const filteredCategory = category ? category : undefined;
+    const parsedCursor = cursor ? parseInt(cursor, 10) : undefined;
+    const parsedTake = parseInt(take, 10);
+
+    if (isNaN(parsedTake)) {
+      return res.status(400).send("Invalid take parameter");
+    }
+
+    const notifications = await model.getNotificationBySiteTypeCategory(
+      parseInt(site_id),
+      filteredType,
+      filteredCategory,
+      parsedCursor,
+      parsedTake
+    );
+
+    res.status(200).json(notifications);
   } catch (error) {
-    res.status(500).send("Error fetching notification");
+    console.error("Error fetching notifications:", error.message);
+    res.status(500).send("Error fetching notifications");
   }
 };
 

@@ -1,9 +1,12 @@
+require("dotenv").config();
 const prisma = require("../../models/prisma");
 const validator = require("validator");
 const { sendAlert } = require("../../controllers/mailController");
+const { decryptData } = require("../../utils/decryptData");
 
 module.exports.sendAlertTask = async (task) => {
-  const { um_task, record_id, payload, user_id } = task;
+  let { um_task, record_id, payload, user_id } = task;
+  payload = await decryptData(payload[0], process.env.SECRET_KEY);
 
   const defaultEmailContent = {
     subject: "Suspicious Activity Detected 🚨",
@@ -28,7 +31,11 @@ module.exports.sendAlertTask = async (task) => {
 
     if (um_task.table_name && um_task.pk_name) {
       const primaryKeyValue = record_id === null ? user_id : record_id;
-      const data = await fetchUserDataFromRelatedTables(um_task.table_name, um_task.pk_name, primaryKeyValue);
+      const data = await fetchUserDataFromRelatedTables(
+        um_task.table_name,
+        um_task.pk_name,
+        primaryKeyValue,
+      );
       email = data[0].email;
     } else if (user_id !== null) {
       const user = await prisma.um_user.findFirst({
@@ -38,6 +45,10 @@ module.exports.sendAlertTask = async (task) => {
       email = user?.email;
     } else {
       return Promise.reject("Invalid data");
+    }
+
+    if (!validator.isEmail(email)) {
+      throw new Error("Invaild Email");
     }
 
     console.log("Email sent: ", email, payload);

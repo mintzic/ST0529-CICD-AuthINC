@@ -1,11 +1,19 @@
-const { createNotification } = require("../../controllers/notificationController");
+require("dotenv").config();
+const {
+  createNotification,
+} = require("../../controllers/notificationController");
 const { getUserSiteRoleId } = require("../../models/notification");
+const { decryptData } = require("../../utils/decryptData");
 
 module.exports.notificationTask = async (task) => {
-  const { um_task, record_id, payload, user_id } = task;
+  let { um_task, record_id, payload, user_id } = task;
+  payload = await decryptData(payload[0], process.env.SECRET_KEY);
 
   try {
-    const user_site_role_permission_id = await getUserSiteRoleId(user_id, payload.siteId);
+    const user_site_role_permission_id = await getUserSiteRoleId(
+      user_id,
+      payload.siteId,
+    );
 
     // console.log("Notification task", user_site_role_permission_id, payload);
 
@@ -15,7 +23,7 @@ module.exports.notificationTask = async (task) => {
       payload.siteId,
       payload.others.type,
       payload.content,
-      payload.others.category
+      payload.others.category,
     );
   } catch (error) {
     console.error(error);

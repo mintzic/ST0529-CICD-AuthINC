@@ -48,6 +48,7 @@ const TaskDashboard = () => {
           take: 100
         }
       });
+      
       setTasks(response.data.tasks);
       setTaskStatuses(response.data.taskStatuses);
       processChartData(response.data.tasks, response.data.taskStatuses);
