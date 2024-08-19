@@ -12,14 +12,14 @@ router.get(
   roleController.checkAdmin,
   taskController.getAllTasks,
 );
-router.get("/p", taskController.getTaskLength);
-router.get("/t/p", taskController.getTaskPages);
-router.delete("/t", taskController.deleteTask);
-router.get("/t/i", taskController.getTaskById);
-router.get("/t/s", taskController.getSitesForUser);
+// router.get("/p", taskController.getTaskLength);
+// router.get("/t/p", taskController.getTaskPages);
+// router.delete("/t", taskController.deleteTask);
+// router.get("/t/i", taskController.getTaskById);
+// router.get("/t/s", taskController.getSitesForUser);
 
 router.get("/q/i", taskController.getQueueByTaskId);
-router.get("/q/i/f", taskController.getQueueByTaskIdAndFilter);
+// router.get("/q/i/f", taskController.getQueueByTaskIdAndFilter);
 
-router.get("/q/statuses", taskController.getStatusOptions);
+// router.get("/q/statuses", taskController.getStatusOptions);
 module.exports = router;
