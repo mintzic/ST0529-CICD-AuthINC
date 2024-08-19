@@ -1,10 +1,13 @@
+require("dotenv").config();
 const prisma = require("../../models/prisma");
 const validator = require("validator");
 const { sendEmail } = require("../../controllers/mailController");
 const fetchUserDataFromRelatedTables = require("../recursiveFetch");
+const { decryptData } = require("../../utils/decryptData");
 
 module.exports.sendEmailTask = async (task) => {
-  const { um_task, record_id, payload, user_id } = task;
+  let { um_task, record_id, payload, user_id } = task;
+  payload = await decryptData(payload[0], process.env.SECRET_KEY);
 
   const sender = await prisma.um_user.findFirst({
     where: { user_id: user_id },
