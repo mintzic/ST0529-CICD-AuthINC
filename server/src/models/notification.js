@@ -543,8 +543,8 @@ module.exports.getNotificationBySiteTypeCategory = async (
     if (!categoryData) {
       throw new Error(`Notification category '${category}' not found`);
     }
-    console.log("type_id in model: " + type.type_id);
-    console.log("category_id in model: " + category.category_id);
+    console.log("type_id in model: " + typeData.type_id);
+    console.log("category_id in model: " + categoryData.category_id);
     const notifications = await prisma.um_notification_user_site.findMany({
       where: {
         user_notification_id: { in: userPermissionsIds },
