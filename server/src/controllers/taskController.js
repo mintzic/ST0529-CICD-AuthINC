@@ -9,6 +9,7 @@ module.exports.getAllTasks = async (req, res) => {
   const sortBy = req.query.sortBy || "created_at";
   const sortOrder = req.query.sortOrder || "desc";
   const status = req.query.status;
+  console.log("Get is Running");
 
   return model
     .getAllTasks(cursor, take, priority, date, sortBy, sortOrder, status)
