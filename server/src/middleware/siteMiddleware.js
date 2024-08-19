@@ -15,9 +15,10 @@ module.exports.getSiteIdBySiteApiKey = async (req, res, next) => {
     if (!site) {
       return res.status(404).json({ error: "Invalid Site API key" });
     }
-
+    
     res.locals.site_id = site.site_id;
     console.log(res.locals.site_id);
+    console.log("next");
     next();
   } catch (error) {
     console.error("Error retrieving site by API key:", error);
@@ -40,7 +41,9 @@ module.exports.siteServiceAvailability = async (req, res, next) => {
 
     // Check if the API key is present
     if (!siteApiKey) {
-      return res.status(403).json({ message: "Missing API key in Request Header." });
+      return res
+        .status(403)
+        .json({ message: "Missing API key in Request Header." });
     }
 
     // Call the function to validate the provided Site API key and check if the setting is enabled
@@ -58,14 +61,18 @@ module.exports.siteServiceAvailability = async (req, res, next) => {
       });
 
       if (!site) {
-        return res.status(403).json({ message: "Site not found for the provided API key." });
+        return res
+          .status(403)
+          .json({ message: "Site not found for the provided API key." });
       }
 
       // site: {"siteId":16}
       req.site_id = site.site_id; // Attach siteId to the req object
       next();
     } else {
-      res.status(403).json({ message: "Invalid request or functionality not available." });
+      res
+        .status(403)
+        .json({ message: "Invalid request or functionality not available." });
     }
   } catch (error) {
     console.error("Error in siteServiceAvailability middleware:", error);

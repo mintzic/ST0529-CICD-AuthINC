@@ -57,7 +57,10 @@ class PrismaTransport extends winston.transports.Stream {
 
 const logger = winston.createLogger({
   level: "info",
-  format: winston.format.combine(winston.format.timestamp(), winston.format.json()),
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.json(),
+  ),
   transports: [
     new PrismaTransport({ stream: process.stdout }), // Configure PrismaTransport
   ],

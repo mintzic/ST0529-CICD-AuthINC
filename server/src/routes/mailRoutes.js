@@ -14,7 +14,7 @@ router.post(
   jwtMiddleware.verifyToken,
   siteMiddleware.getSiteIdBySiteApiKey,
   mailController.createEmailTask,
-  logRequestMiddleware.logRequestMiddleware
+  logRequestMiddleware.logRequestMiddleware,
 );
 router.post(
   "/i",
@@ -23,15 +23,19 @@ router.post(
   siteMiddleware.getSiteIdBySiteApiKey,
   mailController.getEmails,
   mailController.createInviteTask,
-  logRequestMiddleware.logRequestMiddleware
+  logRequestMiddleware.logRequestMiddleware,
 );
-router.post("/v", mailController.createVerificationTask, logRequestMiddleware.logRequestMiddleware);
+router.post(
+  "/v",
+  mailController.createVerificationTask,
+  logRequestMiddleware.logRequestMiddleware,
+);
 router.post(
   "/r",
   jwtMiddleware.verifyToken,
   siteMiddleware.getSiteIdBySiteApiKey,
   mailController.createResetPasswordTask,
-  logRequestMiddleware.logRequestMiddleware
+  logRequestMiddleware.logRequestMiddleware,
 );
 
 module.exports = router;

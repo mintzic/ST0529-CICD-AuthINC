@@ -4,13 +4,24 @@ const ExcelJS = require("exceljs");
 const validator = require("validator");
 const fs = require("fs");
 const path = require("path");
-const prisma = require("../models/prisma");
 
 const templates = {
-  invite: fs.readFileSync(path.join(__dirname, "../templates/inviteTemplate/invite.html"), "utf-8"),
-  verification: fs.readFileSync(path.join(__dirname, "../templates/verificationTemplate/index.html"), "utf-8"),
-  reset: fs.readFileSync(path.join(__dirname, "../templates/resetTemplate/reset_password.html"), "utf-8"),
-  alert: fs.readFileSync(path.join(__dirname, "../templates/alertTemplate/a.html"), "utf-8"),
+  invite: fs.readFileSync(
+    path.join(__dirname, "../templates/inviteTemplate/invite.html"),
+    "utf-8",
+  ),
+  verification: fs.readFileSync(
+    path.join(__dirname, "../templates/verificationTemplate/index.html"),
+    "utf-8",
+  ),
+  reset: fs.readFileSync(
+    path.join(__dirname, "../templates/resetTemplate/reset_password.html"),
+    "utf-8",
+  ),
+  alert: fs.readFileSync(
+    path.join(__dirname, "../templates/alertTemplate/a.html"),
+    "utf-8",
+  ),
 };
 
 const taskModel = require("../models/tasks");
@@ -36,7 +47,6 @@ transporter.verify((error, success) => {
 });
 
 module.exports.sendInvite = async (email, payload, callback) => {
-  console.log("AT send invit")
   const htmlContent = templates.invite
     .replace("{{header}}", payload.html.header)
     .replace("{{greeting}}", payload.html.greeting)
@@ -56,12 +66,18 @@ module.exports.sendInvite = async (email, payload, callback) => {
       ? [
           {
             filename: "image-1.png",
-            path: path.join(__dirname, "../templates/inviteTemplate/images/image-1.png"),
+            path: path.join(
+              __dirname,
+              "../templates/inviteTemplate/images/image-1.png",
+            ),
             cid: "image-1",
           },
           {
             filename: "image-2.png",
-            path: path.join(__dirname, "../templates/inviteTemplate/images/image-2.png"),
+            path: path.join(
+              __dirname,
+              "../templates/inviteTemplate/images/image-2.png",
+            ),
             cid: "image-2",
           },
         ]
@@ -90,12 +106,18 @@ module.exports.sendVerification = async (email, payload, callback) => {
       ? [
           {
             filename: "image-1.png",
-            path: path.join(__dirname, "../templates/verificationTemplate/images/image-1.png"),
+            path: path.join(
+              __dirname,
+              "../templates/verificationTemplate/images/image-1.png",
+            ),
             cid: "image-1",
           },
           {
             filename: "image-2.png",
-            path: path.join(__dirname, "../templates/verificationTemplate/images/image-2.png"),
+            path: path.join(
+              __dirname,
+              "../templates/verificationTemplate/images/image-2.png",
+            ),
             cid: "image-2",
           },
         ]
@@ -124,12 +146,18 @@ module.exports.sendResetPassword = async (email, payload, callback) => {
       ? [
           {
             filename: "image-1.png",
-            path: path.join(__dirname, "../templates/resetTemplate/images/image-1.png"),
+            path: path.join(
+              __dirname,
+              "../templates/resetTemplate/images/image-1.png",
+            ),
             cid: "image-1",
           },
           {
             filename: "image-2.png",
-            path: path.join(__dirname, "../templates/resetTemplate/images/image-2.png"),
+            path: path.join(
+              __dirname,
+              "../templates/resetTemplate/images/image-2.png",
+            ),
             cid: "image-2",
           },
         ]
@@ -158,7 +186,10 @@ module.exports.sendAlert = async (email, payload, callback) => {
       ? [
           {
             filename: "a.jpg",
-            path: path.join(__dirname, "../templates/alertTemplate/images/a.jpg"),
+            path: path.join(
+              __dirname,
+              "../templates/alertTemplate/images/a.jpg",
+            ),
             cid: "image-1",
           },
         ]
@@ -187,7 +218,11 @@ module.exports.createEmailTask = async (req, res, next) => {
 
     if (email) {
       if (!validator.isEmail(email)) {
-        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        res.locals.error = [
+          400,
+          "Invalid email address",
+          "Invalid email address",
+        ];
         return next();
       }
     }
@@ -196,7 +231,12 @@ module.exports.createEmailTask = async (req, res, next) => {
       taskName: "sendEmail",
       tableName: user_id ? "um_user" : null,
       pkName: user_id ? "user_id" : null,
-      payload: { data: email ? [email] : [parseInt(recipient)], content: [subject, text, html], siteId: site_id },
+      payload: {
+        data: email ? [email] : [parseInt(recipient)],
+        content: html || text,
+        others: { subject: subject, text: text },
+        siteId: site_id,
+      },
       priority: "Low",
       taskByUser: parseInt(user_id) || null,
       siteId: parseInt(site_id),
@@ -229,7 +269,11 @@ module.exports.createInviteTask = async (req, res, next) => {
 
     if (email) {
       if (!validator.isEmail(email)) {
-        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        res.locals.error = [
+          400,
+          "Invalid email address",
+          "Invalid email address",
+        ];
         return next();
       }
     }
@@ -264,7 +308,11 @@ module.exports.createVerificationTask = async (req, res, next) => {
 
     if (email) {
       if (!validator.isEmail(email)) {
-        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        res.locals.error = [
+          400,
+          "Invalid email address",
+          "Invalid email address",
+        ];
         return next();
       }
     }
@@ -273,7 +321,11 @@ module.exports.createVerificationTask = async (req, res, next) => {
       taskName: "sendVerification",
       tableName: user_id ? "um_user" : null,
       pkName: user_id ? "user_id" : null,
-      payload: { data: email ? [email] : [parseInt(user_id)], content: token, siteId: site_id },
+      payload: {
+        data: email ? [email] : [parseInt(user_id)],
+        content: token,
+        siteId: site_id,
+      },
       priority: "High",
       taskByUser: parseInt(user_id) || null,
       siteId: parseInt(site_id),
@@ -298,7 +350,11 @@ module.exports.createResetPasswordTask = async (req, res, next) => {
 
     if (email) {
       if (!validator.isEmail(email)) {
-        res.locals.error = [400, "Invalid email address", "Invalid email address"];
+        res.locals.error = [
+          400,
+          "Invalid email address",
+          "Invalid email address",
+        ];
         return next();
       }
     }
@@ -307,7 +363,11 @@ module.exports.createResetPasswordTask = async (req, res, next) => {
       taskName: "sendResetPassword",
       tableName: user_id ? "um_user" : null,
       pkName: user_id ? "user_id" : null,
-      payload: { data: email ? [email] : [parseInt(user_id)], content: token, siteId: site_id },
+      payload: {
+        data: email ? [email] : [parseInt(user_id)],
+        content: token,
+        siteId: site_id,
+      },
       priority: "High",
       taskByUser: parseInt(user_id) || null,
       siteId: parseInt(site_id),
@@ -334,7 +394,11 @@ module.exports.sendAlertEmailTask = async (suspiciousActivities) => {
       taskName: "sendAlert",
       tableName: "um_user",
       pkName: "user_id",
-      payload: { data: [userId], content: `https://authinc.site/resetPassword?token=${token}`, siteId: siteId },
+      payload: {
+        data: [userId],
+        content: `https://authinc.site/resetPassword?token=${token}`,
+        siteId: siteId,
+      },
       priority: "Critical",
       taskByUser: parseInt(userId),
       siteId: parseInt(siteId),
@@ -360,15 +424,21 @@ module.exports.getEmails = async function (req, res, next) {
     res.locals.contact = result;
     return next();
   }
-  
+
   if ((!req.file || !req.file.buffer) && req.body.userId) {
     result.validContacts.push(parseInt(req.body.userId));
     res.locals.contact = result;
     return next();
   }
 
-  if (!req.file || req.file.mimetype !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || !req.file.originalname.endsWith('.xlsx')) {
-    return res.status(400).send("Invalid file format. Please upload an Excel file.");
+  if (
+    !req.file ||
+    req.file.mimetype !==
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  ) {
+    return res
+      .status(400)
+      .send("Invalid file format. Please upload an Excel file.");
   }
 
   try {
@@ -390,7 +460,12 @@ module.exports.getEmails = async function (req, res, next) {
 
     // Iterate over the rows starting from the second row
     worksheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1 || row.hidden || row.getCell(columnMappings["email"]).hidden) return;
+      if (
+        rowNumber === 1 ||
+        row.hidden ||
+        row.getCell(columnMappings["email"]).hidden
+      )
+        return;
 
       let recipient;
       if (row.getCell(columnMappings["email"]).value.text) {
@@ -404,7 +479,11 @@ module.exports.getEmails = async function (req, res, next) {
         contactData[header] = row.getCell(columnMappings[header]).value;
       });
 
-      if (recipient && typeof recipient === "string" && validator.isEmail(recipient)) {
+      if (
+        recipient &&
+        typeof recipient === "string" &&
+        validator.isEmail(recipient)
+      ) {
         const { email, ...others } = contactData;
         result.validContacts.push({ email: recipient, ...others });
       } else {
@@ -414,11 +493,10 @@ module.exports.getEmails = async function (req, res, next) {
       console.log(contactData);
     });
 
-
-
-
     if (result.validContacts.length === 0) {
-      return res.status(400).send("No valid email addresses found in the file.");
+      return res
+        .status(400)
+        .send("No valid email addresses found in the file.");
     }
     res.locals.contact = result;
     next();

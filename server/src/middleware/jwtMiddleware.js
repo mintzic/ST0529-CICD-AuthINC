@@ -103,7 +103,10 @@ module.exports.verifyToken = (req, res, next) => {
   let access_token;
 
   // Check token in Authorization header
-  if (req.headers.authorization && req.headers.authorization.startsWith("Bearer ")) {
+  if (
+    req.headers.authorization &&
+    req.headers.authorization.startsWith("Bearer ")
+  ) {
     access_token = req.headers.authorization.substring(7);
     console.log("Access Token:", access_token);
   }
@@ -147,7 +150,9 @@ module.exports.checkRefreshTokenValidTime = async (req, res, next) => {
 
   // if token wasn't in the cookies, will be blocked since the prev middlewares
   if (!token) {
-    return res.status(401).json({ error: "Refresh token expired or not included" });
+    return res
+      .status(401)
+      .json({ error: "Refresh token expired or not included" });
   }
   try {
     console.log(req.cookies.refresh_token);

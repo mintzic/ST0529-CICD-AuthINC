@@ -7,7 +7,7 @@ const helmet = require("helmet");
 const jwt = require("jsonwebtoken");
 const rateLimit = require("express-rate-limit");
 
-const secret = process.env.JWT_SECRET;
+const secret = process.env.JWT_ACCESS_SECRET_KEY;
 const { cronjob } = require("./cron/cron");
 const mainRoute = require("./routes/mainRoutes");
 const {
@@ -26,9 +26,20 @@ const limiter = rateLimit({
 
 app.use(limiter);
 const corsOptions = {
-  origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CUSTOM_DOMAN_FRONTEND_URL],
+  origin: [
+    process.env.LOCAL_FRONTEND_URL,
+    process.env.RENDER_FRONTEND_URL,
+    process.env.CUSTOM_DOMAN_FRONTEND_URL,
+  ],
   methods: ["GET", "POST", "PUT", "DELETE"],
-  allowedHeaders: ["Content-Type", "Authorization", "site-api-key", "Set-Cookie", "X-Requested-With"],
+  allowedHeaders: [
+    "Content-Type",
+    "Authorization",
+    "site-api-key",
+    "Set-Cookie",
+    "X-Requested-With",
+    "Access-Control-Allow-Origin"
+  ],
   credentials: true,
   maxAge: 600,
   optionsSuccessStatus: 204, // Some legacy browsers choke on 204
@@ -39,24 +50,24 @@ app.use(
   helmet({
     contentSecurityPolicy: {
       directives: {
-        defaultSrc: ["'self'"], 
-        scriptSrc: ["'self'"], 
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
         styleSrc: ["'self'"],
-        imgSrc: ["'self'", "data:"], 
+        imgSrc: ["'self'", "data:"],
         fontSrc: ["'self'"],
-        connectSrc: ["'self'"], 
+        connectSrc: ["'self'"],
         objectSrc: ["'none'"],
-        upgradeInsecureRequests: [], 
-        blockAllMixedContent: [], 
-        frameAncestors: ["'none'"], 
+        upgradeInsecureRequests: [],
+        blockAllMixedContent: [],
+        frameAncestors: ["'none'"],
       },
     },
-    referrerPolicy: { policy: "no-referrer" }, 
-    hidePoweredBy: true, 
-    frameguard: { action: "deny" }, 
+    referrerPolicy: { policy: "no-referrer" },
+    hidePoweredBy: true,
+    frameguard: { action: "deny" },
     xssFilter: true,
-    noSniff: true, 
-  })
+    noSniff: true,
+  }),
 );
 app.use(express.json()); // to process JSON in request body
 app.use(express.static("public"));
@@ -92,12 +103,16 @@ app.use((req, res, next) => {
 app.use("/api", mainRoute);
 
 app.use(function (req, res, next) {
-  return next(createHttpError(404, `Unknown Resource ${req.method} ${req.originalUrl}`));
+  return next(
+    createHttpError(404, `Unknown Resource ${req.method} ${req.originalUrl}`),
+  );
 });
 
 // eslint-disable-next-line no-unused-vars
 app.use(function (err, req, res, next) {
-  return res.status(err.status || 500).json({ error: err.message || "Unknown Server Error!" });
+  return res
+    .status(err.status || 500)
+    .json({ error: err.message || "Unknown Server Error!" });
 });
 
 // Schedule this function to run every 5 seconds
