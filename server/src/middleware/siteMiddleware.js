@@ -18,6 +18,7 @@ module.exports.getSiteIdBySiteApiKey = async (req, res, next) => {
     
     res.locals.site_id = site.site_id;
     console.log(res.locals.site_id);
+    console.log("next");
     next();
   } catch (error) {
     console.error("Error retrieving site by API key:", error);
