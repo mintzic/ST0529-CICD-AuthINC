@@ -277,10 +277,10 @@ module.exports.getNotificationBySiteCategory = async function (req, res) {
 module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
   try {
     const { type, category, cursor, take } = req.query;
-    console.log(category);
-    console.log(type);
+    console.log("category: " + category);
+    console.log("type: " + type);
     
-    const site_id = 1;
+    const site_id = res.locals.site_id;
     const filteredType = type === "" ? undefined : type;
     const filteredCategory = category === "" ? undefined : category;
     const parsedCursor = cursor === "" ? undefined: parseInt(cursor);
