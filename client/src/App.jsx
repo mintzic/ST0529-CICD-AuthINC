@@ -4,6 +4,7 @@ import Home from "./pages/Home";
 import Notification from "./pages/Notification";
 import Tasks from "./pages/Task";
 import NoPage from "./pages/NoPage";
+import TaskBoard from "./pages/TaskBoard";
 
 function App() {
   return (
@@ -13,6 +14,7 @@ function App() {
         <Route path='/home' element={<Home />} />
         <Route path='/notification' element={<Notification />} />
         <Route path='/task' element={<Tasks />} />
+        <Route path='/taskDashboard' element={<TaskBoard />} />
         <Route path='*' element={<NoPage />} />
       </Routes>
     </Router>
