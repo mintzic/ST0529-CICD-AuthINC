@@ -57,6 +57,7 @@ const TaskDashboard = () => {
           take: 10
         }
       });
+      
       setTasks(response.data.tasks);
       console.log("tasks", response.data.tasks);
       setTaskStatuses(response.data.taskStatuses);

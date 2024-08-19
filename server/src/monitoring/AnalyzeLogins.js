@@ -9,8 +9,9 @@ module.exports.getFailedLoginsFromLastHour = async function () {
       created_at: {
         gte: oneHourAgo,
       },
-      api_requested: "api/user/login",
-      error_message: "wrong password",
+      api_requested: '/api/user/login',
+      // Match the error_message field to 'wrong password'
+      error_message: JSON.stringify({ message: 'Incorrect email or password.' }),
     },
     select: {
       user_id: true,
@@ -18,7 +19,7 @@ module.exports.getFailedLoginsFromLastHour = async function () {
       created_at: true,
     },
   });
-};
+}
 
 module.exports.analyzeFailedLogins = function (logins) {
   const suspiciousActivities = [];

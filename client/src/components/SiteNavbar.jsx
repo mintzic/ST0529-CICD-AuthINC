@@ -19,6 +19,13 @@ function SiteNavbar({ setActiveTab, activeTab }) {
               Tasks
             </Nav.Link>
             <Nav.Link
+              href="#create"
+              onClick={() => setActiveTab('create')}
+              active={activeTab === 'create'}
+            >
+              Create Notification
+            </Nav.Link>
+            <Nav.Link
               href="#notifications"
               onClick={() => setActiveTab('notifications')}
               active={activeTab === 'notifications'}
