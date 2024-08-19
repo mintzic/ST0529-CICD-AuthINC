@@ -1,7 +1,7 @@
 CREATE OR REPLACE PROCEDURE create_task_queue(
     IN p_task_id INT, 
     IN p_array_of_record_id INT[][], 
-    IN p_array_of_payload TEXT[],
+    IN p_array_of_payload JSONB[],
     IN p_status_id INT
 )
 LANGUAGE plpgsql

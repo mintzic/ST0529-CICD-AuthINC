@@ -13,7 +13,7 @@ DECLARE
     v_task_id INT;
     v_data_arr JSONB;
     v_create_access BOOLEAN;
-    v_array_of_payload TEXT[] := '{}';
+    v_array_of_payload JSONB[] := '{}';
     v_temp_payload JSONB;
     v_array_of_record_id INT[][] := '{}';
     v_index INT := 1; -- Initialize the index counter to 1
@@ -74,15 +74,19 @@ BEGIN
         END IF;
 
         -- Encrypt the payload using PGP encryption and add it to the payload array
-        v_array_of_payload[v_index] := encode(
-            pgp_sym_encrypt(
-                v_temp_payload::TEXT,
-                v_secret_key,
-                'cipher-algo=aes256'
-            ),
-            'base64'
+        v_array_of_payload[v_index] := jsonb_build_array(
+            to_jsonb(
+              encode(
+                pgp_sym_encrypt(
+                  v_temp_payload::TEXT,
+                  v_secret_key,
+                  'cipher-algo=aes256'
+                ),
+                'base64'
+              )
+            )
         );
-
+        
         -- Increment the index
         v_index := v_index + 1;
     END LOOP;
