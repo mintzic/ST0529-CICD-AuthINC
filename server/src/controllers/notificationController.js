@@ -275,26 +275,40 @@ module.exports.getNotificationBySiteCategory = async function (req, res) {
 };
 
 module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
+  console.log("Running getNotificationBySiteTypeCategory");
   try {
     const { type, category, cursor, take } = req.query;
-    console.log("category: " + category);
-    console.log("type: " + type);
-    
-    const site_id = res.locals.site_id;
-    const filteredType = type === "" ? undefined : type;
-    const filteredCategory = category === "" ? undefined : category;
-    const parsedCursor = cursor === "" ? undefined: parseInt(cursor);
 
-    const notification = await model.getNotificationBySiteTypeCategory(
+    // Log relevant info, but avoid logging sensitive information
+    console.log(`Category: ${category || 'N/A'}, Type: ${type || 'N/A'}`);
+
+    // Validation and sanitization
+    const site_id = res.locals.site_id;
+    if (!site_id) {
+      return res.status(400).send("Site ID is missing");
+    }
+
+    const filteredType = type ? type : undefined;
+    const filteredCategory = category ? category : undefined;
+    const parsedCursor = cursor ? parseInt(cursor, 10) : undefined;
+    const parsedTake = parseInt(take, 10);
+
+    if (isNaN(parsedCursor) || isNaN(parsedTake)) {
+      return res.status(400).send("Invalid cursor or take parameter");
+    }
+
+    const notifications = await model.getNotificationBySiteTypeCategory(
       parseInt(site_id),
       filteredType,
       filteredCategory,
       parsedCursor,
-      parseInt(take)
+      parsedTake
     );
-    res.status(200).json(notification);
+
+    res.status(200).json(notifications);
   } catch (error) {
-    res.status(500).send("Error fetching notification");
+    console.error("Error fetching notifications:", error.message);
+    res.status(500).send("Error fetching notifications");
   }
 };
 
