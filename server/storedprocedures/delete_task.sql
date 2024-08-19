@@ -43,7 +43,6 @@ BEGIN
 
     -- If user does not have access, raise an exception
     IF v_delete_access THEN
-        DELETE FROM um_task_queue WHERE task_id = p_task_id;
         -- Delete the task from the um_task table and get the deleted row
         DELETE FROM um_task WHERE task_id = p_task_id
         RETURNING 
