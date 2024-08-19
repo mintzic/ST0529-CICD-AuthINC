@@ -191,7 +191,7 @@ module.exports.createEmailTask = async (req, res, next) => {
         return next();
       }
     }
-
+    
     const data = {
       taskName: "sendEmail",
       tableName: user_id ? "um_user" : null,
@@ -367,7 +367,7 @@ module.exports.getEmails = async function (req, res, next) {
     return next();
   }
 
-  if (!req.file || req.file.mimetype !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
+  if (!req.file || req.file.mimetype !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" || !req.file.originalname.endsWith('.xlsx')) {
     return res.status(400).send("Invalid file format. Please upload an Excel file.");
   }
 
@@ -411,6 +411,7 @@ module.exports.getEmails = async function (req, res, next) {
         const { email, ...others } = contactData;
         result.invalidContacts.push({ email: recipient, ...others });
       }
+      console.log(contactData);
     });
 
 
