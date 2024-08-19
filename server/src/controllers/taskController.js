@@ -2,7 +2,7 @@ const model = require("../models/tasks");
 const validator = require("validator");
 
 module.exports.getAllTasks = async (req, res) => {
-  const cursor = parseInt(req.query.cursor);
+  const cursor = req.query.cursor;
   const take = parseInt(req.query.take);
   const priority = req.query.priority;
   const date = req.query.date;
@@ -11,6 +11,7 @@ module.exports.getAllTasks = async (req, res) => {
   const status = req.query.status;
   const page = parseInt(req.query.page);
 
+  console.log('Cursor:', cursor);
   try {
     let result;
     if (page) {

@@ -21,23 +21,16 @@ const TaskDashboard = () => {
     priority: defaultChartData, 
     status: defaultChartData 
   });
-  const [filters, setFilters] = useState({
-    priority: '',
-    status: '',
-    date: '',
-    sortBy: 'created_at',
-    sortOrder: 'desc'
-  });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [priority, setPriority] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
-  const [sortOption, setSortOption] = useState("");
   const [taskStatusFilter, setTaskStatusFilter] = useState('');
 
+  // Fetch tasks whenever a filter changes
   useEffect(() => {
     fetchTasks();
-  }, [priority, selectedDate, sortOption, taskStatusFilter]);
+  }, [priority, selectedDate, taskStatusFilter]);
 
   const fetchTasks = async () => {
     setIsLoading(true);
@@ -46,25 +39,20 @@ const TaskDashboard = () => {
       const filters = {
         priority: priority,
         date: selectedDate,
-        sortBy: sortOption.split('-')[0],
-        sortOrder: sortOption.split('-')[1],
         status: taskStatusFilter
       };
 
       const response = await axios.get(`${import.meta.env.VITE_G2_API_URL}api/t/t`, {
         params: {
           ...filters,
-          take: 10
+          take: 100
         }
       });
       
       setTasks(response.data.tasks);
-      console.log("tasks", response.data.tasks);
       setTaskStatuses(response.data.taskStatuses);
-      console.log("taskStatuses", response.data.taskStatuses);
       processChartData(response.data.tasks, response.data.taskStatuses);
     } catch (error) {
-      console.error('Error fetching tasks:', error);
       setError('Failed to fetch tasks. Please try again later.');
     } finally {
       setIsLoading(false);
@@ -107,35 +95,21 @@ const TaskDashboard = () => {
     });
   };
 
-  
   const handlePriorityChange = (e) => {
-    const newPriority = e.target.value;
-    setPriority(newPriority);
+    setPriority(e.target.value);
   };
 
   const handleDateChange = (e) => {
-    const newDate = e.target.value;
-    setSelectedDate(newDate);
-  };
-
-  const handleSortChange = (e) => {
-    const newSortOption = e.target.value;
-    setSortOption(newSortOption);
+    setSelectedDate(e.target.value);
   };
 
   const handleTaskStatusFilterChange = (e) => {
-    const newValue = e.target.value;
-    setTaskStatusFilter(newValue);
+    setTaskStatusFilter(e.target.value);
   };
-
-  // const handleFilterChange = (key, value) => {
-  //   setFilters(prev => ({ ...prev, [key]: value }));
-  // };
 
   const handleClearFilters = () => {
     setPriority("");
     setSelectedDate("");
-    setSortOption("");
     setTaskStatusFilter("");
   };
 
@@ -143,7 +117,7 @@ const TaskDashboard = () => {
     responsive: true,
     plugins: {
       legend: {
-        position: 'top',
+        position: 'bottom',
       },
       title: {
         display: true
@@ -162,7 +136,7 @@ const TaskDashboard = () => {
   return (
     <div className="p-4">
       <h1 className="text-2xl font-bold mb-4">Task Dashboard</h1>
-      <form className="grid grid-cols-1 sm:grid-cols-5 gap-4 max-w-4xl w-full">
+      <div className="grid grid-cols-1 mb-5 sm:grid-cols-4 gap-4 max-w-4xl w-full">
           <div>
             <label htmlFor="filterPriority" className="block text-sm font-medium text-gray-700">
               Filter by Priority:
@@ -209,23 +183,6 @@ const TaskDashboard = () => {
               className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
             />
           </div>
-          <div>
-            <label htmlFor="sortOptions" className="block text-sm font-medium text-gray-700">
-              Sort by:
-            </label>
-            <select
-              id="sortOptions"
-              value={sortOption}
-              onChange={handleSortChange}
-              className="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
-            >
-              <option value="">None</option>
-              <option value="created_at-desc">Latest</option>
-              <option value="created_at-asc">Earliest</option>
-              <option value="priority-asc">Priority (Low to High)</option>
-              <option value="priority-desc">Priority (High to Low)</option>
-            </select>
-          </div>
           <div className="flex items-end">
             <button
               type="button"
@@ -235,7 +192,7 @@ const TaskDashboard = () => {
               Clear Filters
             </button>
           </div>
-        </form>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
         <div className="border rounded p-4">
           <h2 className="text-xl font-semibold mb-2">Tasks by Priority</h2>
@@ -259,34 +216,6 @@ const TaskDashboard = () => {
           </div>
         </div>
       </div>
-
-      {/* <div className="border rounded p-4">
-        <h2 className="text-xl font-semibold mb-2">Task List</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead>
-              <tr>
-                <th className="text-left">Task Name</th>
-                <th className="text-left">Created By</th>
-                <th className="text-left">Created On</th>
-                <th className="text-left">Priority</th>
-                <th className="text-left">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tasks.map((task, index) => (
-                <tr key={task.task_id}>
-                  <td>{task.task_name}</td>
-                  <td>{task.task_by_user}</td>
-                  <td>{new Date(task.created_at).toLocaleDateString()}</td>
-                  <td>{task.priority}</td>
-                  <td>{taskStatuses[index]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div> */}
     </div>
   );
 };

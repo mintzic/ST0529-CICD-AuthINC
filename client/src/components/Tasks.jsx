@@ -83,6 +83,7 @@ const Tasks = () => {
   const [taskStatusFilter, setTaskStatusFilter] = useState('');
   const [totalPages, setTotalPages] = useState(0);
   const [jumpToPage, setJumpToPage] = useState('');
+  const [hasNextPage, setHasNextPage] = useState(true);
 
   useEffect(() => {
     fetchTasks();
@@ -97,55 +98,46 @@ const Tasks = () => {
         const localDate = new Date(selectedDate);
         formattedDate = new Date(Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate())).toISOString().split('T')[0];
       }
-
+  
       const sanitizedParams = {
         cursor: sanitizeInput(cursor),
-        take: 11,
+        take: 10,
         priority: sanitizeInput(priority),
         date: sanitizeInput(formattedDate),
         sortBy: sanitizeInput(sortOption.split('-')[0]),
         sortOrder: sanitizeInput(sortOption.split('-')[1]),
         status: sanitizeInput(taskStatusFilter) 
       };
-
+  
       const response = await axios.get(import.meta.env.VITE_G2_API_URL + 'api/t/t', {
         params: sanitizedParams,
         headers: {
           'Content-Type': 'application/json'
         }
       });
-
-      console.log("Response", response.data);
+  
       if (response.data && response.data.tasks) {
-        console.log("I M IN CORRECT RESPONSE");
-        const receivedTasks = response.data.tasks.slice(0, 10);
-        const receivedTaskStatuses = response.data.taskStatuses.slice(0, 10);
-
-        setTasks(receivedTasks);
-        setTaskStatuses(receivedTaskStatuses);
-        setHasMorePages(response.data.tasks.length > 10);
-        setIsOnlyOneTaskPage(response.data.tasks.length <= 10 && currentPage == 1);
+        setTasks(response.data.tasks);
+        setTaskStatuses(response.data.taskStatuses);
+        setHasNextPage(response.data.hasNextPage);
         setTotalPages(response.data.totalPages);
-
-        if(response.data.totalPages == 0){
+  
+        if (response.data.totalPages === 0) {
           setCurrentPage(0);
         } else if (!isPrev) {
           setNextCursor(response.data.cursor);
-            if (cursor !== null) {
-              setPrevCursors(prev => {
-                const newCursors = new Set([...prev, cursor]);
-                return Array.from(newCursors);
-              });
-            }
-          setTaskCounts(prev => [...prev, receivedTasks.length]);
+          if (cursor !== null) {
+            setPrevCursors(prev => [...prev, cursor]);
+          }
           setCurrentPage(prev => pageNumber || (cursor ? prev + 1 : 1));
         } else {
           setNextCursor(prevCursors[prevCursors.length - 1]);
+          setPrevCursors(prev => prev.slice(0, -1));
           setCurrentPage(prev => pageNumber || prev - 1);
-          setTaskCounts(prev => prev.slice(0, -1));
         }
+        console.log("Current page:", currentPage);
+        console.log("Total pages:", response.data.totalPages);
         return response.data;
-
       } else {
         throw new Error("Unexpected response format");
       }
@@ -155,7 +147,7 @@ const Tasks = () => {
       setIsLoading(false);
     }
   };
-
+  
   const handleJumpToPage = async () => {
     const pageNum = parseInt(jumpToPage);
     if (isNaN(pageNum) || pageNum < 1 || pageNum > totalPages) {
@@ -175,8 +167,6 @@ const Tasks = () => {
         }
       }
     }
-    console.log("All cursor", prevCursors);
-    console.log("Fetching page in jump", pageNum, "with cursor", cursor);
     fetchTasks(cursor, false, pageNum);
   };
 
@@ -435,7 +425,7 @@ const Tasks = () => {
               <React.Fragment key={task.task_id}>
                 <tr className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {taskCounts.slice(0, currentPage - 1).reduce((sum, count) => sum + count, 0) + index + 1}
+                    {(index + 1) + ((currentPage - 1) * 10)}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                     {encodeOutput(task.task_name)}
@@ -584,7 +574,7 @@ const Tasks = () => {
           </div>
           <button
             onClick={handleNextTasks}
-            disabled={!hasMorePages || isLoading}
+            disabled={!hasNextPage || isLoading}
             className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
           >
             Next

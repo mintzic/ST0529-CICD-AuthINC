@@ -179,7 +179,7 @@ module.exports.getTaskLength = async function () {
 };
 
 module.exports.getTasksForPage = async function (
-  page,
+  cursor,
   take = 10,
   priority,
   date,
@@ -212,12 +212,49 @@ module.exports.getTasksForPage = async function (
       };
     }
 
-    const skip = (page - 1) * take;
+    let cursorObj = undefined;
+    if (cursor) {
+      const [cursorId, cursorValue] = cursor.split('_');
+      cursorObj = {
+        task_id: parseInt(cursorId),
+        [sortBy]: sortBy === 'created_at' ? new Date(cursorValue) : cursorValue
+      };
+    }
+
+    const totalCount = await prisma.um_task.count({ where });
+    console.log("Total task count:", totalCount);
+
+    // Count tasks before the current cursor
+    let tasksBeforeCursor = 0;
+    if (cursorObj) {
+      tasksBeforeCursor = await prisma.um_task.count({
+        where: {
+          ...where,
+          OR: [
+            { [sortBy]: { [sortOrder === 'asc' ? 'lt' : 'gt']: cursorObj[sortBy] } },
+            {
+              [sortBy]: cursorObj[sortBy],
+              task_id: { [sortOrder === 'asc' ? 'lt' : 'gt']: cursorObj.task_id }
+            }
+          ]
+        }
+      });
+    }
 
     const tasks = await prisma.um_task.findMany({
-      where,
-      skip,
-      take,
+      where: {
+        ...where,
+        ...(cursorObj ? {
+          OR: [
+            { [sortBy]: { [sortOrder === 'asc' ? 'gt' : 'lt']: cursorObj[sortBy] } },
+            {
+              [sortBy]: cursorObj[sortBy],
+              task_id: { [sortOrder === 'asc' ? 'gt' : 'lt']: cursorObj.task_id }
+            }
+          ]
+        } : {})
+      },
+      take: take + 1, // Take one extra to determine if there are more pages
       include: {
         um_task_queue: {
           select: {
@@ -229,12 +266,18 @@ module.exports.getTasksForPage = async function (
           },
         },
       },
-      orderBy: {
-        [sortBy]: sortOrder,
-      },
+      orderBy: [
+        { [sortBy]: sortOrder },
+        { task_id: sortOrder }
+      ],
     });
 
-    const taskStatuses = tasks.map((task) => {
+    console.log("Fetched tasks count:", tasks.length);
+
+    const hasNextPage = tasks.length > take;
+    const paginatedTasks = hasNextPage ? tasks.slice(0, -1) : tasks;
+
+    const taskStatuses = paginatedTasks.map((task) => {
       const queueStatuses = task.um_task_queue.map(
         (queue) => queue.um_status.status_name
       );
@@ -248,14 +291,25 @@ module.exports.getTasksForPage = async function (
       return "Unknown";
     });
 
-    const totalCount = await prisma.um_task.count({ where });
     const totalPages = Math.ceil(totalCount / take);
+    console.log("Calculated total pages:", totalPages);
+
+    const newCursor = paginatedTasks.length > 0 
+      ? `${paginatedTasks[paginatedTasks.length - 1].task_id}_${sortBy === 'created_at' 
+          ? paginatedTasks[paginatedTasks.length - 1][sortBy].toISOString() 
+          : paginatedTasks[paginatedTasks.length - 1][sortBy]}`
+      : null;
+
+    const currentPage = Math.floor(tasksBeforeCursor / take) + 1;
 
     return {
-      tasks,
+      tasks: paginatedTasks,
+      cursor: newCursor,
       taskStatuses,
       totalPages,
-      currentPage: page,
+      hasNextPage,
+      totalCount,
+      currentPage
     };
   } catch (error) {
     console.error("Model: Error occurred:", error);
@@ -267,7 +321,7 @@ module.exports.getTasksForPage = async function (
 
 module.exports.getAllTasks = async function (
   cursor,
-  take = 11,
+  take = 10,
   priority,
   date,
   sortBy,
@@ -275,7 +329,6 @@ module.exports.getAllTasks = async function (
   status
 ) {
   try {
-    console.log("status:", status);
     let where = {};
     if (priority) {
       where.priority = priority;
@@ -300,11 +353,32 @@ module.exports.getAllTasks = async function (
       };
     }
 
+    let cursorObj = undefined;
+    if (cursor) {
+      const [cursorId, cursorValue] = cursor.split('_');
+      cursorObj = {
+        task_id: parseInt(cursorId),
+        [sortBy]: sortBy === 'created_at' ? new Date(cursorValue) : cursorValue
+      };
+    }
+
+    const totalCount = await prisma.um_task.count({ where });
+    console.log("Total task count:", totalCount);
+
     const tasks = await prisma.um_task.findMany({
-      where,
-      cursor: cursor ? { task_id: parseInt(cursor) } : undefined,
-      take,
-      skip: cursor ? 1 : 0,
+      where: {
+        ...where,
+        ...(cursorObj ? {
+          OR: [
+            { [sortBy]: { [sortOrder === 'asc' ? 'gt' : 'lt']: cursorObj[sortBy] } },
+            {
+              [sortBy]: cursorObj[sortBy],
+              task_id: { [sortOrder === 'asc' ? 'gt' : 'lt']: cursorObj.task_id }
+            }
+          ]
+        } : {})
+      },
+      take: take + 1, // Take one extra to determine if there are more pages
       include: {
         um_task_queue: {
           select: {
@@ -316,12 +390,18 @@ module.exports.getAllTasks = async function (
           },
         },
       },
-      orderBy: {
-        [sortBy]: sortOrder,
-      },
+      orderBy: [
+        { [sortBy]: sortOrder },
+        { task_id: sortOrder }
+      ],
     });
 
-    const taskStatuses = tasks.map((task) => {
+    console.log("Fetched tasks count:", tasks.length);
+
+    const hasNextPage = tasks.length > take;
+    const paginatedTasks = hasNextPage ? tasks.slice(0, -1) : tasks;
+
+    const taskStatuses = paginatedTasks.map((task) => {
       const queueStatuses = task.um_task_queue.map(
         (queue) => queue.um_status.status_name
       );
@@ -335,14 +415,21 @@ module.exports.getAllTasks = async function (
       return "Unknown";
     });
 
-    const totalPages = Math.ceil((await prisma.um_task.count({ where })) / 10);
+    const totalPages = Math.ceil(totalCount / take);
+    console.log("Calculated total pages:", totalPages);
 
-    const newCursor = tasks.length > 1 ? tasks[tasks.length - 2].task_id : null;
+    const newCursor = paginatedTasks.length > 0 
+      ? `${paginatedTasks[paginatedTasks.length - 1].task_id}_${sortBy === 'created_at' 
+          ? paginatedTasks[paginatedTasks.length - 1][sortBy].toISOString() 
+          : paginatedTasks[paginatedTasks.length - 1][sortBy]}`
+      : null;
+
     return {
-      tasks,
+      tasks: paginatedTasks,
       cursor: newCursor,
       taskStatuses,
-      totalPages
+      totalPages,
+      hasNextPage
     };
   } catch (error) {
     console.error("Model: Error occurred:", error);
