@@ -19,7 +19,7 @@ module.exports.getFailedLoginsFromLastHour = async function () {
       created_at: true,
     },
   });
-};
+}
 
 module.exports.analyzeFailedLogins = function (logins) {
   const suspiciousActivities = [];
