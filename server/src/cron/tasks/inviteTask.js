@@ -1,10 +1,13 @@
+require("dotenv").config();
 const prisma = require("../../models/prisma");
 const validator = require("validator");
 const { sendInvite } = require("../../controllers/mailController");
 const fetchUserDataFromRelatedTables = require("../recursiveFetch");
+const { decryptData } = require("../../utils/decryptData");
 
 module.exports.inviteTask = async (task) => {
-  const { um_task, record_id, payload, user_id } = task;
+  let { um_task, record_id, payload, user_id } = task;
+  payload = await decryptData(payload[0], process.env.SECRET_KEY);
 
   const site = await prisma.um_site.findFirst({
     where: { site_id: payload.siteId },

@@ -1,10 +1,13 @@
+require("dotenv").config();
 const prisma = require("../../models/prisma");
 const validator = require("validator");
 const { sendResetPassword } = require("../../controllers/mailController");
 const fetchUserDataFromRelatedTables = require("../recursiveFetch");
+const { decryptData } = require("../../utils/decryptData");
 
 module.exports.resetPasswdTask = async (task) => {
-  const { um_task, record_id, payload, user_id } = task;
+  let { um_task, record_id, payload, user_id } = task;
+  payload = await decryptData(payload[0], process.env.SECRET_KEY);
 
   const profile = await prisma.um_user_profile.findFirst({
     where: { user_id: user_id, site_id: payload.siteId },
@@ -86,11 +89,6 @@ module.exports.resetPasswdTask = async (task) => {
       if (!validator.isEmail(email)) {
         return Promise.reject("Invalid email address");
       }
-
-      const site = await prisma.um_site.findFirst({
-        where: { site_id: payload.siteId },
-        select: { site_name: true },
-      });
 
       console.log("Email sent: ", email, payload);
 
