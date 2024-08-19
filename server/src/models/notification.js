@@ -529,8 +529,7 @@ module.exports.getNotificationBySiteTypeCategory = async (
     );
 
     const typeData = await prisma.um_notification_type.findFirst({
-      where: { type_name: type },
-      select: { type_id: true }, // Select only the type_id
+      where: { type_name: type }
     });
 
     if (!typeData) {
@@ -538,14 +537,14 @@ module.exports.getNotificationBySiteTypeCategory = async (
     }
 
     const categoryData = await prisma.um_notification_category.findFirst({
-      where: { category_type: category },
-      select: { category_id: true }, // Select only the category_id
+      where: { category_type: category }
     });
 
     if (!categoryData) {
       throw new Error(`Notification category '${category}' not found`);
     }
-
+    console.log("type_id in model: " + type.type_id);
+    console.log("category_id in model: " + category.category_id);
     const notifications = await prisma.um_notification_user_site.findMany({
       where: {
         user_notification_id: { in: userPermissionsIds },
