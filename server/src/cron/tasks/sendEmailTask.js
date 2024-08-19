@@ -10,7 +10,7 @@ module.exports.sendEmailTask = async (task) => {
   payload = await decryptData(payload[0], process.env.SECRET_KEY);
 
   const sender = await prisma.um_user.findFirst({
-    where: { user_id: user_id },
+    where: { user_id: um_task.task_by_user },
     select: { email: true },
   });
 
@@ -32,9 +32,9 @@ module.exports.sendEmailTask = async (task) => {
 
       const modified_payload = {
         from: sender.email,
-        subject: payload.content[0],
-        text: payload.content[1],
-        html: payload.content[2],
+        subject: payload.others.subject || null,
+        text: payload.others.text || payload.content,
+        html: payload.content,
       };
 
       console.log("Email sent: ", email, modified_payload);
@@ -76,9 +76,9 @@ module.exports.sendEmailTask = async (task) => {
 
       const modified_payload = {
         from: sender.email,
-        subject: payload.content[0],
-        text: payload.content[1],
-        html: payload.content[2],
+        subject: payload.others.subject || null,
+        text: payload.others.text || payload.content,
+        html: payload.content,
       };
 
       console.log("Email sent: ", email, modified_payload);

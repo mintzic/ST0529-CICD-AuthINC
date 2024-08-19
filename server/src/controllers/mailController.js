@@ -233,7 +233,8 @@ module.exports.createEmailTask = async (req, res, next) => {
       pkName: user_id ? "user_id" : null,
       payload: {
         data: email ? [email] : [parseInt(recipient)],
-        content: [subject, text, html],
+        content: html || text,
+        others: { subject: subject, text: text },
         siteId: site_id,
       },
       priority: "Low",
