@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { api_group_2, api_group_3 } from "@/interceptors/axios";
-import axios from "axios";
 import xss from "xss"; // Import the xss library
 
 const Notifications = () => {
@@ -40,34 +39,19 @@ const Notifications = () => {
     setIsLoading(true);
     setError(null);
     try {
-       // Create an instance of URLSearchParams
-      const params = new URLSearchParams();
+      const params = {
+        type: selectedType !== "" ? selectedType : undefined,
+        category: selectedCategory !== "" ? selectedCategory : undefined,
+        take: 11,
+      };
 
-      // Add parameters only if they are defined
-      params.append("site_id", selectedSite);
-      if (selectedType !== "All Types") {
-        params.append("type", selectedType);
-      }
-      if (selectedCategory !== "All Categories") {
-        params.append("category", selectedCategory);
-      }
-      if (cursor !== null) {
-        params.append("cursor", cursor);
-      }
-      params.append("take", 11); // Request one extra item to check if there are more pages
-
-      // Convert params to a query string
-      const queryString = params.toString();
-      const response = await axios.get(
-        "https://authinc-inc2024-group2.onrender.com/api/n/s/t/c",
-        {
-          params: queryString,
-          headers: {
-            "Content-Type": "application/json",
-            "site-api-key": selectedSiteKey,
-          },
-        }
-      );
+      const response = await api_group_2.get("n/s/t/c", {
+        params: params,
+        headers: {
+          "Content-Type": "application/json",
+          "site-api-key": selectedSiteKey,
+        },
+      });
 
       setNotifications(
         response.data.notifications.map((notification) => ({
@@ -77,9 +61,11 @@ const Notifications = () => {
       );
 
       if (response.data.notifications.length === 0) {
+        console.log("Notifications Response: ", response.data);
         setNotifications([]);
         setHasMorePages(false);
       } else {
+        console.log("Notifications Response: ", response.data);
         const receivedNotifications = response.data.notifications.slice(0, 10); // Only use the first 10 notifications
         setNotifications(receivedNotifications);
         setHasMorePages(response.data.notifications.length > 10); // If we received 11 items, there are more pages
@@ -99,6 +85,7 @@ const Notifications = () => {
         }
       }
     } catch (error) {
+      console.error("Error fetching Notifications: ", error);
       setError("Error fetching Notifications: " + error.message);
     } finally {
       setIsLoading(false);
@@ -123,14 +110,11 @@ const Notifications = () => {
 
   const fetchCategoryOptions = async () => {
     try {
-      const response = await axios.get(
-        "https://authinc-inc2024-group2.onrender.com/api/n/c/a",
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await api_group_2.get("n/c/a", {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
       if (response.data) {
         setCategoryOptions(
           response.data.map((category) => ({
@@ -146,14 +130,11 @@ const Notifications = () => {
 
   const fetchTypeOptions = async () => {
     try {
-      const response = await axios.get(
-        "https://authinc-inc2024-group2.onrender.com/api/n/t/a",
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await api_group_2.get("n/t/a", {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
       if (response.data) {
         setTypeOptions(
           response.data.map((type) => ({
@@ -169,21 +150,18 @@ const Notifications = () => {
 
   const fetchSiteOptions = async () => {
     try {
-      const response = await axios.get(
-        "https://authinc-inc2024-group3.onrender.com/api/s/s",
-        {
-          headers: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
+      const response = await api_group_3.get("s/s", {
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
 
       const sites = response.data;
       setSiteOptions(
         response.data.map((site) => ({
           ...site,
           site_name: sanitizeInput(site.site_name), // Sanitize content from the API
-          site_api_key: site.site_api_key
+          site_api_key: site.site_api_key,
         }))
       );
 
@@ -200,9 +178,7 @@ const Notifications = () => {
 
   const handleDeleteNotification = async (id) => {
     try {
-      await axios.delete(
-        https://authinc-inc2024-group2.onrender.com/api/n/${id}
-      );
+      await api_group_2.delete(`n/${id}`);
       fetchNotifications(); // Refresh the notifications list
     } catch (error) {
       console.error("Error deleting notification:", error);
@@ -341,7 +317,7 @@ const Notifications = () => {
           </div>
         ) : (
           <>
-            <table className="min-w-full bg-white border border-gray-300">
+            <table className="min-w-full">
               <thead>
                 <tr>
                   <th className="py-2 px-4 border-b">Content</th>
@@ -359,10 +335,10 @@ const Notifications = () => {
                     </td>
                     <td className="py-2 px-4 border-b">{notification.time}</td>
                     <td className="py-2 px-4 border-b">
-                      {notification.category_id}
+                      {selectedCategory}
                     </td>
                     <td className="py-2 px-4 border-b">
-                      {notification.type_id}
+                      {selectedType}
                     </td>
                     <td className="py-2 px-4 border-b">
                       <button
