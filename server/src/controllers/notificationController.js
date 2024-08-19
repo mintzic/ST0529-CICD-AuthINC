@@ -293,8 +293,8 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
     const parsedCursor = cursor ? parseInt(cursor, 10) : undefined;
     const parsedTake = parseInt(take, 10);
 
-    if (isNaN(parsedCursor) || isNaN(parsedTake)) {
-      return res.status(400).send("Invalid cursor or take parameter");
+    if (isNaN(parsedTake)) {
+      return res.status(400).send("Invalid take parameter");
     }
 
     const notifications = await model.getNotificationBySiteTypeCategory(
