@@ -528,7 +528,6 @@ module.exports.getNotificationBySiteTypeCategory = async (
       (up) => up.user_site_role_permission_id,
     );
 
-    console.log("type prisma");
     const typeData = await prisma.um_notification_type.findFirst({
       where: { type_name: type },
       select: { type_id: true },
@@ -538,7 +537,7 @@ module.exports.getNotificationBySiteTypeCategory = async (
     if (!typeData) {
       throw new Error(`Notification type '${type}' not found`);
     }
-    console.log("category prisma");
+
     const categoryData = await prisma.um_notification_category.findFirst({
       where: { category_name: category },
       select: { category_id: true },
