@@ -359,10 +359,10 @@ const Notifications = () => {
                     </td>
                     <td className="py-2 px-4 border-b">{notification.time}</td>
                     <td className="py-2 px-4 border-b">
-                      {notification.category_name}
+                      {notification.category_id}
                     </td>
                     <td className="py-2 px-4 border-b">
-                      {notification.type_name}
+                      {notification.type_id}
                     </td>
                     <td className="py-2 px-4 border-b">
                       <button
