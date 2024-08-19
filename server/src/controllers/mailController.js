@@ -226,7 +226,7 @@ module.exports.createEmailTask = async (req, res, next) => {
         return next();
       }
     }
-
+    
     const data = {
       taskName: "sendEmail",
       tableName: user_id ? "um_user" : null,
@@ -490,6 +490,7 @@ module.exports.getEmails = async function (req, res, next) {
         const { email, ...others } = contactData;
         result.invalidContacts.push({ email: recipient, ...others });
       }
+      console.log(contactData);
     });
 
     if (result.validContacts.length === 0) {

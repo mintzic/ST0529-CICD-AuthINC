@@ -516,7 +516,7 @@ module.exports.getNotificationBySiteTypeCategory = async (
   type,
   category,
   cursor,
-  take = 10,
+  take,
 ) => {
   try {
     const userPermissions = await prisma.um_user_site_role_permission.findMany({
@@ -530,22 +530,24 @@ module.exports.getNotificationBySiteTypeCategory = async (
 
     const typeData = await prisma.um_notification_type.findFirst({
       where: { type_name: type },
-      select: { type_id: true }, // Select only the type_id
+      select: { type_id: true },
     });
-
+    console.log("type_id in model: " + typeData.type_id);
+    
     if (!typeData) {
       throw new Error(`Notification type '${type}' not found`);
     }
 
     const categoryData = await prisma.um_notification_category.findFirst({
-      where: { category_type: category },
-      select: { category_id: true }, // Select only the category_id
+      where: { category_name: category },
+      select: { category_id: true },
     });
 
     if (!categoryData) {
       throw new Error(`Notification category '${category}' not found`);
     }
-
+    
+    console.log("category_id in model: " + categoryData.category_id);
     const notifications = await prisma.um_notification_user_site.findMany({
       where: {
         user_notification_id: { in: userPermissionsIds },

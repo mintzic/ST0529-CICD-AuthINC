@@ -15,9 +15,10 @@ module.exports.getSiteIdBySiteApiKey = async (req, res, next) => {
     if (!site) {
       return res.status(404).json({ error: "Invalid Site API key" });
     }
-
+    
     res.locals.site_id = site.site_id;
     console.log(res.locals.site_id);
+    console.log("next");
     next();
   } catch (error) {
     console.error("Error retrieving site by API key:", error);

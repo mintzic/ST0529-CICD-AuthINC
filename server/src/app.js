@@ -7,7 +7,7 @@ const helmet = require("helmet");
 const jwt = require("jsonwebtoken");
 const rateLimit = require("express-rate-limit");
 
-const secret = process.env.JWT_SECRET;
+const secret = process.env.JWT_ACCESS_SECRET_KEY;
 const { cronjob } = require("./cron/cron");
 const mainRoute = require("./routes/mainRoutes");
 const {
@@ -38,6 +38,7 @@ const corsOptions = {
     "site-api-key",
     "Set-Cookie",
     "X-Requested-With",
+    "Access-Control-Allow-Origin"
   ],
   credentials: true,
   maxAge: 600,

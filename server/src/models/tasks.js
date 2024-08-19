@@ -7,11 +7,9 @@ module.exports.createTaskModel = async function (
   payload,
   priority,
   task_by_user,
-  site_id,
+  site_id
 ) {
   try {
-    // console.log("Starting transaction...");
-
     await prisma.$executeRaw`
         CALL create_task(
           ${task_name}::VARCHAR,
@@ -35,7 +33,7 @@ module.exports.getAllTaskQueueByTaskId = async function (
   task_id,
   cursor,
   take = 10,
-  statusFilter = "",
+  statusFilter = ""
 ) {
   try {
     let whereClause = { task_id: task_id };
@@ -132,7 +130,7 @@ module.exports.getAllTaskQueueByTaskIdAndFilter = async function (
   task_id,
   filter,
   cursor,
-  take = 10,
+  take = 10
 ) {
   try {
     const taskQueues = await prisma.um_task_queue.findMany({
@@ -180,14 +178,101 @@ module.exports.getTaskLength = async function () {
   }
 };
 
-module.exports.getAllTasks = async function (
-  cursor,
+module.exports.getTasksForPage = async function (
+  page,
   take = 10,
   priority,
   date,
   sortBy,
   sortOrder,
-  status,
+  status
+) {
+  try {
+    let where = {};
+    if (priority) {
+      where.priority = priority;
+    }
+    if (date) {
+      const parsedDate = new Date(date + "T00:00:00Z");
+      const startDate = new Date(parsedDate);
+      const endDate = new Date(startDate);
+      endDate.setUTCDate(endDate.getUTCDate() + 1);
+      where.created_at = {
+        gte: startDate,
+        lt: endDate,
+      };
+    }
+    if (status) {
+      where.um_task_queue = {
+        some: {
+          um_status: {
+            status_name: status,
+          },
+        },
+      };
+    }
+
+    const skip = (page - 1) * take;
+
+    const tasks = await prisma.um_task.findMany({
+      where,
+      skip,
+      take,
+      include: {
+        um_task_queue: {
+          select: {
+            um_status: {
+              select: {
+                status_name: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        [sortBy]: sortOrder,
+      },
+    });
+
+    const taskStatuses = tasks.map((task) => {
+      const queueStatuses = task.um_task_queue.map(
+        (queue) => queue.um_status.status_name
+      );
+
+      if (queueStatuses.includes("Failed")) return "Failed";
+      if (queueStatuses.includes("Processing")) return "Processing";
+      if (queueStatuses.includes("Pending")) return "Pending";
+      if (queueStatuses.every((status) => status === "Completed"))
+        return "Completed";
+
+      return "Unknown";
+    });
+
+    const totalCount = await prisma.um_task.count({ where });
+    const totalPages = Math.ceil(totalCount / take);
+
+    return {
+      tasks,
+      taskStatuses,
+      totalPages,
+      currentPage: page,
+    };
+  } catch (error) {
+    console.error("Model: Error occurred:", error);
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.getAllTasks = async function (
+  cursor,
+  take = 11,
+  priority,
+  date,
+  sortBy,
+  sortOrder,
+  status
 ) {
   try {
     console.log("status:", status);
@@ -238,7 +323,7 @@ module.exports.getAllTasks = async function (
 
     const taskStatuses = tasks.map((task) => {
       const queueStatuses = task.um_task_queue.map(
-        (queue) => queue.um_status.status_name,
+        (queue) => queue.um_status.status_name
       );
 
       if (queueStatuses.includes("Failed")) return "Failed";
@@ -250,11 +335,14 @@ module.exports.getAllTasks = async function (
       return "Unknown";
     });
 
+    const totalPages = Math.ceil((await prisma.um_task.count({ where })) / 10);
+
     const newCursor = tasks.length > 1 ? tasks[tasks.length - 2].task_id : null;
     return {
       tasks,
       cursor: newCursor,
       taskStatuses,
+      totalPages
     };
   } catch (error) {
     console.error("Model: Error occurred:", error);
