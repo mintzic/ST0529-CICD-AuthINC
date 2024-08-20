@@ -297,6 +297,7 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
       return res.status(400).send("Invalid take parameter");
     }
 
+    console.log(filteredType);
     const notifications = await model.getNotificationBySiteTypeCategory(
       parseInt(site_id),
       filteredType,
