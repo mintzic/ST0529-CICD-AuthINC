@@ -33,8 +33,8 @@ router.get(
 );
 router.get(
   "/s/t/c",
-  jwtMiddleware.verifyToken,
-  siteMiddleware.getSiteIdBySiteApiKey,
+  // jwtMiddleware.verifyToken,
+  // siteMiddleware.getSiteIdBySiteApiKey,
   notificationController.getNotificationBySiteTypeCategory,
 );
 
