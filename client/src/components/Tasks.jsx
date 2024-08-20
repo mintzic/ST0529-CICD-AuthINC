@@ -234,6 +234,7 @@ const Tasks = () => {
           'Content-Type': 'application/json'
         }
       });
+      console.log("Queue response:", response.data);
       if (response.data && response.data.taskQueues) {
         const receivedQueue = response.data.taskQueues.slice(0, 10);
         setTaskQueue(receivedQueue);
@@ -498,7 +499,7 @@ const Tasks = () => {
                                 {encodeOutput(queueItem.extracted_email)}
                               </td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
-                                {encodeOutput(queueItem.payload.siteId)}
+                                {encodeOutput(queueItem.site_id)}
                               </td>
                               <td className="px-4 py-2 whitespace-nowrap text-sm text-gray-500">
                                 {new Date(queueItem.updated_at).toLocaleString()}

@@ -1,4 +1,5 @@
 const prisma = require("./prisma");
+const { decryptData } = require("../utils/decryptData");
 
 module.exports.createTaskModel = async function (
   task_name,
@@ -68,27 +69,40 @@ module.exports.getAllTaskQueueByTaskId = async function (
       },
     });
     console.log("taskQueues:", taskQueues);
-    const processedTaskQueues = taskQueues.map((queue) => {
+    const processedTaskQueues = await Promise.all(taskQueues.map(async (queue) => {
+      console.log("queue:", queue);
       let email = null;
-      if (queue.payload && queue.payload.data && queue.payload.data[0]) {
-        const data = queue.payload.data[0];
+      let siteId = null;
+      if (queue.payload && queue.payload[0]) {
+        const data = await decryptData(queue.payload[0], process.env.SECRET_KEY);
+        siteId = data.siteId || null;
+        console.log("data:", data);
         if (typeof data === "string") {
           email = data;
         } else if (typeof data === "object" && data !== null) {
-          email = data.email || null;
+          if(data.data){
+            email = data.data[0];
+          } else{
+            email = data.email || null;
+          }
         }
       }
 
       if (email === null && queue.um_user) {
         email = queue.um_user.email;
       }
+
+      console.log("email:", email);
+      console.log("queue.um_status:", queue.um_status.status_id);
+      console.log("queue.um_status.status_name:", queue.um_status.status_name);
       return {
         ...queue,
+        site_id: siteId,
         extracted_email: email,
         status: queue.um_status.status_name,
         status_id: queue.um_status.status_id,
       };
-    });
+    }));
     const newCursor =
       processedTaskQueues.length > 1
         ? processedTaskQueues[processedTaskQueues.length - 2].task_queue_id
