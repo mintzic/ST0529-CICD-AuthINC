@@ -280,7 +280,7 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
     const { type, category, cursor, take } = req.query;
 
     // Log relevant info, but avoid logging sensitive information
-    console.log(`Category: ${category}, Type: ${type);
+    console.log(`Category: ${category}, Type: ${type});
 
     // Validation and sanitization
     const site_id = 1;
