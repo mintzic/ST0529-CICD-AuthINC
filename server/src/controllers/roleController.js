@@ -30,7 +30,7 @@ module.exports.checkSuperAdmin = async (req, res, next) => {;
   try {  
     const user_id = res.locals.user_id;
     const temp_site_id = res.locals.site_id;
-    const result = await roleModel.getRolePermissionByUserId({
+    const result = await roleModel.getUserRolePermissionByUserId({
       site_id: 1,
       user_id,
     });
