@@ -280,10 +280,11 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
     const { type, category, cursor, take } = req.query;
 
     // Log relevant info, but avoid logging sensitive information
-    console.log(`Category: ${category || 'N/A'}, Type: ${type || 'N/A'}`);
+    console.log(`Category: ${category}, Type: ${type);
 
     // Validation and sanitization
-    const site_id = res.locals.site_id;
+    const site_id = 1;
+    // const site_id = res.locals.site_id;
     if (!site_id) {
       return res.status(400).send("Site ID is missing");
     }
