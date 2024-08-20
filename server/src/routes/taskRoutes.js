@@ -9,7 +9,7 @@ const router = express.Router();
 router.get(
   "/t",
   jwtMiddleware.verifyToken,
-  roleController.checkAdmin,
+  roleController.checkSuperAdmin,
   taskController.getAllTasks,
 );
 // router.get("/p", taskController.getTaskLength);
