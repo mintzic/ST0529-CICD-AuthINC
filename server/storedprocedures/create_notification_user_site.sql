@@ -2,9 +2,9 @@ CREATE OR REPLACE PROCEDURE create_notification(
     IN p_user_notification_id INT,
     IN p_user_id INTEGER,  -- Get the current user_id
     IN p_site_id INTEGER,  -- Get the current site_id
-    IN p_type_name TEXT,
+    IN p_type_name VARCHAR,
     IN p_content TEXT,
-    IN p_category_name TEXT
+    IN p_category_name VARCHAR
 )
 LANGUAGE plpgsql
 AS $$

@@ -6,7 +6,7 @@ module.exports.createNotification = async (
   site_id,
   type_name,
   content,
-  category_name,
+  category_name
 ) => {
   try {
     await prisma.$executeRaw`
@@ -14,9 +14,9 @@ module.exports.createNotification = async (
           ${notification_user_id}::INT,
           ${user_id}::INT,
           ${site_id}::INT,
-          ${type_name}::TEXT,
+          ${type_name}::VARCHAR,
           ${content}::TEXT,
-          ${category_name}::TEXT
+          ${category_name}::VARCHAR
         )
       `;
 
@@ -110,13 +110,12 @@ module.exports.getTypeId = async (type_name) => {
 
 module.exports.getUserSiteRoleId = async (user_id, site_id) => {
   try {
-    const user_site_role_id =
-      await prisma.um_user_site_role_permission.findFirst({
-        where: {
-          user_id: user_id,
-          site_id: site_id,
-        },
-      });
+    const user_site_role_id = await prisma.um_user_site_role_permission.findFirst({
+      where: {
+        user_id: user_id,
+        site_id: site_id,
+      },
+    });
 
     return user_site_role_id?.user_site_role_permission_id;
   } catch (error) {
@@ -126,11 +125,7 @@ module.exports.getUserSiteRoleId = async (user_id, site_id) => {
   }
 };
 
-module.exports.deleteNotification = async (
-  notification_id,
-  user_id,
-  site_id,
-) => {
+module.exports.deleteNotification = async (notification_id, user_id, site_id) => {
   try {
     await prisma.$executeRaw`
       CALL delete_notification( 
@@ -149,11 +144,7 @@ module.exports.deleteNotification = async (
   }
 };
 
-module.exports.deleteNotificationCategory = async (
-  category_id,
-  user_id,
-  site_id,
-) => {
+module.exports.deleteNotificationCategory = async (category_id, user_id, site_id) => {
   try {
     await prisma.$executeRaw`
       CALL delete_notification_category(
@@ -202,10 +193,7 @@ module.exports.getAllNotifications = async (cursor, take = 10) => {
       },
     });
 
-    const newCursor =
-      notifications.length > 0
-        ? notifications[notifications.length - 1].notification_id
-        : null;
+    const newCursor = notifications.length > 0 ? notifications[notifications.length - 1].notification_id : null;
 
     return {
       notifications,
@@ -255,10 +243,7 @@ module.exports.getNotificationByType = async (type, cursor, take = 10) => {
       },
     });
 
-    const newCursor =
-      notifications.length > 0
-        ? notifications[notifications.length - 1].notification_id
-        : null;
+    const newCursor = notifications.length > 0 ? notifications[notifications.length - 1].notification_id : null;
 
     return {
       notifications,
@@ -271,11 +256,7 @@ module.exports.getNotificationByType = async (type, cursor, take = 10) => {
   }
 };
 
-module.exports.getNotificationByCategory = async (
-  category,
-  cursor,
-  take = 10,
-) => {
+module.exports.getNotificationByCategory = async (category, cursor, take = 10) => {
   try {
     const categoryData = await prisma.um_notification_category.findFirst({
       where: { category_type: category },
@@ -296,10 +277,7 @@ module.exports.getNotificationByCategory = async (
       },
     });
 
-    const newCursor =
-      notifications.length > 0
-        ? notifications[notifications.length - 1].notification_id
-        : null;
+    const newCursor = notifications.length > 0 ? notifications[notifications.length - 1].notification_id : null;
 
     return {
       notifications,
@@ -312,12 +290,7 @@ module.exports.getNotificationByCategory = async (
   }
 };
 
-module.exports.getNotificationByTypeCategory = async (
-  type,
-  category,
-  cursor,
-  take = 10,
-) => {
+module.exports.getNotificationByTypeCategory = async (type, category, cursor, take = 10) => {
   try {
     const typeData = await prisma.um_notification_type.findFirst({
       where: { type_name: type },
@@ -350,10 +323,7 @@ module.exports.getNotificationByTypeCategory = async (
       },
     });
 
-    const newCursor =
-      notifications.length > 0
-        ? notifications[notifications.length - 1].notification_id
-        : null;
+    const newCursor = notifications.length > 0 ? notifications[notifications.length - 1].notification_id : null;
 
     return {
       notifications,
@@ -373,9 +343,7 @@ module.exports.getNotificationBySite = async (site_id, cursor, take = 10) => {
       select: { user_site_role_permission_id: true },
     });
 
-    const userPermissionsIds = userPermissions.map(
-      (up) => up.user_site_role_permission_id,
-    );
+    const userPermissionsIds = userPermissions.map((up) => up.user_site_role_permission_id);
 
     const notifications = await prisma.um_notification_user_site.findMany({
       where: { user_notification_id: { in: userPermissionsIds } },
@@ -387,10 +355,7 @@ module.exports.getNotificationBySite = async (site_id, cursor, take = 10) => {
       },
     });
 
-    const newCursor =
-      notifications.length > 0
-        ? notifications[notifications.length - 1].notification_id
-        : null;
+    const newCursor = notifications.length > 0 ? notifications[notifications.length - 1].notification_id : null;
 
     return {
       notifications,
@@ -403,21 +368,14 @@ module.exports.getNotificationBySite = async (site_id, cursor, take = 10) => {
   }
 };
 
-module.exports.getNotificationBySiteType = async (
-  site_id,
-  type,
-  cursor,
-  take = 10,
-) => {
+module.exports.getNotificationBySiteType = async (site_id, type, cursor, take = 10) => {
   try {
     const userPermissions = await prisma.um_user_site_role_permission.findMany({
       where: { site_id },
       select: { user_site_role_permission_id: true },
     });
 
-    const userPermissionsIds = userPermissions.map(
-      (up) => up.user_site_role_permission_id,
-    );
+    const userPermissionsIds = userPermissions.map((up) => up.user_site_role_permission_id);
 
     const typeData = await prisma.um_notification_type.findFirst({
       where: { type_name: type },
@@ -441,10 +399,7 @@ module.exports.getNotificationBySiteType = async (
       },
     });
 
-    const newCursor =
-      notifications.length > 0
-        ? notifications[notifications.length - 1].notification_id
-        : null;
+    const newCursor = notifications.length > 0 ? notifications[notifications.length - 1].notification_id : null;
 
     return {
       notifications,
@@ -457,21 +412,14 @@ module.exports.getNotificationBySiteType = async (
   }
 };
 
-module.exports.getNotificationBySiteCategory = async (
-  site_id,
-  category,
-  cursor,
-  take = 10,
-) => {
+module.exports.getNotificationBySiteCategory = async (site_id, category, cursor, take = 10) => {
   try {
     const userPermissions = await prisma.um_user_site_role_permission.findMany({
       where: { site_id },
       select: { user_site_role_permission_id: true },
     });
 
-    const userPermissionsIds = userPermissions.map(
-      (up) => up.user_site_role_permission_id,
-    );
+    const userPermissionsIds = userPermissions.map((up) => up.user_site_role_permission_id);
 
     const categoryData = await prisma.um_notification_category.findFirst({
       where: { category_type: category },
@@ -495,10 +443,7 @@ module.exports.getNotificationBySiteCategory = async (
       },
     });
 
-    const newCursor =
-      notifications.length > 0
-        ? notifications[notifications.length - 1].notification_id
-        : null;
+    const newCursor = notifications.length > 0 ? notifications[notifications.length - 1].notification_id : null;
 
     return {
       notifications,
@@ -511,29 +456,21 @@ module.exports.getNotificationBySiteCategory = async (
   }
 };
 
-module.exports.getNotificationBySiteTypeCategory = async (
-  site_id,
-  type,
-  category,
-  cursor,
-  take,
-) => {
+module.exports.getNotificationBySiteTypeCategory = async (site_id, type, category, cursor, take) => {
   try {
     const userPermissions = await prisma.um_user_site_role_permission.findMany({
       where: { site_id },
       select: { user_site_role_permission_id: true },
     });
 
-    const userPermissionsIds = userPermissions.map(
-      (up) => up.user_site_role_permission_id,
-    );
+    const userPermissionsIds = userPermissions.map((up) => up.user_site_role_permission_id);
 
     const typeData = await prisma.um_notification_type.findFirst({
       where: { type_name: type },
       select: { type_id: true },
     });
     console.log("type_id in model: " + typeData.type_id);
-    
+
     if (!typeData) {
       throw new Error(`Notification type '${type}' not found`);
     }
@@ -546,7 +483,7 @@ module.exports.getNotificationBySiteTypeCategory = async (
     if (!categoryData) {
       throw new Error(`Notification category '${category}' not found`);
     }
-    
+
     console.log("category_id in model: " + categoryData.category_id);
     const notifications = await prisma.um_notification_user_site.findMany({
       where: {
@@ -562,10 +499,7 @@ module.exports.getNotificationBySiteTypeCategory = async (
       },
     });
 
-    const newCursor =
-      notifications.length > 0
-        ? notifications[notifications.length - 1].notification_id
-        : null;
+    const newCursor = notifications.length > 0 ? notifications[notifications.length - 1].notification_id : null;
 
     return {
       notifications,

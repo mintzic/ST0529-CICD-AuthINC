@@ -1,5 +1,5 @@
 CREATE OR REPLACE PROCEDURE create_notification_type (
-    IN p_type_name TEXT,
+    IN p_type_name VARCHAR,
     IN p_user_id INTEGER,
     IN p_site_id INTEGER
 )
