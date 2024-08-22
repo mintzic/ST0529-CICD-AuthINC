@@ -11,8 +11,6 @@ module.exports.createTaskModel = async function (
   site_id
 ) {
   try {
-    
-        console.log("Received: ", task_name, table_name, pk_name, payload, priority, task_by_user, site_id);
     await prisma.$executeRaw`
         CALL create_task(
           ${task_name}::VARCHAR,
