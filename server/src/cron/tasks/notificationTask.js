@@ -11,11 +11,18 @@ module.exports.notificationTask = async (task) => {
     const user_site_role_permission_id = await getUserSiteRoleId(user_id, payload.siteId);
 
     console.log("The whole task", task);
-    console.log("Notification task", user_site_role_permission_id, payload);
+    console.log("Notification task", [
+      user_site_role_permission_id,
+      um_task?.task_by_user,
+      payload.siteId,
+      payload.others.type,
+      payload.content,
+      payload.others.category,
+    ]);
 
     await createNotification(
       user_site_role_permission_id,
-      um_task.task_by_user,
+      um_task?.task_by_user,
       payload.siteId,
       payload.others.type,
       payload.content,
