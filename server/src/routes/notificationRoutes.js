@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const notificationController = require("../controllers/notificationController");
-
+const roleController = require("../controllers/roleController");
 const jwtMiddleware = require("../middleware/jwtMiddleware");
 const siteMiddleware = require("../middleware/siteMiddleware");
 const logRequestMiddleware = require("../middleware/logRequestMiddleware");
