@@ -3,9 +3,8 @@ const taskModel = require("../models/tasks");
 
 module.exports.createNotificationTask = async function (req, res, next) {
   try {
-    const { type_name, category_name, content, priority } = req.body;
+    const { type_name, category_name, content, priority, site_id } = req.body;
     const user_id = res.locals.user_id || req.body.user_id;
-    const site_id = req.body.site_id;
     let user_ids = req.body.user_ids;
 
     if (
