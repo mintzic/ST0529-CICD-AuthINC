@@ -47,7 +47,7 @@ module.exports.createNotificationTask = async function (req, res, next) {
 
     console.log("Received: ", data);
 
-    await taskModel.createTaskModel(...Object.values(data));
+    // await taskModel.createTaskModel(...Object.values(data));
     res.locals.success = "Notification created successfully";
     next();
   } catch (error) {
