@@ -52,7 +52,6 @@ router.get("/a/c",
 router.post(
   "/s/n",
   jwtMiddleware.verifyToken,
-  siteMiddleware.getSiteIdBySiteApiKey,
   notificationController.createNotificationTask,
   logRequestMiddleware.logRequestMiddleware,
 );
