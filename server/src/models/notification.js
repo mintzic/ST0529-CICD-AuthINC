@@ -117,7 +117,7 @@ module.exports.getUserSiteRoleId = async (user_id, site_id) => {
       },
     });
 
-    return user_site_role_id?.user_site_role_permission_id;
+    return user_site_role_id;
   } catch (error) {
     throw error;
   } finally {
