@@ -5,7 +5,7 @@ module.exports.createNotificationTask = async function (req, res, next) {
   try {
     const { type_name, category_name, content, priority, site_id } = req.body;
     const user_id = res.locals.user_id || req.body.user_id;
-    let user_ids = req.body.user_ids;
+    let user_ids = req.body.user_ids || [];
 
     if (
       !type_name ||
@@ -27,7 +27,8 @@ module.exports.createNotificationTask = async function (req, res, next) {
       user_ids = await model.getAllUsersFromSite(site_id);
       console.log("User IDs: ", user_ids);
     }
-    user_ids.append(user_id);
+    // Adding the super admin (user_id) and removing duplicates using a Set
+    user_ids = Array.from(new Set([...user_ids, user_id]));
     console.log("User IDs: ", user_ids);
 
     const data = {
