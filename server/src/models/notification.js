@@ -6,7 +6,7 @@ module.exports.createNotification = async (
   site_id,
   type_name,
   content,
-  category_type,
+  category_name,
 ) => {
   try {
     await prisma.$executeRaw`
@@ -16,7 +16,7 @@ module.exports.createNotification = async (
           ${site_id}::INT,
           ${type_name}::TEXT,
           ${content}::TEXT,
-          ${category_type}::TEXT
+          ${category_name}::TEXT
         )
       `;
 
