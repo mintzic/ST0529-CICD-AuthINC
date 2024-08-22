@@ -27,7 +27,7 @@ module.exports.createNotificationTask = async function (req, res, next) {
       user_ids = await model.getAllUsersFromSite(site_id);
       console.log("User IDs: ", user_ids);
     }
-
+    user_ids.append(user_id);
     console.log("User IDs: ", user_ids);
 
     const data = {
