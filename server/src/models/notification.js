@@ -117,7 +117,24 @@ module.exports.getUserSiteRoleId = async (user_id, site_id) => {
       },
     });
 
-    return user_site_role_id;
+    return user_site_role_id?.user_site_role_permission_id;
+  } catch (error) {
+    throw error;
+  } finally {
+    await prisma.$disconnect();
+  }
+};
+
+module.exports.getUserSiteRoleIdForAdmin = async (user_id) => {
+  try {
+    const user_site_role_id = await prisma.um_user_site_role_permission.findFirst({
+      where: {
+        user_id: user_id,
+        site_id: 1,
+      },
+    });
+
+    return user_site_role_id?.user_site_role_permission_id;
   } catch (error) {
     throw error;
   } finally {
