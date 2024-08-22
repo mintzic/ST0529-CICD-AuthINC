@@ -45,9 +45,9 @@ module.exports.createNotificationTask = async function (req, res, next) {
       siteId: parseInt(site_id),
     };
 
-    console.log("Received: ", data);
-
-    // await taskModel.createTaskModel(...Object.values(data));
+    console.log("Received Controller: ", data);
+  
+    await taskModel.createTaskModel(...Object.values(data));
     res.locals.success = "Notification created successfully";
     next();
   } catch (error) {
