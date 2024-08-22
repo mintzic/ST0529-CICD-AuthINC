@@ -43,6 +43,21 @@ router.post(
   notificationController.createNotificationTask,
   logRequestMiddleware.logRequestMiddleware,
 );
+
+router.get("/a/c",
+  jwtMiddleware.verifyToken,
+   roleController.checkAdmin,
+   roleController.getResult);
+
+router.post(
+  "/s/n",
+  jwtMiddleware.verifyToken,
+  siteMiddleware.getSiteIdBySiteApiKey,
+  notificationController.createNotificationTask,
+  logRequestMiddleware.logRequestMiddleware,
+);
+
+
 router.post(
   "/s",
   jwtMiddleware.verifyToken,
