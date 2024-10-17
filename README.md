@@ -41,8 +41,6 @@ git clone https://github.com/SP-SOC-KH/authinc-group2.git
 
 <h3>Config .env variables</h2>
 
-Use the `.env.example` as reference to create your configuration file `.env` with your AWS Credentials
-
 ```yaml
 ALGORITHM=aes-256-gcm
 CUSTOM_DOMAIN_FRONTEND_URL=https://example.com
