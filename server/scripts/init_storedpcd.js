@@ -1,6 +1,8 @@
 const fs = require("fs").promises;
 const path = require("path");
-const prisma = require("../src/models/prisma");
+const { PrismaClient } = require("@prisma/client");
+
+const prisma = new PrismaClient();
 
 /**
  * Recursively retrieves all .sql files from a given directory.
