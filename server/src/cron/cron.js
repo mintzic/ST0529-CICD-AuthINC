@@ -15,21 +15,15 @@ async function queryTasks() {
     const QueryLimit = 100;
 
     // Fetching the status_id of "Pending", "Processing" and "Completed" status
-    let [pendingStatus, processingStatus, completedStatus, failedStatus] =
-      await Promise.all([
-        prisma.um_status.findFirst({ where: { status_name: "Pending" } }),
-        prisma.um_status.findFirst({ where: { status_name: "Processing" } }),
-        prisma.um_status.findFirst({ where: { status_name: "Completed" } }),
-        prisma.um_status.findFirst({ where: { status_name: "Failed" } }),
-      ]);
+    let [pendingStatus, processingStatus, completedStatus, failedStatus] = await Promise.all([
+      prisma.um_status.findFirst({ where: { status_name: "Pending" } }),
+      prisma.um_status.findFirst({ where: { status_name: "Processing" } }),
+      prisma.um_status.findFirst({ where: { status_name: "Completed" } }),
+      prisma.um_status.findFirst({ where: { status_name: "Failed" } }),
+    ]);
 
     // Check if the statuses exist, create them if not, and refetch
-    if (
-      !pendingStatus ||
-      !processingStatus ||
-      !completedStatus ||
-      !failedStatus
-    ) {
+    if (!pendingStatus || !processingStatus || !completedStatus || !failedStatus) {
       if (!pendingStatus) {
         await prisma.um_status.create({ data: { status_name: "Pending" } });
       }
@@ -44,12 +38,7 @@ async function queryTasks() {
       }
 
       // Refetch the statuses after creation
-      const [
-        newPendingStatus,
-        newProcessingStatus,
-        newCompletedStatus,
-        newFailedStatus,
-      ] = await Promise.all([
+      const [newPendingStatus, newProcessingStatus, newCompletedStatus, newFailedStatus] = await Promise.all([
         prisma.um_status.findFirst({ where: { status_name: "Pending" } }),
         prisma.um_status.findFirst({ where: { status_name: "Processing" } }),
         prisma.um_status.findFirst({ where: { status_name: "Completed" } }),
@@ -81,12 +70,8 @@ async function queryTasks() {
           await updateTaskQueue(task.task_queue_id, processingStatus.status_id);
 
           // Execute the task
-          await executeTask(
-            task,
-            completedStatus.status_id,
-            failedStatus.status_id,
-          );
-        }),
+          await executeTask(task, completedStatus.status_id, failedStatus.status_id);
+        })
       );
 
       return tasks.length;
@@ -129,9 +114,7 @@ async function executeTask(task, completedStatus, failedStatus) {
         await tasks.sendEmail.sendEmailTask(task);
         break;
       default:
-        console.log(
-          `Unknown task ${taskName} for task_id ${task.task_queue_id}`,
-        );
+        console.log(`Unknown task ${taskName} for task_id ${task.task_queue_id}`);
         return;
     }
 
@@ -144,15 +127,22 @@ async function executeTask(task, completedStatus, failedStatus) {
 }
 
 module.exports.cronjob = async function (num_of_jobs) {
-  console.log("\n--------------------------------------");
-  console.log(`Executing ${num_of_jobs} cron jobs`);
-  for (let i = 0; i < num_of_jobs; i++) {
-    const startTimeStamp = new Date().getTime();
-    await queryTasks().then((result) => {
-      console.log(
-        `Cron job ${i + 1} executed. Time taken: ${(new Date().getTime() - startTimeStamp) / 1000} seconds for ${result} tasks`,
-      );
-    });
-  }
-  console.log("--------------------------------------");
+  // console.log("\n--------------------------------------");
+  // console.log(`Executing ${num_of_jobs} cron jobs`);
+  // for (let i = 0; i < num_of_jobs; i++) {
+  //   const startTimeStamp = new Date().getTime();
+  //   await queryTasks().then((result) => {
+  //     console.log(
+  //       `Cron job ${i + 1} executed. Time taken: ${
+  //         (new Date().getTime() - startTimeStamp) / 1000
+  //       } seconds for ${result} tasks`
+  //     );
+  //   });
+  // }
+  // console.log("--------------------------------------");
+  await queryTasks().then((result) => {
+    if (result > 0) {
+      console.log(`Cron job executed. ${result} tasks completed at ${new Date().toISOString()}`);
+    }
+  });
 };
