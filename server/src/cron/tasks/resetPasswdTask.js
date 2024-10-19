@@ -9,8 +9,15 @@ module.exports.resetPasswdTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;
   payload = await decryptData(payload[0], process.env.SECRET_KEY);
 
+  const userSiteRolePermission = await prisma.um_user_site_role_permission.findFirst({
+    where: { user_id: user_id },
+  });
+
   const profile = await prisma.um_user_profile.findFirst({
-    where: { user_id: user_id, site_id: payload.siteId },
+    where: {
+      user_site_role_permission_id: userSiteRolePermission?.id,
+      site_id: payload.siteId,
+    },
     select: { profile_name: true },
   });
 
@@ -27,7 +34,9 @@ module.exports.resetPasswdTask = async (task) => {
       greeting: `Dear ${profile?.profile_name || "Sir/Madam"},`,
       body: `
         <p style="line-height: 140%">
-          We received a request to reset the password for your ${site?.site_name || "site"} account associated with this email
+          We received a request to reset the password for your ${
+            site?.site_name || "site"
+          } account associated with this email
           address. If you made this request, please follow the instructions below to reset your password. If you
           did not request a password reset, please ignore this email.
         </p>`,
@@ -51,11 +60,7 @@ module.exports.resetPasswdTask = async (task) => {
 
       if (um_task.table_name && um_task.pk_name) {
         const primaryKeyValue = record_id === null ? user_id : record_id;
-        const data = await fetchUserDataFromRelatedTables(
-          um_task.table_name,
-          um_task.pk_name,
-          primaryKeyValue,
-        );
+        const data = await fetchUserDataFromRelatedTables(um_task.table_name, um_task.pk_name, primaryKeyValue);
         email = data[0].email;
       } else if (user_id !== null) {
         const user = await prisma.um_user.findFirst({
