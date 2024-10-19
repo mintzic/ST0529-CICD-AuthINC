@@ -10,13 +10,12 @@ module.exports.resetPasswdTask = async (task) => {
   payload = await decryptData(payload[0], process.env.SECRET_KEY);
 
   const userSiteRolePermission = await prisma.um_user_site_role_permission.findFirst({
-    where: { user_id: user_id },
+    where: { user_id: user_id, site_id: payload.siteId },
   });
 
   const profile = await prisma.um_user_profile.findFirst({
     where: {
       user_site_role_permission_id: userSiteRolePermission?.id,
-      site_id: payload.siteId,
     },
     select: { profile_name: true },
   });
