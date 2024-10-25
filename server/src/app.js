@@ -2,22 +2,17 @@ require('dotenv').config();
 const express = require('express');
 const createHttpError = require('http-errors');
 const cors = require('cors');
-const cron = require('node-cron');
 const helmet = require('helmet');
 const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 
 const secret = process.env.JWT_ACCESS_SECRET_KEY;
 
-const { cronjob } = require('./cron/cron');
 const mainRoute = require('./routes/mainRoutes');
-const {
-  analyzeFailedLogins,
-  getFailedLoginsFromLastHour,
-  getLoginsForLast12Hours,
-  analyzeDifferentIPLogins,
-} = require('./monitoring/AnalyzeLogins');
-const { sendAlertEmailTask } = require('./controllers/mailController');
+const { initializeWorkers } = require('./workers/runner');
+
+// Initialize the background workers
+initializeWorkers();
 
 const app = express();
 const limiter = rateLimit({
@@ -106,41 +101,6 @@ app.use(function (req, res, next) {
 // eslint-disable-next-line no-unused-vars
 app.use(function (err, req, res, next) {
   return res.status(err.status || 500).json({ error: err.message || 'Unknown Server Error!' });
-});
-
-// Schedule this function to run every 5 seconds
-cron.schedule('*/5 * * * * *', function () {
-  cronjob(4);
-});
-
-// Schedule this function to run every 12 hours
-cron.schedule('0 */12 * * *', async () => {
-  try {
-    const logs = await getLoginsForLast12Hours();
-    const suspiciousActivities = analyzeDifferentIPLogins(logs);
-
-    if (suspiciousActivities.length > 0) {
-      console.log('Suspicious activities detected:', suspiciousActivities);
-      await sendAlertEmailTask(suspiciousActivities);
-    }
-  } catch (error) {
-    console.error('Error monitoring IP address changes:', error);
-  }
-});
-
-// Schedule this function to run every hour
-cron.schedule('0 * * * *', async () => {
-  try {
-    const failedLogins = await getFailedLoginsFromLastHour();
-    const suspiciousActivities = analyzeFailedLogins(failedLogins);
-
-    if (suspiciousActivities.length > 0) {
-      console.log('Suspicious activities detected:', suspiciousActivities);
-      await sendAlertEmailTask(suspiciousActivities);
-    }
-  } catch (error) {
-    console.error('Error monitoring failed logins:', error);
-  }
 });
 
 module.exports = app;
