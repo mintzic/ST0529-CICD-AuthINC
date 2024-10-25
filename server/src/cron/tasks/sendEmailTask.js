@@ -1,9 +1,9 @@
-require("dotenv").config();
-const prisma = require("../../models/prisma");
-const validator = require("validator");
-const { sendEmail } = require("../../controllers/mailController");
-const fetchUserDataFromRelatedTables = require("../recursiveFetch");
-const { decryptData } = require("../../utils/decryptData");
+require('dotenv').config();
+const prisma = require('../../models/prisma');
+const validator = require('validator');
+const { sendEmail } = require('../../controllers/mailController');
+const fetchUserDataFromRelatedTables = require('../recursiveFetch');
+const { decryptData } = require('../../lib/decryptData');
 
 module.exports.sendEmailTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;
@@ -14,12 +14,12 @@ module.exports.sendEmailTask = async (task) => {
     select: { email: true },
   });
 
-  if (typeof payload.data[0] === "string") {
+  if (typeof payload.data[0] === 'string') {
     await sendByEmail();
   } else if (user_id !== null || record_id !== null) {
     await sendById();
   } else {
-    return Promise.reject("Invalid data");
+    return Promise.reject('Invalid data');
   }
 
   async function sendByEmail() {
@@ -27,7 +27,7 @@ module.exports.sendEmailTask = async (task) => {
       const email = payload.data[0];
 
       if (!validator.isEmail(email)) {
-        return Promise.reject("Invalid email address");
+        return Promise.reject('Invalid email address');
       }
 
       const modified_payload = {
@@ -37,18 +37,18 @@ module.exports.sendEmailTask = async (task) => {
         html: payload.content,
       };
 
-      console.log("Email sent: ", email, modified_payload);
+      console.log('Email sent: ', email, modified_payload);
 
       await sendEmail(email, modified_payload, (error, info) => {
         if (error) {
           throw error;
         } else {
-          console.log("Email sent: " + info.response);
+          console.log('Email sent: ' + info.response);
         }
       });
     } catch (error) {
       console.error(error);
-      return Promise.reject("Error in sendByEmail");
+      return Promise.reject('Error in sendByEmail');
     }
   }
 
@@ -58,11 +58,7 @@ module.exports.sendEmailTask = async (task) => {
 
       if (um_task.table_name && um_task.pk_name) {
         const primaryKeyValue = record_id === null ? user_id : record_id;
-        const data = await fetchUserDataFromRelatedTables(
-          um_task.table_name,
-          um_task.pk_name,
-          primaryKeyValue,
-        );
+        const data = await fetchUserDataFromRelatedTables(um_task.table_name, um_task.pk_name, primaryKeyValue);
         email = data[0].email;
       } else if (user_id !== null) {
         const user = await prisma.um_user.findFirst({
@@ -71,7 +67,7 @@ module.exports.sendEmailTask = async (task) => {
         });
         email = user?.email;
       } else {
-        return Promise.reject("Invalid data");
+        return Promise.reject('Invalid data');
       }
 
       const modified_payload = {
@@ -81,18 +77,18 @@ module.exports.sendEmailTask = async (task) => {
         html: payload.content,
       };
 
-      console.log("Email sent: ", email, modified_payload);
+      console.log('Email sent: ', email, modified_payload);
 
       await sendEmail(email, modified_payload, (error, info) => {
         if (error) {
           throw error;
         } else {
-          console.log("Email sent: " + info.response);
+          console.log('Email sent: ' + info.response);
         }
       });
     } catch (error) {
       console.error(error);
-      return Promise.reject("Error in sendById");
+      return Promise.reject('Error in sendById');
     }
   }
 };

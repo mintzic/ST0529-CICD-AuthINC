@@ -1,12 +1,12 @@
 //////////////////////////////////////////////////////
 // REQUIRE DOTENV MODULE
 //////////////////////////////////////////////////////
-require("dotenv").config();
+require('dotenv').config();
 
 //////////////////////////////////////////////////////
 // REQUIRE JWT MODULE
 //////////////////////////////////////////////////////
-const jwt = require("jsonwebtoken");
+const jwt = require('jsonwebtoken');
 
 //////////////////////////////////////////////////////
 // SET JWT CONFIGURATION
@@ -25,7 +25,7 @@ const tokenAlgorithm = process.env.JWT_ALGORITHM;
 
 // STORE IN COOKIE
 module.exports.generateLoginAccessToken = (req, res, next) => {
-  console.log("Access Token Middleware");
+  console.log('Access Token Middleware');
   const payload = {
     user_id: res.locals.user_id,
     site_id: req.params.site_id,
@@ -39,7 +39,7 @@ module.exports.generateLoginAccessToken = (req, res, next) => {
 
   const callback = (err, token) => {
     if (err) {
-      console.error("Error Generating Access Token JWT:", err);
+      console.error('Error Generating Access Token JWT:', err);
       res.status(500).json(err);
     } else {
       res.status(200).json({ access_token: token });
@@ -50,7 +50,7 @@ module.exports.generateLoginAccessToken = (req, res, next) => {
 };
 
 module.exports.generateRefreshToken = (req, res, next) => {
-  console.log("Refresh Token Middleware");
+  console.log('Refresh Token Middleware');
   const { status_id } = res.locals;
   // If user has not been verified, do not generate a refresh token
   if (status_id === 2) {
@@ -70,25 +70,25 @@ module.exports.generateRefreshToken = (req, res, next) => {
 
     const callback = (err, token) => {
       if (err) {
-        console.error("Error Generating Refresh Token JWT:", err);
+        console.error('Error Generating Refresh Token JWT:', err);
         res.status(500).json(err);
       } else {
         if (req.cookies.refresh_token != token) {
           console.log(req.cookies.refresh_token != token);
-          res.clearCookie("refresh_token", {
+          res.clearCookie('refresh_token', {
             httpOnly: true,
           });
         }
 
         // Store the token in a cookie
-        res.cookie("refresh_token", token, {
+        res.cookie('refresh_token', token, {
           httpOnly: true,
           maxAge: 86000000,
-          sameSite: "Strict",
+          sameSite: 'Strict',
         });
 
         res.locals.refresh_token = token;
-        console.log("Refresh Token Response Headers:", res.getHeaders());
+        console.log('Refresh Token Response Headers:', res.getHeaders());
         next();
       }
     };
@@ -99,43 +99,40 @@ module.exports.generateRefreshToken = (req, res, next) => {
 
 // Verify token
 module.exports.verifyToken = (req, res, next) => {
-  console.log("Verify Token Middleware");
+  console.log('Verify Token Middleware');
   let access_token;
 
   // Check token in Authorization header
-  if (
-    req.headers.authorization &&
-    req.headers.authorization.startsWith("Bearer ")
-  ) {
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
     access_token = req.headers.authorization.substring(7);
-    console.log("Access Token:", access_token);
+    console.log('Access Token:', access_token);
   }
 
   if (!access_token) {
-    console.log("No access token");
-    return res.status(401).json({ message: "Not Authenticated" });
+    console.log('No access token');
+    return res.status(401).json({ message: 'Not Authenticated' });
   }
 
   try {
     jwt.verify(access_token, accessSecretKey, function (err, decoded) {
       if (err) {
-        if (err.name === "TokenExpiredError") {
-          console.log("Token expired");
-          return res.status(401).json({ message: "Token expired" });
+        if (err.name === 'TokenExpiredError') {
+          console.log('Token expired');
+          return res.status(401).json({ message: 'Token expired' });
         } else {
-          console.log("Invalid token");
-          return res.status(401).json({ message: "Invalid token" });
+          console.log('Invalid token');
+          return res.status(401).json({ message: 'Invalid token' });
         }
       } else {
-        console.log("Decoded:", decoded);
+        console.log('Decoded:', decoded);
         res.locals.user_id = decoded.user_id;
         console.log(res.locals.user_id);
         next();
       }
     });
   } catch (error) {
-    console.log("verify token" + error);
-    return res.status(401).json({ message: "Invalid token" });
+    console.log('verify token' + error);
+    return res.status(401).json({ message: 'Invalid token' });
   }
 };
 
@@ -150,9 +147,7 @@ module.exports.checkRefreshTokenValidTime = async (req, res, next) => {
 
   // if token wasn't in the cookies, will be blocked since the prev middlewares
   if (!token) {
-    return res
-      .status(401)
-      .json({ error: "Refresh token expired or not included" });
+    return res.status(401).json({ error: 'Refresh token expired or not included' });
   }
   try {
     console.log(req.cookies.refresh_token);
@@ -171,12 +166,12 @@ module.exports.checkRefreshTokenValidTime = async (req, res, next) => {
       next();
     }
   } catch (error) {
-    return res.status(401).json({ error: "Invalid token" });
+    return res.status(401).json({ error: 'Invalid token' });
   }
 };
 
 module.exports.generateResetPasswordToken = (user_id, site_id) => {
-  console.log("Generating Reset Password Token");
+  console.log('Generating Reset Password Token');
   const payload = {
     user_id,
     site_id,
@@ -190,33 +185,33 @@ module.exports.generateResetPasswordToken = (user_id, site_id) => {
 
   try {
     const token = jwt.sign(payload, resetPasswordSecretKey, options);
-    console.log("Reset Password Token: ", token);
+    console.log('Reset Password Token: ', token);
     return token;
   } catch (err) {
-    console.error("Error Generating Reset Password JWT: ", err);
-    throw new Error("Token generation failed");
+    console.error('Error Generating Reset Password JWT: ', err);
+    throw new Error('Token generation failed');
   }
 };
 
 // Check if the token has not expired
 module.exports.verifyResetPasswordToken = (req, res, next) => {
-  console.log("Verify Reset Password Token Middleware");
+  console.log('Verify Reset Password Token Middleware');
 
   const { token } = req.body;
   console.log(token);
 
   try {
     const decoded = jwt.verify(token, resetPasswordSecretKey);
-    console.log("Reset Password Token Decoded: ", decoded);
+    console.log('Reset Password Token Decoded: ', decoded);
     res.locals.user_id = decoded.user_id;
     next();
   } catch (error) {
-    return res.status(401).json({ error: "Invalid token" });
+    return res.status(401).json({ error: 'Invalid token' });
   }
 };
 
 module.exports.generateEmailVerificationToken = (req, res, next) => {
-  console.log("Email Verification Token Middleware");
+  console.log('Email Verification Token Middleware');
   const { user_id, site_id } = res.locals;
   res.locals.service_id = 2;
 
@@ -233,11 +228,11 @@ module.exports.generateEmailVerificationToken = (req, res, next) => {
 
   const callback = (err, token) => {
     if (err) {
-      console.error("Error Generating Verification Token JWT: ", err);
+      console.error('Error Generating Verification Token JWT: ', err);
       res.status(500).json(err);
     } else {
       res.locals.token = token;
-      console.log("Verification Token: ", token);
+      console.log('Verification Token: ', token);
       next();
     }
   };
@@ -247,7 +242,7 @@ module.exports.generateEmailVerificationToken = (req, res, next) => {
 
 // Check if the token has not expired
 module.exports.verifyEmailVerificationToken = (req, res, next) => {
-  console.log("Verify Email Verification Token Middleware");
+  console.log('Verify Email Verification Token Middleware');
 
   const { token } = req.body;
   console.log(token);
@@ -259,6 +254,6 @@ module.exports.verifyEmailVerificationToken = (req, res, next) => {
     res.locals.site_id = decoded.site_id;
     next();
   } catch (error) {
-    return res.status(401).json({ error: "Invalid token" });
+    return res.status(401).json({ error: 'Invalid token' });
   }
 };

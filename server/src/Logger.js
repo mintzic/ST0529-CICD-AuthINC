@@ -1,5 +1,5 @@
-const winston = require("winston");
-const prisma = require("./models/prisma");
+const winston = require('winston');
+const prisma = require('./models/prisma');
 
 class PrismaTransport extends winston.transports.Stream {
   constructor(options) {
@@ -8,10 +8,10 @@ class PrismaTransport extends winston.transports.Stream {
 
   log(info, callback) {
     const {
-      request_method = "UNKNOWN_METHOD",
-      api_requested = "UNKNOWN_URL",
-      user_ip = "UNKNOWN_IP",
-      user_os = "UNKNOWN_OS",
+      request_method = 'UNKNOWN_METHOD',
+      api_requested = 'UNKNOWN_URL',
+      user_ip = 'UNKNOWN_IP',
+      user_os = 'UNKNOWN_OS',
       headers = {},
       body = {},
       error_message,
@@ -19,13 +19,13 @@ class PrismaTransport extends winston.transports.Stream {
       user_id = null,
     } = info;
 
-    setImmediate(() => this.emit("logged", info));
+    setImmediate(() => this.emit('logged', info));
 
     let errorData = null;
-    if (error_message && typeof error_message === "object") {
+    if (error_message && typeof error_message === 'object') {
       errorData = JSON.stringify({
-        name: error_message.name || "UNKNOWN_ERROR_NAME",
-        message: error_message.message || "UNKNOWN_ERROR_MESSAGE",
+        name: error_message.name || 'UNKNOWN_ERROR_NAME',
+        message: error_message.message || 'UNKNOWN_ERROR_MESSAGE',
       });
     } else if (error_message) {
       errorData = JSON.stringify({ message: error_message });
@@ -48,7 +48,7 @@ class PrismaTransport extends winston.transports.Stream {
         },
       })
       .catch((error) => {
-        console.error("Failed to log request to database:", error);
+        console.error('Failed to log request to database:', error);
       });
 
     callback();
@@ -56,11 +56,8 @@ class PrismaTransport extends winston.transports.Stream {
 }
 
 const logger = winston.createLogger({
-  level: "info",
-  format: winston.format.combine(
-    winston.format.timestamp(),
-    winston.format.json(),
-  ),
+  level: 'info',
+  format: winston.format.combine(winston.format.timestamp(), winston.format.json()),
   transports: [
     new PrismaTransport({ stream: process.stdout }), // Configure PrismaTransport
   ],

@@ -1,5 +1,5 @@
 // Monitoring multiple failed password attempts within the last hour.
-const prisma = require("../models/prisma");
+const prisma = require('../models/prisma');
 
 module.exports.getFailedLoginsFromLastHour = async function () {
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
@@ -9,9 +9,9 @@ module.exports.getFailedLoginsFromLastHour = async function () {
       created_at: {
         gte: oneHourAgo,
       },
-      api_requested: "/api/user/login",
+      api_requested: '/api/user/login',
       // Match the error_message field to 'wrong password'
-      error_message: JSON.stringify({ message: "Incorrect email or password." }),
+      error_message: JSON.stringify({ message: 'Incorrect email or password.' }),
     },
     select: {
       user_id: true,
@@ -19,7 +19,7 @@ module.exports.getFailedLoginsFromLastHour = async function () {
       created_at: true,
     },
   });
-}
+};
 
 module.exports.analyzeFailedLogins = function (logins) {
   const suspiciousActivities = [];
@@ -46,7 +46,7 @@ module.exports.analyzeFailedLogins = function (logins) {
       suspiciousActivities.push({
         user_id,
         site_id,
-        type: "multiple-failed-logins",
+        type: 'multiple-failed-logins',
         details: userFailures[userKey],
       });
     }
@@ -77,7 +77,7 @@ module.exports.getLoginsForLast12Hours = async function () {
       created_at: {
         gte: twelveHoursAgo,
       },
-      api_requested: "/api/user/login",
+      api_requested: '/api/user/login',
     },
     select: {
       user_id: true,
@@ -109,7 +109,7 @@ module.exports.analyzeDifferentIPLogins = function (logins) {
       suspiciousActivities.push({
         user_id,
         site_id,
-        type: "ip-address-change",
+        type: 'ip-address-change',
         details: Array.from(userLogins[userKey]),
       });
     }

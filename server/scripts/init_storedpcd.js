@@ -1,6 +1,6 @@
-const fs = require("fs").promises;
-const path = require("path");
-const { PrismaClient } = require("@prisma/client");
+const fs = require('fs').promises;
+const path = require('path');
+const { PrismaClient } = require('@prisma/client');
 
 const prisma = new PrismaClient();
 
@@ -18,7 +18,7 @@ async function getFilesRecursively(directory) {
     const fullPath = path.join(directory, entry.name);
     if (entry.isDirectory()) {
       results = results.concat(await getFilesRecursively(fullPath));
-    } else if (path.extname(fullPath) === ".sql") {
+    } else if (path.extname(fullPath) === '.sql') {
       results.push(fullPath);
     }
   }
@@ -38,7 +38,7 @@ async function getFilesRecursively(directory) {
 async function executeSqlFile(filePath) {
   console.log(`➡️ Executing file: ${filePath}`);
   try {
-    const sqlContent = await fs.readFile(filePath, "utf8");
+    const sqlContent = await fs.readFile(filePath, 'utf8');
     await prisma.$executeRawUnsafe(sqlContent);
     console.log(`✅ Successfully executed: ${path.basename(filePath)}\n`);
   } catch (error) {
@@ -48,22 +48,22 @@ async function executeSqlFile(filePath) {
 }
 
 async function main() {
-  const storedProcedureDir = path.join(__dirname, "../storedprocedures");
+  const storedProcedureDir = path.join(__dirname, '../storedprocedures');
 
   try {
     const sqlFiles = await getFilesRecursively(storedProcedureDir);
     sqlFiles.sort();
 
     console.log(`Found ${sqlFiles.length} SQL 💉 files. Starting execution...`);
-    console.log("--------------------------------------------------------");
+    console.log('--------------------------------------------------------');
 
     for (const file of sqlFiles) {
       await executeSqlFile(file);
     }
 
-    console.log("All SQL files executed successfully 😀");
+    console.log('All SQL files executed successfully 😀');
   } catch (error) {
-    console.error("Error during execution:", error);
+    console.error('Error during execution:', error);
   } finally {
     await prisma.$disconnect();
   }

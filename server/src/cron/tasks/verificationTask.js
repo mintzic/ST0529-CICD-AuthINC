@@ -1,9 +1,9 @@
-require("dotenv").config();
-const prisma = require("../../models/prisma");
-const validator = require("validator");
-const { sendVerification } = require("../../controllers/mailController");
-const fetchUserDataFromRelatedTables = require("../recursiveFetch");
-const { decryptData } = require("../../utils/decryptData");
+require('dotenv').config();
+const prisma = require('../../models/prisma');
+const validator = require('validator');
+const { sendVerification } = require('../../controllers/mailController');
+const fetchUserDataFromRelatedTables = require('../recursiveFetch');
+const { decryptData } = require('../../lib/decryptData');
 
 module.exports.verifyTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;
@@ -15,29 +15,29 @@ module.exports.verifyTask = async (task) => {
   });
 
   const defaultEmailContent = {
-    subject: "AuthINC Verification 🌱",
-    text: "Please verify your email address",
+    subject: 'AuthINC Verification 🌱',
+    text: 'Please verify your email address',
     html: {
-      header: `Verify your email for ${site?.site_name || "Your Site"}`,
-      greeting: "Dear Sir/Madam,",
+      header: `Verify your email for ${site?.site_name || 'Your Site'}`,
+      greeting: 'Dear Sir/Madam,',
       body: `
         <p style="line-height: 140%">
           You have requested to verify your email address for ${
-            site?.site_name || "this site"
+            site?.site_name || 'this site'
           }. Please click the link below to verify your email address.
         </p>`,
       URL: payload.content,
-      footer: "Thank you for choosing AuthINC",
-      credits: "Powered by AuthINC",
+      footer: 'Thank you for choosing AuthINC',
+      credits: 'Powered by AuthINC',
     },
   };
 
-  if (typeof payload.data[0] === "string") {
+  if (typeof payload.data[0] === 'string') {
     await verifyByEmail();
   } else if (user_id !== null || record_id !== null) {
     await verifyById();
   } else {
-    return Promise.reject("Invalid data");
+    return Promise.reject('Invalid data');
   }
 
   async function verifyById() {
@@ -46,11 +46,7 @@ module.exports.verifyTask = async (task) => {
 
       if (um_task.table_name && um_task.pk_name) {
         const primaryKeyValue = record_id === null ? user_id : record_id;
-        const data = await fetchUserDataFromRelatedTables(
-          um_task.table_name,
-          um_task.pk_name,
-          primaryKeyValue,
-        );
+        const data = await fetchUserDataFromRelatedTables(um_task.table_name, um_task.pk_name, primaryKeyValue);
         email = data[0].email;
       } else if (user_id !== null) {
         const user = await prisma.um_user.findFirst({
@@ -59,21 +55,21 @@ module.exports.verifyTask = async (task) => {
         });
         email = user?.email;
       } else {
-        return Promise.reject("Invalid data");
+        return Promise.reject('Invalid data');
       }
 
-      console.log("Email sent: ", email, payload);
+      console.log('Email sent: ', email, payload);
 
       await sendVerification(email, defaultEmailContent, (error, info) => {
         if (error) {
           throw error;
         } else {
-          console.log("Email sent: " + info.response);
+          console.log('Email sent: ' + info.response);
         }
       });
     } catch (error) {
       console.error(error);
-      return Promise.reject("Error in verifyById");
+      return Promise.reject('Error in verifyById');
     }
   }
 
@@ -82,21 +78,21 @@ module.exports.verifyTask = async (task) => {
       const email = payload.data[0];
 
       if (!validator.isEmail(email)) {
-        return Promise.reject("Invalid email address");
+        return Promise.reject('Invalid email address');
       }
 
-      console.log("Email sent: ", email, payload);
+      console.log('Email sent: ', email, payload);
 
       await sendVerification(email, defaultEmailContent, (error, info) => {
         if (error) {
           throw error;
         } else {
-          console.log("Email sent: " + info.response);
+          console.log('Email sent: ' + info.response);
         }
       });
     } catch (error) {
       console.error(error);
-      return Promise.reject("Error in verifyByEmail");
+      return Promise.reject('Error in verifyByEmail');
     }
   }
 };
