@@ -3,7 +3,7 @@ const prisma = require("../../models/prisma");
 const validator = require("validator");
 const { sendVerification } = require("../../controllers/mailController");
 const fetchUserDataFromRelatedTables = require("../recursiveFetch");
-const { decryptData } = require("../../utils/decryptData");
+const { decryptData } = require("../../lib/decryptData");
 
 module.exports.verifyTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;
@@ -46,11 +46,7 @@ module.exports.verifyTask = async (task) => {
 
       if (um_task.table_name && um_task.pk_name) {
         const primaryKeyValue = record_id === null ? user_id : record_id;
-        const data = await fetchUserDataFromRelatedTables(
-          um_task.table_name,
-          um_task.pk_name,
-          primaryKeyValue,
-        );
+        const data = await fetchUserDataFromRelatedTables(um_task.table_name, um_task.pk_name, primaryKeyValue);
         email = data[0].email;
       } else if (user_id !== null) {
         const user = await prisma.um_user.findFirst({
