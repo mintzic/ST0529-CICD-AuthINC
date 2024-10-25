@@ -1,5 +1,5 @@
 // Monitoring multiple failed password attempts within the last hour.
-const prisma = require('../models/prisma');
+const prisma = require('../../models/prisma');
 
 module.exports.getFailedLoginsFromLastHour = async function () {
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
