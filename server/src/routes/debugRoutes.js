@@ -9,11 +9,11 @@ const logRequestMiddleware = require('../middleware/logRequestMiddleware');
 const upload = multer();
 
 router.post(
-	'/m/i',
-	upload.single('file'),
-	mailController.getEmails,
-	mailController.createInviteTask,
-	logRequestMiddleware.logRequestMiddleware
+  '/m/i',
+  upload.single('file'),
+  mailController.getEmails,
+  mailController.createInviteTask,
+  logRequestMiddleware.logRequestMiddleware
 );
 router.post('/m/c', mailController.createEmailTask, logRequestMiddleware.logRequestMiddleware);
 router.post('/m/r', mailController.createResetPasswordTask, logRequestMiddleware.logRequestMiddleware);

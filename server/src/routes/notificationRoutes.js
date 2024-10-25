@@ -22,47 +22,47 @@ router.get('/s/c', siteMiddleware.getSiteIdBySiteApiKey, notificationController.
 router.get('/s/t/c', siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteTypeCategory);
 
 router.post(
-	'/',
-	jwtMiddleware.verifyToken,
-	notificationController.createNotificationTask,
-	logRequestMiddleware.logRequestMiddleware
+  '/',
+  jwtMiddleware.verifyToken,
+  notificationController.createNotificationTask,
+  logRequestMiddleware.logRequestMiddleware
 );
 
 router.get('/a/c', jwtMiddleware.verifyToken, roleController.checkAdmin, roleController.getResult);
 
 router.post(
-	'/s/n',
-	jwtMiddleware.verifyToken,
-	notificationController.createNotificationTask,
-	logRequestMiddleware.logRequestMiddleware
+  '/s/n',
+  jwtMiddleware.verifyToken,
+  notificationController.createNotificationTask,
+  logRequestMiddleware.logRequestMiddleware
 );
 
 router.post(
-	'/s',
-	jwtMiddleware.verifyToken,
-	notificationController.createNotificationTask,
-	logRequestMiddleware.logRequestMiddleware
+  '/s',
+  jwtMiddleware.verifyToken,
+  notificationController.createNotificationTask,
+  logRequestMiddleware.logRequestMiddleware
 );
 router.delete(
-	'/',
-	jwtMiddleware.verifyToken,
-	siteMiddleware.getSiteIdBySiteApiKey,
-	notificationController.deleteNotification,
-	logRequestMiddleware.logRequestMiddleware
+  '/',
+  jwtMiddleware.verifyToken,
+  siteMiddleware.getSiteIdBySiteApiKey,
+  notificationController.deleteNotification,
+  logRequestMiddleware.logRequestMiddleware
 );
 router.delete(
-	'/c',
-	jwtMiddleware.verifyToken,
-	siteMiddleware.getSiteIdBySiteApiKey,
-	notificationController.deleteNotificationCategory,
-	logRequestMiddleware.logRequestMiddleware
+  '/c',
+  jwtMiddleware.verifyToken,
+  siteMiddleware.getSiteIdBySiteApiKey,
+  notificationController.deleteNotificationCategory,
+  logRequestMiddleware.logRequestMiddleware
 );
 router.delete(
-	'/t',
-	jwtMiddleware.verifyToken,
-	siteMiddleware.getSiteIdBySiteApiKey,
-	notificationController.deleteNotificationType,
-	logRequestMiddleware.logRequestMiddleware
+  '/t',
+  jwtMiddleware.verifyToken,
+  siteMiddleware.getSiteIdBySiteApiKey,
+  notificationController.deleteNotificationType,
+  logRequestMiddleware.logRequestMiddleware
 );
 
 module.exports = router;

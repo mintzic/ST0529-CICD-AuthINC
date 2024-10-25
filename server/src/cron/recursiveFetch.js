@@ -1,23 +1,23 @@
 const prisma = require('../models/prisma');
 
 async function fetchUserDataFromRelatedTables(tableName, primaryKey, primaryKeyValue, visitedTables = new Set()) {
-	if (visitedTables.has(tableName)) {
-		return;
-	}
+  if (visitedTables.has(tableName)) {
+    return;
+  }
 
-	visitedTables.add(tableName);
+  visitedTables.add(tableName);
 
-	// Fetch the data from the current table
-	const tableData = await prisma.$queryRawUnsafe(
-		`
+  // Fetch the data from the current table
+  const tableData = await prisma.$queryRawUnsafe(
+    `
     SELECT * FROM "${tableName}" WHERE "${primaryKey}" = $1
   `,
-		primaryKeyValue
-	);
+    primaryKeyValue
+  );
 
-	// Get the relations for the current table
-	const relations = await prisma.$queryRawUnsafe(
-		`
+  // Get the relations for the current table
+  const relations = await prisma.$queryRawUnsafe(
+    `
     SELECT
       tc.table_name AS "tableName",
       kcu.column_name AS "columnName",
@@ -33,43 +33,43 @@ async function fetchUserDataFromRelatedTables(tableName, primaryKey, primaryKeyV
       tc.constraint_type = 'FOREIGN KEY'
       AND tc.table_name = $1
   `,
-		tableName
-	);
+    tableName
+  );
 
-	// Process related tables
-	for (const relation of relations) {
-		const relatedTableName = relation.referencedTableName; // The table that is related
-		const relatedColumnName = relation.referencedColumnName; // The column in the related table
+  // Process related tables
+  for (const relation of relations) {
+    const relatedTableName = relation.referencedTableName; // The table that is related
+    const relatedColumnName = relation.referencedColumnName; // The column in the related table
 
-		// Fetch related data
-		const relatedData = await prisma.$queryRawUnsafe(
-			`
+    // Fetch related data
+    const relatedData = await prisma.$queryRawUnsafe(
+      `
       SELECT * FROM "${relatedTableName}" WHERE "${relatedColumnName}" = $1
     `,
-			primaryKeyValue
-		);
+      primaryKeyValue
+    );
 
-		// Check if the related table is `um_user` or if it contains `user_id`
-		if (relatedTableName === 'um_user') {
-			// Fetch user data from `um_user`
-			const userData = await prisma.$queryRawUnsafe(
-				`
+    // Check if the related table is `um_user` or if it contains `user_id`
+    if (relatedTableName === 'um_user') {
+      // Fetch user data from `um_user`
+      const userData = await prisma.$queryRawUnsafe(
+        `
         SELECT * FROM "um_user" WHERE "user_id" = $1
       `,
-				primaryKeyValue
-			);
+        primaryKeyValue
+      );
 
-			//   console.log("User Data:", userData);
-			return userData;
-		}
+      //   console.log("User Data:", userData);
+      return userData;
+    }
 
-		// Recursively fetch data from related tables
-		for (const row of relatedData) {
-			await fetchUserDataFromRelatedTables(relatedTableName, relatedColumnName, row[relatedColumnName], visitedTables);
-		}
-	}
+    // Recursively fetch data from related tables
+    for (const row of relatedData) {
+      await fetchUserDataFromRelatedTables(relatedTableName, relatedColumnName, row[relatedColumnName], visitedTables);
+    }
+  }
 
-	return tableData;
+  return tableData;
 }
 
 module.exports = fetchUserDataFromRelatedTables;
