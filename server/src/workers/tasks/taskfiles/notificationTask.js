@@ -1,7 +1,7 @@
 require('dotenv').config();
-const { createNotification } = require('../../controllers/notificationController');
-const { getUserSiteRoleId, getUserSiteRoleIdForAdmin } = require('../../models/notification');
-const { decryptData } = require('../../lib/decryptData');
+const { createNotification } = require('../../../controllers/notificationController');
+const { getUserSiteRoleId, getUserSiteRoleIdForAdmin } = require('../../../models/notification');
+const { decryptData } = require('../../../lib/decryptData');
 
 module.exports.notificationTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;
