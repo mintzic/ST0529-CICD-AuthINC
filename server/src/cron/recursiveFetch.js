@@ -1,11 +1,6 @@
-const prisma = require("../models/prisma");
+const prisma = require('../models/prisma');
 
-async function fetchUserDataFromRelatedTables(
-  tableName,
-  primaryKey,
-  primaryKeyValue,
-  visitedTables = new Set(),
-) {
+async function fetchUserDataFromRelatedTables(tableName, primaryKey, primaryKeyValue, visitedTables = new Set()) {
   if (visitedTables.has(tableName)) {
     return;
   }
@@ -17,7 +12,7 @@ async function fetchUserDataFromRelatedTables(
     `
     SELECT * FROM "${tableName}" WHERE "${primaryKey}" = $1
   `,
-    primaryKeyValue,
+    primaryKeyValue
   );
 
   // Get the relations for the current table
@@ -38,7 +33,7 @@ async function fetchUserDataFromRelatedTables(
       tc.constraint_type = 'FOREIGN KEY'
       AND tc.table_name = $1
   `,
-    tableName,
+    tableName
   );
 
   // Process related tables
@@ -51,17 +46,17 @@ async function fetchUserDataFromRelatedTables(
       `
       SELECT * FROM "${relatedTableName}" WHERE "${relatedColumnName}" = $1
     `,
-      primaryKeyValue,
+      primaryKeyValue
     );
 
     // Check if the related table is `um_user` or if it contains `user_id`
-    if (relatedTableName === "um_user") {
+    if (relatedTableName === 'um_user') {
       // Fetch user data from `um_user`
       const userData = await prisma.$queryRawUnsafe(
         `
         SELECT * FROM "um_user" WHERE "user_id" = $1
       `,
-        primaryKeyValue,
+        primaryKeyValue
       );
 
       //   console.log("User Data:", userData);
@@ -70,12 +65,7 @@ async function fetchUserDataFromRelatedTables(
 
     // Recursively fetch data from related tables
     for (const row of relatedData) {
-      await fetchUserDataFromRelatedTables(
-        relatedTableName,
-        relatedColumnName,
-        row[relatedColumnName],
-        visitedTables,
-      );
+      await fetchUserDataFromRelatedTables(relatedTableName, relatedColumnName, row[relatedColumnName], visitedTables);
     }
   }
 

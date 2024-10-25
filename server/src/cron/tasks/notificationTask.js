@@ -1,7 +1,7 @@
-require("dotenv").config();
-const { createNotification } = require("../../controllers/notificationController");
-const { getUserSiteRoleId, getUserSiteRoleIdForAdmin } = require("../../models/notification");
-const { decryptData } = require("../../utils/decryptData");
+require('dotenv').config();
+const { createNotification } = require('../../controllers/notificationController');
+const { getUserSiteRoleId, getUserSiteRoleIdForAdmin } = require('../../models/notification');
+const { decryptData } = require('../../lib/decryptData');
 
 module.exports.notificationTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;
@@ -10,7 +10,7 @@ module.exports.notificationTask = async (task) => {
   try {
     const user_site_role_permission_id =
       (await getUserSiteRoleId(user_id, payload.siteId)) || (await getUserSiteRoleIdForAdmin(user_id));
-    console.log("User site role permission id", user_site_role_permission_id);
+    console.log('User site role permission id', user_site_role_permission_id);
 
     // console.log("Notification task", [
     //   user_site_role_permission_id,
@@ -31,6 +31,6 @@ module.exports.notificationTask = async (task) => {
     );
   } catch (error) {
     console.error(error);
-    return Promise.reject("Error in notificationTask");
+    return Promise.reject('Error in notificationTask');
   }
 };

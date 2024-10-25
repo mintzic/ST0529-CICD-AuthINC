@@ -1,9 +1,9 @@
-require("dotenv").config();
-const prisma = require("../../models/prisma");
-const validator = require("validator");
-const { sendResetPassword } = require("../../controllers/mailController");
-const fetchUserDataFromRelatedTables = require("../recursiveFetch");
-const { decryptData } = require("../../utils/decryptData");
+require('dotenv').config();
+const prisma = require('../../models/prisma');
+const validator = require('validator');
+const { sendResetPassword } = require('../../controllers/mailController');
+const fetchUserDataFromRelatedTables = require('../recursiveFetch');
+const { decryptData } = require('../../lib/decryptData');
 
 module.exports.resetPasswdTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;
@@ -26,31 +26,31 @@ module.exports.resetPasswdTask = async (task) => {
   });
 
   const defaultEmailContent = {
-    subject: "AuthINC Password Reset 🌱",
-    text: "You have requested to reset your password",
+    subject: 'AuthINC Password Reset 🌱',
+    text: 'You have requested to reset your password',
     html: {
-      header: `Reset your password for ${site?.site_name || "Your Site"}`,
-      greeting: `Dear ${profile?.profile_name || "Sir/Madam"},`,
+      header: `Reset your password for ${site?.site_name || 'Your Site'}`,
+      greeting: `Dear ${profile?.profile_name || 'Sir/Madam'},`,
       body: `
         <p style="line-height: 140%">
           We received a request to reset the password for your ${
-            site?.site_name || "site"
+            site?.site_name || 'site'
           } account associated with this email
           address. If you made this request, please follow the instructions below to reset your password. If you
           did not request a password reset, please ignore this email.
         </p>`,
       URL: payload.content,
-      footer: "Thank you for choosing AuthINC",
-      credits: "Powered by AuthINC",
+      footer: 'Thank you for choosing AuthINC',
+      credits: 'Powered by AuthINC',
     },
   };
 
-  if (typeof payload.data[0] === "string") {
+  if (typeof payload.data[0] === 'string') {
     await resetPwdByEmail();
   } else if (user_id !== null || record_id !== null) {
     await resetPwdById();
   } else {
-    return Promise.reject("Invalid data");
+    return Promise.reject('Invalid data');
   }
 
   async function resetPwdById() {
@@ -68,21 +68,21 @@ module.exports.resetPasswdTask = async (task) => {
         });
         email = user?.email;
       } else {
-        return Promise.reject("Invalid data");
+        return Promise.reject('Invalid data');
       }
 
-      console.log("Email sent: ", email, payload);
+      console.log('Email sent: ', email, payload);
 
       await sendResetPassword(email, defaultEmailContent, (error, info) => {
         if (error) {
           throw error;
         } else {
-          console.log("Email sent: " + info.response);
+          console.log('Email sent: ' + info.response);
         }
       });
     } catch (error) {
       console.error(error);
-      return Promise.reject("Error in resetPwdById");
+      return Promise.reject('Error in resetPwdById');
     }
   }
 
@@ -91,21 +91,21 @@ module.exports.resetPasswdTask = async (task) => {
       const email = payload.data[0];
 
       if (!validator.isEmail(email)) {
-        return Promise.reject("Invalid email address");
+        return Promise.reject('Invalid email address');
       }
 
-      console.log("Email sent: ", email, payload);
+      console.log('Email sent: ', email, payload);
 
       await sendResetPassword(email, defaultEmailContent, (error, info) => {
         if (error) {
           throw error;
         } else {
-          console.log("Email sent: " + info.response);
+          console.log('Email sent: ' + info.response);
         }
       });
     } catch (error) {
       console.error(error);
-      return Promise.reject("Error in resetPwdByEmail");
+      return Promise.reject('Error in resetPwdByEmail');
     }
   }
 };

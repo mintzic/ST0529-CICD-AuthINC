@@ -1,4 +1,4 @@
-const prisma = require("./prisma");
+const prisma = require('./prisma');
 
 module.exports.createNotification = async (
   notification_user_id,
@@ -20,9 +20,9 @@ module.exports.createNotification = async (
         )
       `;
 
-    return Promise.resolve("Notification created successfully");
+    return Promise.resolve('Notification created successfully');
   } catch (error) {
-    console.log("Error creating notification", error);
+    console.log('Error creating notification', error);
     return Promise.reject(error);
   }
 };
@@ -73,8 +73,8 @@ module.exports.getAllUsersFromSite = async (site_id) => {
 
     return userIds;
   } catch (error) {
-    console.error("Error retrieving users from site:", error);
-    throw new Error("Error retrieving users from site");
+    console.error('Error retrieving users from site:', error);
+    throw new Error('Error retrieving users from site');
   }
 };
 
@@ -152,9 +152,9 @@ module.exports.deleteNotification = async (notification_id, user_id, site_id) =>
       )
     `;
 
-    return Promise.resolve("Notification deleted successfully");
+    return Promise.resolve('Notification deleted successfully');
   } catch (error) {
-    console.error("Error deleting notification:", error);
+    console.error('Error deleting notification:', error);
     return Promise.reject(error);
   } finally {
     await prisma.$disconnect();
@@ -171,9 +171,9 @@ module.exports.deleteNotificationCategory = async (category_id, user_id, site_id
       )
     `;
 
-    return Promise.resolve("Category deleted successfully");
+    return Promise.resolve('Category deleted successfully');
   } catch (error) {
-    console.error("Error deleting category:", error);
+    console.error('Error deleting category:', error);
     return Promise.reject(error);
   } finally {
     await prisma.$disconnect();
@@ -190,9 +190,9 @@ module.exports.deleteNotificationType = async (type_id, user_id, site_id) => {
       )
     `;
 
-    return Promise.resolve("Type deleted successfully");
+    return Promise.resolve('Type deleted successfully');
   } catch (error) {
-    console.error("Error deleting type:", error);
+    console.error('Error deleting type:', error);
     return Promise.reject(error);
   } finally {
     await prisma.$disconnect();
@@ -206,7 +206,7 @@ module.exports.getAllNotifications = async (cursor, take = 10) => {
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
-        notification_id: "desc",
+        notification_id: 'desc',
       },
     });
 
@@ -256,7 +256,7 @@ module.exports.getNotificationByType = async (type, cursor, take = 10) => {
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
-        notification_id: "desc",
+        notification_id: 'desc',
       },
     });
 
@@ -290,7 +290,7 @@ module.exports.getNotificationByCategory = async (category, cursor, take = 10) =
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
-        notification_id: "desc",
+        notification_id: 'desc',
       },
     });
 
@@ -336,7 +336,7 @@ module.exports.getNotificationByTypeCategory = async (type, category, cursor, ta
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
-        notification_id: "desc",
+        notification_id: 'desc',
       },
     });
 
@@ -368,7 +368,7 @@ module.exports.getNotificationBySite = async (site_id, cursor, take = 10) => {
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
-        notification_id: "desc",
+        notification_id: 'desc',
       },
     });
 
@@ -412,7 +412,7 @@ module.exports.getNotificationBySiteType = async (site_id, type, cursor, take = 
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
-        notification_id: "desc",
+        notification_id: 'desc',
       },
     });
 
@@ -456,7 +456,7 @@ module.exports.getNotificationBySiteCategory = async (site_id, category, cursor,
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
-        notification_id: "desc",
+        notification_id: 'desc',
       },
     });
 
@@ -486,7 +486,7 @@ module.exports.getNotificationBySiteTypeCategory = async (site_id, type, categor
       where: { type_name: type },
       select: { type_id: true },
     });
-    console.log("type_id in model: " + typeData.type_id);
+    console.log('type_id in model: ' + typeData.type_id);
 
     if (!typeData) {
       throw new Error(`Notification type '${type}' not found`);
@@ -501,7 +501,7 @@ module.exports.getNotificationBySiteTypeCategory = async (site_id, type, categor
       throw new Error(`Notification category '${category}' not found`);
     }
 
-    console.log("category_id in model: " + categoryData.category_id);
+    console.log('category_id in model: ' + categoryData.category_id);
     const notifications = await prisma.um_notification_user_site.findMany({
       where: {
         user_notification_id: { in: userPermissionsIds },
@@ -512,7 +512,7 @@ module.exports.getNotificationBySiteTypeCategory = async (site_id, type, categor
       take: take || 10,
       skip: cursor ? 1 : 0,
       orderBy: {
-        notification_id: "desc",
+        notification_id: 'desc',
       },
     });
 

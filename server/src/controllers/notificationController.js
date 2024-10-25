@@ -1,5 +1,5 @@
-const model = require("../models/notification");
-const taskModel = require("../models/tasks");
+const model = require('../models/notification');
+const taskModel = require('../models/tasks');
 
 module.exports.createNotificationTask = async function (req, res, next) {
   try {
@@ -8,22 +8,22 @@ module.exports.createNotificationTask = async function (req, res, next) {
     let user_ids = req.body.user_ids || [];
 
     if (!type_name || !category_name || !content || !priority || !user_id || !site_id) {
-      res.locals.error = [400, "Missing required fields", "Missing required fields"];
+      res.locals.error = [400, 'Missing required fields', 'Missing required fields'];
       return next();
     }
 
     if (!user_ids) {
       user_ids = await model.getAllUsersFromSite(site_id);
-      console.log("User IDs: ", user_ids);
+      console.log('User IDs: ', user_ids);
     }
     // Adding the super admin (user_id) and removing duplicates using a Set
     user_ids = Array.from(new Set([...user_ids, user_id]));
-    console.log("User IDs: ", user_ids);
+    console.log('User IDs: ', user_ids);
 
     const data = {
-      taskName: "sendNotification",
-      tableName: "um_user",
-      pkName: "user_id",
+      taskName: 'sendNotification',
+      tableName: 'um_user',
+      pkName: 'user_id',
       payload: {
         content: content,
         data: user_ids,
@@ -38,10 +38,10 @@ module.exports.createNotificationTask = async function (req, res, next) {
     // console.log("Received Controller: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.locals.success = "Notification created successfully";
+    res.locals.success = 'Notification created successfully';
     next();
   } catch (error) {
-    res.locals.error = [500, "Error creating notification", error];
+    res.locals.error = [500, 'Error creating notification', error];
     next();
   }
 };
@@ -51,7 +51,7 @@ module.exports.getAllTypes = async function (req, res) {
     const types = await model.getAllTypes();
     res.status(200).json(types);
   } catch (error) {
-    res.status(500).send("Error fetching types");
+    res.status(500).send('Error fetching types');
   }
 };
 
@@ -60,7 +60,7 @@ module.exports.getAllCategories = async function (req, res) {
     const categories = await model.getAllCategories();
     res.status(200).json(categories);
   } catch (error) {
-    res.status(500).send("Error fetching categories");
+    res.status(500).send('Error fetching categories');
   }
 };
 
@@ -69,7 +69,7 @@ module.exports.getNotificationLength = async function (req, res) {
     const length = await model.getNotificationLength();
     res.status(200).json(length);
   } catch (error) {
-    res.status(500).send("Error fetching notification length");
+    res.status(500).send('Error fetching notification length');
   }
 };
 
@@ -84,7 +84,7 @@ module.exports.createNotification = async function (
   try {
     return await model.createNotification(notification_user_id, user_id, site_id, type_name, content, category_type);
   } catch (error) {
-    console.error("Error creating notification", error);
+    console.error('Error creating notification', error);
     return Promise.reject(error);
   }
 };
@@ -95,10 +95,10 @@ module.exports.deleteNotification = async function (req, res, next) {
     const { notification_id } = req.body;
 
     await model.deleteNotification(notification_id, user_id, site_id);
-    res.locals.success = "Notification deleted successfully";
+    res.locals.success = 'Notification deleted successfully';
     next();
   } catch (error) {
-    res.locals.error = [500, "Error deleting notification", error];
+    res.locals.error = [500, 'Error deleting notification', error];
     next();
   }
 };
@@ -110,10 +110,10 @@ module.exports.deleteNotificationCategory = async function (req, res, next) {
     const category_id = await model.getCategoryId(category);
 
     await model.deleteNotificationCategory(category_id, user_id, site_id);
-    res.locals.success = "Notification category deleted successfully";
+    res.locals.success = 'Notification category deleted successfully';
     next();
   } catch (error) {
-    res.locals.error = [500, "Error deleting notification category", error];
+    res.locals.error = [500, 'Error deleting notification category', error];
     next();
   }
 };
@@ -125,10 +125,10 @@ module.exports.deleteNotificationType = async function (req, res, next) {
     const type_id = await model.getTypeId(type);
 
     await model.deleteNotificationType(type_id, user_id, site_id);
-    res.locals.success = "Notification type deleted successfully";
+    res.locals.success = 'Notification type deleted successfully';
     next();
   } catch (error) {
-    res.locals.error = [500, "Error deleting notification type", error];
+    res.locals.error = [500, 'Error deleting notification type', error];
     next();
   }
 };
@@ -140,7 +140,7 @@ module.exports.getAllNotifications = async function (req, res) {
     const notifications = await model.getAllNotifications(parseInt(cursor), parseInt(take));
     res.status(200).json(notifications);
   } catch (error) {
-    res.status(500).send("Error fetching notifications");
+    res.status(500).send('Error fetching notifications');
   }
 };
 
@@ -151,7 +151,7 @@ module.exports.getNotificationById = async function (req, res) {
     const notification = await model.getNotificationById(parseInt(notification_id));
     res.status(200).json(notification);
   } catch (error) {
-    res.status(500).send("Error fetching notification");
+    res.status(500).send('Error fetching notification');
   }
 };
 
@@ -162,7 +162,7 @@ module.exports.getNotificationByType = async function (req, res) {
     const notification = await model.getNotificationByType(type, parseInt(cursor), parseInt(take));
     res.status(200).json(notification);
   } catch (error) {
-    res.status(500).send("Error fetching notification");
+    res.status(500).send('Error fetching notification');
   }
 };
 
@@ -173,7 +173,7 @@ module.exports.getNotificationByCategory = async function (req, res) {
     const notification = await model.getNotificationByCategory(category, parseInt(cursor), parseInt(take));
     res.status(200).json(notification);
   } catch (error) {
-    res.status(500).send("Error fetching notification");
+    res.status(500).send('Error fetching notification');
   }
 };
 
@@ -184,7 +184,7 @@ module.exports.getNotificationByTypeCategory = async function (req, res) {
     const notification = await model.getNotificationByTypeCategory(type, category, parseInt(cursor), parseInt(take));
     res.status(200).json(notification);
   } catch (error) {
-    res.status(500).send("Error fetching notification");
+    res.status(500).send('Error fetching notification');
   }
 };
 
@@ -196,7 +196,7 @@ module.exports.getNotificationBySite = async function (req, res) {
     const notification = await model.getNotificationBySite(parseInt(site_id), parseInt(cursor), parseInt(take));
     res.status(200).json(notification);
   } catch (error) {
-    res.status(500).send("Error fetching notification");
+    res.status(500).send('Error fetching notification');
   }
 };
 
@@ -213,7 +213,7 @@ module.exports.getNotificationBySiteType = async function (req, res) {
     );
     res.status(200).json(notification);
   } catch (error) {
-    res.status(500).send("Error fetching notification");
+    res.status(500).send('Error fetching notification');
   }
 };
 
@@ -230,12 +230,12 @@ module.exports.getNotificationBySiteCategory = async function (req, res) {
     );
     res.status(200).json(notification);
   } catch (error) {
-    res.status(500).send("Error fetching notification");
+    res.status(500).send('Error fetching notification');
   }
 };
 
 module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
-  console.log("Running getNotificationBySiteTypeCategory");
+  console.log('Running getNotificationBySiteTypeCategory');
   try {
     const { type, category, cursor, take } = req.query;
 
@@ -245,7 +245,7 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
     // Validation and sanitization
     const site_id = res.locals.site_id;
     if (!site_id) {
-      return res.status(400).send("Site ID is missing");
+      return res.status(400).send('Site ID is missing');
     }
 
     const filteredType = type ? type : undefined;
@@ -254,7 +254,7 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
     const parsedTake = parseInt(take, 10);
 
     if (isNaN(parsedTake)) {
-      return res.status(400).send("Invalid take parameter");
+      return res.status(400).send('Invalid take parameter');
     }
 
     console.log(filteredType);
@@ -268,8 +268,8 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
 
     res.status(200).json(notifications);
   } catch (error) {
-    console.error("Error fetching notifications:", error.message);
-    res.status(500).send("Error fetching notifications");
+    console.error('Error fetching notifications:', error.message);
+    res.status(500).send('Error fetching notifications');
   }
 };
 
@@ -280,6 +280,6 @@ module.exports.getAllUsersFromSite = async function (req, res) {
     const users = await model.getAllUsersFromSite(parseInt(site_id));
     res.status(200).json(users);
   } catch (error) {
-    res.status(500).send("Error fetching users");
+    res.status(500).send('Error fetching users');
   }
 };
