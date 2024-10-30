@@ -1,9 +1,9 @@
 require('dotenv').config();
-const prisma = require('../../models/prisma');
+const prisma = require('../../../models/prisma');
 const validator = require('validator');
-const { sendResetPassword } = require('../../controllers/mailController');
-const fetchUserDataFromRelatedTables = require('../recursiveFetch');
-const { decryptData } = require('../../lib/decryptData');
+const { sendResetPassword } = require('../../../controllers/mailController');
+const fetchUserDataFromRelatedTables = require('../../../lib/recursiveFetch');
+const { decryptData } = require('../../../lib/decryptData');
 
 module.exports.resetPasswdTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;
