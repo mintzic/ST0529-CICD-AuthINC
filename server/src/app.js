@@ -14,6 +14,8 @@ const { initializeWorkers } = require('./workers/runner');
 // Initialize the background workers
 initializeWorkers();
 
+app.set('trust proxy', 1);
+
 const app = express();
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
