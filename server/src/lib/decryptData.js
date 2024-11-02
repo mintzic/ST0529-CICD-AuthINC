@@ -1,7 +1,15 @@
 require('dotenv').config();
 const openpgp = require('openpgp');
 
-module.exports.decryptData = async (encryptedBase64, passphrase) => {
+/**
+ * Decrypts a base64 encoded string using a passphrase.
+ *
+ * @param {string} encryptedBase64 - The base64 encoded string to decrypt.
+ * @param {string} passphrase - The passphrase used to decrypt the data.
+ * @returns {Promise<Object>} - A promise that resolves to the decrypted JSON object.
+ * @throws {Error} - Throws an error if decryption fails.
+ */
+async function decryptData(encryptedBase64, passphrase) {
   try {
     // Decode the base64 string
     const encryptedBinary = Buffer.from(encryptedBase64, 'base64');
@@ -24,4 +32,6 @@ module.exports.decryptData = async (encryptedBase64, passphrase) => {
     console.error('Decryption failed:', error);
     throw error;
   }
-};
+}
+
+module.exports = decryptData;
