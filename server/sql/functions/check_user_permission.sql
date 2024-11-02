@@ -1,7 +1,7 @@
 CREATE OR REPLACE FUNCTION check_user_permission(
     p_user_id INT,
     p_site_id INT,
-    p_permission_array TEXT[],  -- ['read', 'create', 'update', 'delete']
+    p_permission_array TEXT[] DEFAULT ARRAY[]::TEXT[],  -- Empty array for role-only check
     p_role_patterns TEXT[] DEFAULT ARRAY['superadmin', 'admin', 'manager'],
     p_check_mode TEXT DEFAULT 'ALL'  -- 'ALL' or 'ANY'
 )
@@ -25,18 +25,15 @@ BEGIN
         RAISE EXCEPTION 'User with id % does not exist', p_user_id;
     END IF;
 
-    -- Check if the permission array is empty
-    IF array_length(p_permission_array, 1) IS NULL THEN
-        RAISE EXCEPTION 'Permission array is empty';
+    -- Validate permissions if array is not empty
+    IF array_length(p_permission_array, 1) > 0 THEN
+        FOREACH v_permission IN ARRAY p_permission_array
+        LOOP
+            IF lower(v_permission) NOT IN ('read', 'create', 'update', 'delete') THEN
+                RAISE EXCEPTION 'Invalid permission: %. Must be one of: read, create, update, delete', v_permission;
+            END IF;
+        END LOOP;
     END IF;
-
-    -- Validate permissions
-    FOREACH v_permission IN ARRAY p_permission_array
-    LOOP
-        IF lower(v_permission) NOT IN ('read', 'create', 'update', 'delete') THEN
-            RAISE EXCEPTION 'Invalid permission: %. Must be one of: read, create, update, delete', v_permission;
-        END IF;
-    END LOOP;
 
     -- Build the role pattern check dynamically
     FOREACH v_role_pattern IN ARRAY p_role_patterns
@@ -46,6 +43,19 @@ BEGIN
         END IF;
         v_role_check := v_role_check || format('lower(r.role_name) LIKE ''%%%s%%''', lower(v_role_pattern));
     END LOOP;
+
+    -- If permission array is empty, just check for role
+    IF array_length(p_permission_array, 1) IS NULL OR array_length(p_permission_array, 1) = 0 THEN
+        RETURN EXISTS (
+            SELECT 1
+            FROM um_user_site_role_permission usr
+            JOIN um_role_permission rp ON usr.role_permission_id = rp.role_permission_id
+            JOIN um_role r ON rp.role_id = r.role_id
+            WHERE usr.user_id = p_user_id 
+            AND usr.site_id = p_site_id 
+            AND (' || v_role_check || ')
+        );
+    END IF;
 
     -- Initialize permission check based on mode
     v_has_permission := CASE WHEN upper(p_check_mode) = 'ALL' THEN TRUE ELSE FALSE END;
