@@ -10,6 +10,5 @@ const server = http.createServer(app);
 setupWebsocket(server);
 
 server.listen(port, function () {
-  // eslint-disable-next-line no-console
   console.log(`App listening on port ${port}`);
 });
