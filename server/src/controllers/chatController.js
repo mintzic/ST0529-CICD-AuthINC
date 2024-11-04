@@ -11,6 +11,17 @@ module.exports.getAllChats = async (req, res) => {
   }
 };
 
+// creating a new chat 
+module.exports.newChatSession = async(req, res) => {
+  const { user_id } = res.locals;
+  try {
+    const chat = await ChatModel.createChatSession(userId);
+    res.json(chat);
+  } catch(error) {
+    res.status(500).json({ error: error.message });
+  }
+}
+
 // retrieving a specific chat 
 module.exports.getUniqueChat = async (req, res) => {
   const { chat_id } = req.params;
@@ -39,7 +50,8 @@ module.exports.deleteChat = async (req, res) => {
   }
 };
 
-exports.deleteMessage = async (req, res) => {
+// delete message
+module.exports.deleteMessage = async (req, res) => {
   const { message_id } = req.params;
   try {
     const message = await chatModel.deleteMessage(message_id);
@@ -49,3 +61,21 @@ exports.deleteMessage = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 };
+
+// uploading file 
+module.exports.uploadFile = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
+
+    const fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    res.json({
+      fileUrl,
+      fileName: req.file.originalname,
+      fileType: req.file.mimetype
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+}

@@ -1,13 +1,15 @@
 require('dotenv').config();
 const http = require('http');
 const app = require('./src/app');
-const setupWebsocket = require('./src/websocket/socket');
+const WebSocketManager = require('./websocket/WebSocketManager');
 
 const port = process.env.PORT || 3000;
 
 const server = http.createServer(app);
+const wss = new Server({ server });
 
-setupWebsocket(server);
+// initalising websocket
+new WebSocketManager(wss);
 
 server.listen(port, function () {
   console.log(`App listening on port ${port}`);
