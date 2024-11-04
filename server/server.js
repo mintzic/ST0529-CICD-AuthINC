@@ -12,6 +12,5 @@ const wss = new Server({ server });
 new WebSocketManager(wss);
 
 server.listen(port, function () {
-  // eslint-disable-next-line no-console
   console.log(`App listening on port ${port}`);
 });
