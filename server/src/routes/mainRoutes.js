@@ -5,12 +5,12 @@ const notificationRoutes = require('./notificationRoutes');
 const mailRoutes = require('./mailRoutes');
 const taskRoutes = require('./taskRoutes');
 const debugRoutes = require('./debugRoutes');
-const chatRoutes = require('./chatRoutes');
+// const chatRoutes = require('./chatRoutes');
 
 router.use('/d', debugRoutes);
 router.use('/n', notificationRoutes);
 router.use('/m', mailRoutes);
 router.use('/t', taskRoutes);
-router.use('/c', chatRoutes);
+// router.use('/c', chatRoutes);
 
 module.exports = router;
