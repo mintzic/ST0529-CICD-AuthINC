@@ -48,10 +48,10 @@ async function executeSqlFile(filePath) {
 }
 
 async function main() {
-  const storedProcedureDir = path.join(__dirname, '../storedprocedures');
+  const sqlDir = path.join(__dirname, '../sql');
 
   try {
-    const sqlFiles = await getFilesRecursively(storedProcedureDir);
+    const sqlFiles = await getFilesRecursively(sqlDir);
     sqlFiles.sort();
 
     console.log(`Found ${sqlFiles.length} SQL 💉 files. Starting execution...`);

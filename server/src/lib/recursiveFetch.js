@@ -1,5 +1,14 @@
 const prisma = require('../models/prisma');
 
+/**
+ * Recursively fetches user data from related tables in a database.
+ *
+ * @param {string} tableName - The name of the table to start fetching data from.
+ * @param {string} primaryKey - The primary key column name of the table.
+ * @param {any} primaryKeyValue - The value of the primary key to fetch data for.
+ * @param {Set<string>} [visitedTables=new Set()] - A set of tables that have already been visited to avoid circular references.
+ * @returns {Promise<Object[]>} - A promise that resolves to an array of user data objects.
+ */
 async function fetchUserDataFromRelatedTables(tableName, primaryKey, primaryKeyValue, visitedTables = new Set()) {
   if (visitedTables.has(tableName)) {
     return;
