@@ -385,6 +385,7 @@ model um_site {
   um_group                        um_group[]
   um_modification_log             um_modification_log[]
   um_oauth_key                    um_oauth_key[]
+  um_personalised_email           um_personalised_email[]
   um_provider_site                um_provider_site[]
   um_request                      um_request[]
   um_request_log                  um_request_log[]
@@ -392,7 +393,6 @@ model um_site {
   um_status                       um_status                         @relation(fields: [status_id], references: [status_id], onDelete: NoAction, map: "um_site_status_fk")
   um_site_gallery_role_permission um_site_gallery_role_permission[]
   um_site_payment                 um_site_payment[]
-  um_site_personalised_email      um_site_personalised_email[]
   um_site_report                  um_site_report[]
   um_site_setting                 um_site_setting[]
   um_user_site_role_permission    um_user_site_role_permission[]
@@ -461,8 +461,6 @@ model um_status {
   um_task_queue      um_task_queue[]
   um_user            um_user[]
   um_user_profile    um_user_profile[]
-  um_support_chat um_support_chat[]
-  um_support_ticket um_support_ticket[]
 }
 
 model um_submission_value {
@@ -528,10 +526,6 @@ model um_user {
   um_user_gallery_role_permission um_user_gallery_role_permission[]
   um_user_image_role_permission   um_user_image_role_permission[]
   um_user_site_role_permission    um_user_site_role_permission[]
-
-  customer um_support_chat[] @relation("client")
-
-  support um_support_chat[] @relation("support")
 }
 
 model um_user_album_role_permission {
@@ -607,69 +601,13 @@ model um_custom_fields {
   um_site     um_site   @relation(fields: [site_id], references: [site_id], onDelete: Cascade, onUpdate: NoAction)
 }
 
-model um_site_personalised_email {
-  site_personalised_email    Int      @id @default(autoincrement())
-  personalised_email_subject String?  @db.VarChar(100)
-  personalised_email_body    String?
-  invite_link                String?
-  site_id                    Int?
-  um_site                    um_site? @relation(fields: [site_id], references: [site_id], onDelete: Cascade, onUpdate: NoAction, map: "fk_site")
-}
-
-model um_support_chat {
-  chat_id Int @id @default(autoincrement())
-  customer_id Int?
-  support_id Int
-  status_id Int
-  created_at DateTime @default(now())
-  
-  um_status um_status @relation(fields: [status_id], references: [status_id])
-  customer um_user? @relation("client", fields: [customer_id], references: [user_id], onDelete: SetNull)
-  support um_user @relation("support", fields: [support_id], references: [user_id], onDelete: SetNull)
-  messages um_support_msgs[]
-  um_support_ticket um_support_ticket[]
-
-  @@index([customer_id], name: "idx_support_chat_customer")
-  @@index([support_id], name: "idx_support_chat_support")
-  @@index([status_id], name: "idx_support_chat_status")
-  @@index([created_at], name: "idx_support_chat_created")
-}
-
-model um_support_msgs {
-  msg_id Int @id @default(autoincrement())
-  chat_id Int
-  sender_id Int?
-  content String
-  is_bot Boolean @default(false)
-  created_at DateTime @default(now())
-
-  chat um_support_chat @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
-
-  @@index([chat_id], name: "idx_support_msgs_chat")
-  @@index([sender_id], name: "idx_support_msgs_sender")
-  @@index([created_at], name: "idx_support_msgs_created")
-  @@index([chat_id, created_at], name: "idx_support_msgs_chat_created")
-}
-
-model um_support_ticket {
-  ticket_id Int @id @default(autoincrement())
-  ticket_no String @unique
-  chat_id Int
-  title String @db.VarChar(255)
-  description String
-  priority priority_status @default(Low)
-  status_id Int
-  created_at DateTime @default(now())
-  updated_at DateTime @default(now())
-
-  um_status um_status @relation(fields: [status_id], references: [status_id])
-  um_support_chat um_support_chat @relation(fields: [chat_id], references: [chat_id])
-
-  @@index([chat_id], name: "idx_support_ticket_chat")
-  @@index([status_id], name: "idx_support_ticket_status")
-  @@index([priority], name: "idx_support_ticket_priority")
-  @@index([created_at], name: "idx_support_ticket_created")
-  @@index([ticket_no], name: "idx_support_ticket_no")
+model um_personalised_email {
+  personalised_email_id      Int       @id @default(autoincrement())
+  personalised_email_subject String?   @db.VarChar(255)
+  personalised_email_text    String?
+  created_on                 DateTime? @default(now()) @db.Timestamp(6)
+  site_id                    Int
+  um_site                    um_site   @relation(fields: [site_id], references: [site_id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 enum priority_status {
