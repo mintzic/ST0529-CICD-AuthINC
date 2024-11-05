@@ -43,7 +43,7 @@ jobs:
         path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
         if-no-files-found: error
 
-  deploy-production:
+  deploy-development:
     permissions:
       contents: none
     runs-on: ubuntu-latest
@@ -59,7 +59,7 @@ jobs:
         name: node-app
         path: .
 
-    - name: 'Deploy to Azure WebApp'
+    - name: 'Deploy to Azure WebApp (Development)'
       id: deploy-to-webapp
       uses: azure/webapps-deploy@v2
       with:
