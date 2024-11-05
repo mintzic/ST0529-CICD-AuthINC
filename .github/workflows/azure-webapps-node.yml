@@ -33,6 +33,10 @@ jobs:
       working-directory: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
       run: npm i
 
+    - name: Generate Prisma Client
+      working-directory: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+      run: npx prisma generate
+
     - name: Build
       working-directory: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
       run: |
