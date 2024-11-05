@@ -2,7 +2,7 @@ require('dotenv').config();
 const prisma = require('../../../models/prisma');
 const validator = require('validator');
 const { sendAlert } = require('../../../controllers/mailController');
-const { decryptData } = require('../../../lib/decryptData');
+const decryptData = require('../../../lib/decryptData');
 
 module.exports.sendAlertTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;

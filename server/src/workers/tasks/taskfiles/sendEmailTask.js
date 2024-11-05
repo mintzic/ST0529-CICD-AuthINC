@@ -3,7 +3,7 @@ const prisma = require('../../../models/prisma');
 const validator = require('validator');
 const { sendEmail } = require('../../../controllers/mailController');
 const fetchUserDataFromRelatedTables = require('../../../lib/recursiveFetch');
-const { decryptData } = require('../../../lib/decryptData');
+const decryptData = require('../../../lib/decryptData');
 
 module.exports.sendEmailTask = async (task) => {
   let { um_task, record_id, payload, user_id } = task;
