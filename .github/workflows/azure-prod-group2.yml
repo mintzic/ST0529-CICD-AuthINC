@@ -59,7 +59,7 @@ jobs:
         name: node-app
         path: .
 
-    - name: 'Deploy to Azure WebApp'
+    - name: 'Deploy to Azure WebApp (Production)'
       id: deploy-to-webapp
       uses: azure/webapps-deploy@v2
       with:
