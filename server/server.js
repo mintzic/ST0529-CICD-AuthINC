@@ -1,7 +1,7 @@
 require('dotenv').config();
 const http = require('http');
 const app = require('./src/app');
-const setupWebsocket = require('./src/websocket/socket');
+const setupWebsocket = require('./src/socket');
 
 const port = process.env.PORT || 3000;
 
