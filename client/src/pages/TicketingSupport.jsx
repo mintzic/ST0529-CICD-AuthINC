@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from 'react-router-dom';
-import { io } from 'socket.io-client';
+import { useNavigate } from "react-router-dom";
+import { io } from "socket.io-client";
 import {
   Clock,
   Filter,
@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 
 const TicketingSupport = () => {
-    // dummy data
+  // dummy data
   const [tickets, setTickets] = useState([
     {
       id: 1,
@@ -57,20 +57,20 @@ const TicketingSupport = () => {
 
   useEffect(() => {
     // initialize Socket.IO with authentication
-    socketRef.current = io('http://localhost:3000', {
+    socketRef.current = io("http://localhost:3000", {
       auth: {
-        token: 'your_admin_token',
-        sessionId: localStorage.getItem('admin_sessionId')
-      }
+        token: "your_admin_token",
+        sessionId: localStorage.getItem("admin_sessionId"),
+      },
     });
 
     // handle connection
-    socketRef.current.on('connect', () => {
-      console.log('Connected to Socket.IO server');
+    socketRef.current.on("connect", () => {
+      console.log("Connected to Socket.IO server");
     });
 
     // handle chat updates
-    socketRef.current.on('chat_updated', (updatedChat) => {
+    socketRef.current.on("chat_updated", (updatedChat) => {
       // update the tickets state with the new chat data
       setTickets((prevTickets) => {
         const updatedTickets = prevTickets.map((ticket) => {
@@ -84,9 +84,11 @@ const TicketingSupport = () => {
     });
 
     // handle chat deletion
-    socketRef.current.on('chat_deleted', (chatId) => {
+    socketRef.current.on("chat_deleted", (chatId) => {
       // remove the deleted chat from the tickets state
-      setTickets((prevTickets) => prevTickets.filter((ticket) => ticket.id !== chatId));
+      setTickets((prevTickets) =>
+        prevTickets.filter((ticket) => ticket.id !== chatId)
+      );
     });
 
     // cleanup on unmount
@@ -98,6 +100,7 @@ const TicketingSupport = () => {
   }, []);
 
 
+  // used for color ui
   const getStatusColor = (status) => {
     const colors = {
       open: "bg-yellow-500",
@@ -247,7 +250,12 @@ const TicketingSupport = () => {
                       </span>
                     </div>
                   </div>
-                  <button className="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors" onClick={() => navigate(`/td/${ticket.id}`)}>
+                  <button
+                    className="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+                    onClick={() =>
+                      navigate(`/td/${ticket.id}`, { state: ticket })
+                    }
+                  >
                     View Ticket Details
                   </button>
                 </div>

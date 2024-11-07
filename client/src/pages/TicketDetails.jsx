@@ -1,45 +1,13 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom'; // Import useNavigate
-import { Clock, Paperclip, Send, CheckCircle2, AlertCircle, Clock4, UserCircle2, MessageSquare, ArrowLeft } from "lucide-react";
+import { useNavigate, useLocation } from 'react-router-dom'; 
+import { Clock, Paperclip, Send, ArrowLeft, UserCircle2, MessageSquare, Clock4 } from "lucide-react";
 
-const TicketDetails = ({ ticket, onSendMessage }) => {
+const TicketDetails = ({ onSendMessage }) => {
   const [newMessage, setNewMessage] = useState('');
-  const [tickets, setTickets] = useState([
-    {
-      id: 1,
-      title: "Cannot access account",
-      status: "open",
-      priority: "high",
-      customer: "John Doe",
-      created: "2024-11-05",
-      lastUpdate: "2024-11-05",
-      category: "Account Access",
-      description:
-        "User reported inability to log in despite correct credentials",
-    },
-    {
-      id: 2,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-    },
-    {
-      id: 3,
-      title: "Payment failed",
-      status: "resolved",
-      priority: "high",
-      customer: "Bob Wilson",
-      created: "2024-11-03",
-      lastUpdate: "2024-11-05",
-      category: "Billing",
-      description: "Payment transaction failed multiple times",
-    },
-  ]);
+  
+  // used to get current ticket info
+  const location = useLocation();
+  const ticket = location.state;
 
   const navigate = useNavigate(); // Initialize useNavigate
 
@@ -138,7 +106,7 @@ const TicketDetails = ({ ticket, onSendMessage }) => {
       <div className="bg-white rounded-lg shadow p-4 mt-6">
         <h2 className="text-xl font-semibold">Conversation</h2>
         <div className="space-y-4 mt-4">
-          {ticket.conversation.map((message, index) => (
+          {ticket.conversation && ticket.conversation.map((message, index) => (
             <div
               key={index}
               className={`flex ${
@@ -148,14 +116,14 @@ const TicketDetails = ({ ticket, onSendMessage }) => {
               }`}
             >
               <div
-                className={`bg-white rounded-lg shadow p-4 max-w-md ${
+                className={`rounded-lg shadow p-4 max-w-md ${
                   message.sender === 'agent'
                     ? 'bg-blue-500 text-white'
                     : 'bg-gray-100'
                 }`}
               >
                 <p>{message.text}</p>
-                {message.attachments.length > 0 && (
+                {message.attachments && message.attachments.length > 0 && (
                   <div className="mt-2 flex items-center gap-2">
                     <Paperclip className="h-4 w-4" />
                     <span>Attachments:</span>
@@ -178,6 +146,7 @@ const TicketDetails = ({ ticket, onSendMessage }) => {
         </div>
       </div>
 
+      {/* if the ticket is still unresolved */}
       {ticket.status === 'open' && (
         <div className="mt-6">
           <textarea
@@ -188,7 +157,7 @@ const TicketDetails = ({ ticket, onSendMessage }) => {
           />
           <button
             onClick={sendMessage}
-            className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded"
+            className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded flex items-center"
           >
             <Send className="h-5 w-5 mr-2" />
             Send
