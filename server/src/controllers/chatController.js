@@ -79,3 +79,21 @@ module.exports.uploadFile = async (req, res) => {
     res.status(500).json({ error: error.message });
   }
 }
+module.exports.getActiveChats = async (req, res) => {
+  try{
+    const chats = await chatModel.getActiveChats();
+    res.json(chats);
+  }catch(error){
+    res.status(500).json({ error: error.message });
+  }
+}
+
+
+module.exports.getActiveChatsByUserId = async (req, res) => {
+  try{
+    const { user_id } = res.locals;
+
+  }catch(error){
+    res.status(500).json({ error: error.message });
+  }
+}

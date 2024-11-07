@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bubble Chart Example</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <h2>Bubble Chart Example</h2>
+    <canvas id="bubbleChart" width="400" height="400"></canvas>
+    
+    <script>
+        const ctx = document.getElementById('bubbleChart').getContext('2d');
+
+        new Chart(ctx, {
+            type: 'bubble',
+            data: {
+                datasets: [{
+                    label: 'Dataset 1',
+                    data: [
+                        { x: 10, y: 20, r: 15 },
+                        { x: 15, y: 10, r: 10 },
+                        { x: 20, y: 30, r: 20 },
+                        { x: 25, y: 15, r: 12 }
+                    ],
+                    backgroundColor: 'rgba(255, 99, 132, 0.5)',
+                    borderColor: 'rgba(255, 99, 132, 1)',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Dataset 2',
+                    data: [
+                        { x: 30, y: 15, r: 8 },
+                        { x: 35, y: 25, r: 13 },
+                        { x: 40, y: 20, r: 18 },
+                        { x: 45, y: 30, r: 10 }
+                    ],
+                    backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                    borderColor: 'rgba(54, 162, 235, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Sample Bubble Chart'
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'X Axis'
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Y Axis'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

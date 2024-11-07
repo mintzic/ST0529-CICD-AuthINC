@@ -47,3 +47,21 @@ module.exports.deleteMessage = async (message_id) => {
     throw error;
   }
 };
+
+module.exports.getActiveChats = async () => {
+  try {
+    const chats = await prisma.um_support_chat.findMany({ where: { status_id: 1 } });//if the active status id is 1
+    return chats;
+  } catch (error) {
+    throw error;
+  }
+};
+
+module.exports.getActiveChatsByUserId = async (user_id) => {
+  try {
+    const chats = await prisma.um_support_chat.findMany({ where: { status: 'active', user_id } });
+    return chats;
+  } catch (error) {
+    throw error;
+  }
+};
