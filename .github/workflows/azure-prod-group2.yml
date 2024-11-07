@@ -42,7 +42,7 @@ jobs:
           !server/node_modules/
         if-no-files-found: error
 
-  deploy:
+  deploy-production:
     permissions:
       contents: none
     runs-on: ubuntu-latest
@@ -58,7 +58,7 @@ jobs:
         name: server-app
         path: .
 
-    - name: 'Deploy to Azure WebApp'
+    - name: 'Deploy to Azure WebApp (Production)'
       id: deploy-to-webapp
       uses: azure/webapps-deploy@v2
       with:
