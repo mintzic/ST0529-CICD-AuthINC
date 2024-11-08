@@ -650,6 +650,7 @@ model um_chat_message {
   chat_id Int
   sender_type String @db.VarChar(20)
   sender_id Int?
+  socket_id String?
   content String
   created_at DateTime @default(now())
 
