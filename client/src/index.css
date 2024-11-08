@@ -1,0 +1,11 @@
+/* index.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+ 
+body {
+  @apply bg-white;
+  margin: 0;
+  font-family: Arial, sans-serif;
+}
+ 
