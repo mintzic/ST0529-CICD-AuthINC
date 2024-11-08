@@ -24,8 +24,12 @@ const TicketingSupport = () => {
       created: "2024-11-05",
       lastUpdate: "2024-11-05",
       category: "Account Access",
-      description:
-        "User reported inability to log in despite correct credentials",
+      description: "User reported inability to log in despite correct credentials",
+      conversation: [
+        { sender: "user", message: "Hello, I can't log in to my account.", timestamp: "2024-11-05 10:00" },
+        { sender: "support", message: "Could you try resetting your password?", timestamp: "2024-11-05 10:05" },
+        { sender: "user", message: "I tried, but it didn’t work.", timestamp: "2024-11-05 10:10" },
+      ],
     },
     {
       id: 2,
@@ -37,6 +41,10 @@ const TicketingSupport = () => {
       lastUpdate: "2024-11-05",
       category: "Feature Request",
       description: "Customer requesting dark mode implementation",
+      conversation: [
+        { sender: "user", message: "Could you add a dark mode option?", timestamp: "2024-11-04 15:30" },
+        { sender: "support", message: "We’ll consider it for the next update.", timestamp: "2024-11-04 15:35" },
+      ],
     },
     {
       id: 3,
@@ -48,8 +56,15 @@ const TicketingSupport = () => {
       lastUpdate: "2024-11-05",
       category: "Billing",
       description: "Payment transaction failed multiple times",
+      conversation: [
+        { sender: "user", message: "My payment isn’t going through.", timestamp: "2024-11-03 09:00" },
+        { sender: "support", message: "Can you provide the error message?", timestamp: "2024-11-03 09:05" },
+        { sender: "user", message: "It says ‘transaction failed.’", timestamp: "2024-11-03 09:10" },
+        { sender: "support", message: "We’ll look into this issue.", timestamp: "2024-11-03 09:15" },
+      ],
     },
   ]);
+  
 
   const [selectedFilter, setSelectedFilter] = useState("all");
   const socketRef = useRef(null);
@@ -100,7 +115,7 @@ const TicketingSupport = () => {
   }, []);
 
 
-  // used for color ui
+  // used for color
   const getStatusColor = (status) => {
     const colors = {
       open: "bg-yellow-500",
