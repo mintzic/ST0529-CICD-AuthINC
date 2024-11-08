@@ -463,6 +463,7 @@ model um_status {
   um_task_queue      um_task_queue[]
   um_user            um_user[]
   um_user_profile    um_user_profile[]
+
   chats    um_chat[]
   tickets  um_chat_ticket[]
   faqs     um_faq[]
@@ -531,6 +532,7 @@ model um_user {
   um_user_gallery_role_permission um_user_gallery_role_permission[]
   um_user_image_role_permission   um_user_image_role_permission[]
   um_user_site_role_permission    um_user_site_role_permission[]
+
   chats          um_chat[]
   support_chats  um_chat[]           @relation("SupportChat")
   chat_messages  um_chat_message[]
