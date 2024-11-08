@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { MessageCircle, Send, Volume2, X } from "lucide-react";
 import { io } from "socket.io-client";
 
-const FloatingChat = ({ token }) => {
+const ChatSupport = ({ token }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -76,7 +76,7 @@ const FloatingChat = ({ token }) => {
     if (!content) return;
 
     try {
-      const recipientId = "SUPPORT_AGENT_ID";
+      const recipientId = "support";
 
       socketRef.current.emit("private message", {
         content,
@@ -167,7 +167,6 @@ const FloatingChat = ({ token }) => {
               </div>
             </div>
 
-            {/* Updated Chat Messages Container */}
             <div className="h-96 overflow-y-auto mb-4 space-y-2 p-3 bg-white rounded-xl shadow-md">
               {messages.map((msg, idx) => (
                 <div key={idx}>{renderMessage(msg)}</div>
@@ -219,4 +218,4 @@ const FloatingChat = ({ token }) => {
   );
 };
 
-export default FloatingChat;
+export default ChatSupport;
