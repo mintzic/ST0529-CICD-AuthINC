@@ -1,4 +1,5 @@
 const model = require('../models/chatModel');
+const ticketController = require('./ticketController');
 const { CHAT_STATUS } = require('../lib/ws_events');
 
 async function handleConnection(io, socket) {
@@ -51,16 +52,30 @@ async function handleMessage(io, socket, message) {
 
     const chat = await model.getChatById(message.chatId);
 
-    // Prepare message payload
-    const messagePayload = {
-      ...savedMessage,
-      timestamp: new Date().toISOString(),
-    };
-
     // If chat has support assigned
     if (chat.support_id) {
       // Broadcast to everyone in the chat room
-      io.to(`chat:${message.chatId}`).emit('chat_message', messagePayload);
+      io.to(`chat:${message.chatId}`).emit('chat_message', {
+        ...savedMessage,
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+
+    // Check if user is in ticket creation flow
+    if (ticketController.isInTicketCreation(message.chatId)) {
+      await ticketController.handleTicketCreation(io, socket, message);
+      return;
+    }
+
+    // Check for ticket creation intent
+    const isTicketIntent =
+      message.content.toLowerCase().includes('create ticket') ||
+      message.content.toLowerCase().includes('submit ticket') ||
+      message.content.toLowerCase().includes('open ticket');
+
+    if (isTicketIntent) {
+      await ticketController.handleTicketCreation(io, socket, message);
       return;
     }
 
@@ -80,32 +95,76 @@ async function handleMessage(io, socket, message) {
         timestamp: new Date().toISOString(),
       });
     } else {
-      // Update chat status
-      await model.updateChatStatus(message.chatId, CHAT_STATUS.PENDING_SUPPORT);
-
-      // Send waiting message
-      const systemMessage = await model.addMessage({
-        chatId: message.chatId,
-        content: "I'll connect you with a support representative. Please wait...",
-        senderType: 'system',
-      });
-
-      socket.emit('chat_message', {
-        ...systemMessage,
-        timestamp: new Date().toISOString(),
-      });
-
-      // Notify support about new chat
-      io.to('support').emit('new_chat', {
-        chatId: message.chatId,
-        userId: socket.userId,
-        siteId: socket.siteId,
-        lastMessage: message.content,
-        timestamp: new Date().toISOString(),
-      });
+      await suggestTicketCreation(io, socket, message);
     }
   } catch (error) {
     throw new Error('Message handler failed: ' + error.message);
+  }
+}
+
+async function notifySupportMember(io, socket, message) {
+  try {
+    // update chat status
+    await model.updateChatStatus(message.chatId, CHAT_STATUS.PENDING_SUPPORT);
+
+    const systemMessage = await model.addMessage({
+      chatId: message.chatId,
+      content: "I'll connect you with a support representative. Please wait...",
+      senderType: 'bot',
+    });
+
+    socket.emit('chat_message', {
+      ...systemMessage,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Notify support about new chat
+    io.to('support').emit('new_chat', {
+      chatId: message.chatId,
+      userId: socket.userId,
+      siteId: socket.siteId,
+      lastMessage: message.content,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    throw new Error('Notify support handler failed: ' + error.message);
+  }
+}
+
+async function suggestTicketCreation(io, socket, message) {
+  try {
+    const suggestTicket = await model.addMessage({
+      chatId: message.chatId,
+      content:
+        "I couldn't find a specific answer to your question. Would you like to create a support ticket? (Reply 'yes' to create a ticket, or continue chatting for other assistance)",
+      senderType: 'bot',
+    });
+
+    socket.emit('chat_message', {
+      ...suggestTicket,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Listen for user's response to ticket suggestion
+    const handleTicketResponse = async (response) => {
+      if (response.content.toLowerCase() === 'yes') {
+        await ticketController.handleTicketCreation(io, socket, message);
+      } else {
+        await notifySupportMember(io, socket, message);
+      }
+    };
+
+    // Add temporary listener for ticket suggestion response
+    const tempListener = async (nextMessage) => {
+      if (nextMessage.chatId === message.chatId) {
+        socket.removeListener('chat_message', tempListener);
+        await handleTicketResponse(nextMessage);
+      }
+    };
+
+    socket.on('chat_message', tempListener);
+  } catch (error) {
+    throw new Error('Ticket suggestion handler failed: ' + error.message);
   }
 }
 
