@@ -24,6 +24,8 @@ export default [
         },
       ],
       'no-undef': 'error',
+      'no-irregular-whitespace': 'error',
+      'no-case-declarations': 'off',
 
       eqeqeq: ['error', 'always'],
       'no-var': 'error',
