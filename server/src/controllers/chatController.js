@@ -68,11 +68,16 @@ async function handleMessage(io, socket, message) {
     // If no support, check FAQs
     const faqMatches = await model.findMatchingFAQs(socket.siteId, message.content);
 
-    if (faqMatches.length > 0) {
-      // Send FAQ answer
+    if (faqMatches.matches.length > 0) {
+      let content = faqMatches.matches.length > 1 ? "I found multiple answers that might help:\n\n" : "Here is a solution\n\n";
+        
+      content += faqMatches.matches
+        .map((match, index) => `${index + 1}. ${match.answer}`)
+        .join('\n\n');
+    
       const botMessage = await model.addMessage({
         chatId: message.chatId,
-        content: faqMatches[0].answer,
+        content: content,
         senderType: 'bot',
       });
 

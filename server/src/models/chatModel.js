@@ -110,11 +110,58 @@ module.exports.getChatById = async (chat_id) => {
   }
 };
 
-module.exports.findMatchingFAQs = async (site_id,content)=> {
-try{
-  
-console.log("Hello");
-}catch(error){
-  console.error("Error getChatByID:",error);
-}
+module.exports.findMatchingFAQs = async (site_id, content) => {
+  try {
+    const messageLower = content.toLowerCase();
+    
+    const faqs = await prisma.um_faq.findMany({
+      where: {
+        site_id: site_id,
+        status_id : 1
+      },
+      select: {
+        answer: true,
+        keywords: true,
+        question: true,
+
+      }
+    });
+
+    const matchedFaqs = faqs.map(faq => {
+      const keywordArray = faq.keywords
+        .replace(/[{\}]/g, '')
+        .split(',')
+        .map(k => k.trim().toLowerCase());
+      
+      const matchCount = keywordArray.filter(keyword => 
+        messageLower.includes(keyword)
+      ).length;
+
+      return {
+        ...faq,
+        matchCount
+      };
+    }).filter(faq => faq.matchCount > 0);
+
+    if (matchedFaqs.length === 0) {
+      return null;
+    }
+
+    const highestMatchCount = Math.max(...matchedFaqs.map(faq => faq.matchCount));
+
+    const bestMatches = matchedFaqs.filter(faq => faq.matchCount === highestMatchCount);
+
+    return {
+      matches: bestMatches.map(match => ({
+        question: match.question,
+        answer: match.answer,
+      }))
+    };
+  } catch (error) {
+    console.error("Error finding matching FAQs:", error);
+    throw error;
+  }
 };
+
+
+
