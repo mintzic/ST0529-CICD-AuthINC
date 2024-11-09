@@ -1,23 +1,11 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-module.exports.getAllChats = async () => {
-  try {
-    const chats = await prisma.um_support_chat.findMany();
-    return chats;
-  } catch (error) {
-    throw error;
-  }
-};
+const ACTIVE_STATUS = 1;
 
-module.exports.getUniqueChat = async (chat_id) => {
-  try {
-    const chat = await prisma.um_support_chat.findUnique({ where: { chat_id } });
-    return chat;
-  } catch (error) {
-    throw error;
-  }
-};
+
+
+
 
 module.exports.deleteChat = async (chat_id) => {
   try {
@@ -28,40 +16,105 @@ module.exports.deleteChat = async (chat_id) => {
   }
 };
 
-module.exports.getAllMessages = async (chat_id) => {
+
+
+// module.exports.getActiveChats = async () => {
+//   try {
+//     const chats = await prisma.um_support_chat.findMany({ where: { status_id: 1 } });
+//     return chats;
+//   } catch (error) {
+//     throw error;
+//   }
+// };
+
+// module.exports.getActiveChatsByUserId = async (user_id) => {
+//   try {
+//     const chats = await prisma.um_support_chat.findMany({ where: { status: '1', user_id } });
+//     return chats;
+//   } catch (error) {
+//     throw error;
+//   }
+// };
+
+
+
+module.exports.getActiveSupportChats = async () => {
   try {
-    const messages = await prisma.um_support_message.findMany({
-      where: { chat_id },
+    const chats = await prisma.um_chat.findMany({
+      where: {
+        status_id: ACTIVE_STATUS
+      }
     });
-    return messages;
-  } catch (error) {
-    throw error;
-  }
-};
-
-module.exports.deleteMessage = async (message_id) => {
-  try {
-    const message = await prisma.um_support_message.delete({ where: { message_id } });
-    return message;
-  } catch (error) {
-    throw error;
-  }
-};
-
-module.exports.getActiveChats = async () => {
-  try {
-    const chats = await prisma.um_support_chat.findMany({ where: { status_id: 1 } });//if the active status id is 1
+    
     return chats;
   } catch (error) {
+    console.error('Error fetching active support chats:', error);
     throw error;
   }
 };
 
-module.exports.getActiveChatsByUserId = async (user_id) => {
+module.exports.CreateChat = async (user_id, site_id, socket_id) => {
   try {
-    const chats = await prisma.um_support_chat.findMany({ where: { status: 'active', user_id } });
-    return chats;
+    const now = new Date().toISOString();
+ if(!user_id && !site_id && !socket_id){
+  throw new Error('Impossible to have no socket_Id');
+    }
+    const newChat = await prisma.um_chat.create({  
+      data: {
+        user_id: user_id,
+        site_id: site_id,
+        status_id: 1,
+        socket_id: socket_id,
+        created_at: now,
+        updated_at: now
+      }
+    });
+    return newChat;
   } catch (error) {
+    console.error('Error in findOrCreateChat:', error);
     throw error;
   }
+};
+
+module.exports.addMessage = async ({ 
+  chatId, 
+  content, 
+  senderType,
+  socketId
+
+})=>{
+  try {
+    const newMessage = await prisma.um_support_message.create({
+      data: {
+        chat_id: chatId,
+        content: content,
+        sender_type: senderType,
+        created_at: new Date().toISOString(),
+        socket_id : socketId
+      }
+        });
+        
+        return newMessage;
+      } catch (error) {
+        console.error('Error adding message:', error);
+        throw error;
+      }
+};
+module.exports.getChatById = async (chat_id) => {
+  try {
+    const chat = await prisma.um_chat.findUnique({ where: { chat_id } });
+    return chat;
+  } catch (error) {
+    console.error("Error getChatByID: ", error);
+    throw error;
+  }
+};
+
+module.exports.findMatchingFAQs = async (site_id,content)=> {
+try{
+  
+console.log("Hello");
+}catch(error){
+  console.error("Error getChatByID:",error);
+}
 };

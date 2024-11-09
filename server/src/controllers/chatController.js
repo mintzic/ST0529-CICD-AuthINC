@@ -13,7 +13,7 @@ async function handleConnection(io, socket) {
       socket.emit('active_chats', activeChats);
     } else {
       // Find or create chat for user
-      const chat = await model.findOrCreateChat(socket.userId, socket.siteId);
+      const chat = await model.CreateChat(socket.userId, socket.siteId, socket.id);
 
       // Join chat room
       socket.join(`chat:${chat.chat_id}`);
@@ -23,6 +23,7 @@ async function handleConnection(io, socket) {
         chatId: chat.chat_id,
         content: 'Welcome! How can I assist you today?',
         senderType: 'bot',
+        socketId: socket.id
       });
 
       socket.emit('chat_message', {
