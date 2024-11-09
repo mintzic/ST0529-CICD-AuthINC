@@ -1,99 +1,200 @@
-const chatModel = require('../models/chatModel');
-const { io } = require('./socket'); 
+const model = require('../models/chatModel');
+const { CHAT_STATUS } = require('../lib/ws_events');
 
-// getting all chats 
-module.exports.getAllChats = async (req, res) => {
+async function handleConnection(io, socket) {
   try {
-    const chats = await chatModel.getAllChats();
-    res.json(chats);
+    if (socket.userType === 'support') {
+      // Join support room
+      socket.join('support');
+      socket.join(`support:${socket.userId}`);
+
+      // Send active chats list
+      const activeChats = await model.getActiveSupportChats();
+      socket.emit('active_chats', activeChats);
+    } else {
+      // Find or create chat for user
+      const chat = await model.findOrCreateChat(socket.userId, socket.siteId);
+
+      // Join chat room
+      socket.join(`chat:${chat.chat_id}`);
+
+      // Send welcome message
+      const welcomeMsg = await model.addMessage({
+        chatId: chat.chat_id,
+        content: 'Welcome! How can I assist you today?',
+        senderType: 'bot',
+      });
+
+      socket.emit('chat_message', {
+        ...welcomeMsg,
+        timestamp: new Date().toISOString(),
+      });
+    }
   } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
-// creating a new chat 
-module.exports.newChatSession = async(req, res) => {
-  const { user_id } = res.locals;
-  try {
-    const chat = await ChatModel.createChatSession(userId);
-    res.json(chat);
-  } catch(error) {
-    res.status(500).json({ error: error.message });
+    throw new Error('Connection handler failed: ' + error.message);
   }
 }
 
-// retrieving a specific chat 
-module.exports.getUniqueChat = async (req, res) => {
-  const { chat_id } = req.params;
+async function handleMessage(io, socket, message) {
   try {
-    const chat = await chatModel.getUniqueChat(chat_id);
-
-    // chat not found 
-    if (!chat) {
-      return res.status(404).json({ error: 'Chat not found' });
-    }
-    res.json(chat);
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
-// delete specific chat
-module.exports.deleteChat = async (req, res) => {
-  const { chat_id } = req.params;
-  try {
-    const chat = await chatModel.deleteChat(chat_id);
-    io.emit('chat_deleted', chat_id); 
-    res.json({ message: 'Chat deleted' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
-// delete message
-module.exports.deleteMessage = async (req, res) => {
-  const { message_id } = req.params;
-  try {
-    const message = await chatModel.deleteMessage(message_id);
-    io.emit('message_deleted', message_id); // Emit event to update clients
-    res.json({ message: 'Message deleted' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-};
-
-// uploading file 
-module.exports.uploadFile = async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: 'No file uploaded' });
+    if (!message.content || !message.chatId) {
+      throw new Error('Invalid message format');
     }
 
-    const fileUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
-    res.json({
-      fileUrl,
-      fileName: req.file.originalname,
-      fileType: req.file.mimetype
+    // Save message
+    const savedMessage = await model.addMessage({
+      chatId: message.chatId,
+      content: message.content,
+      senderType: socket.userType,
+      senderId: socket.userId,
     });
+
+    const chat = await model.getChatById(message.chatId);
+
+    // Prepare message payload
+    const messagePayload = {
+      ...savedMessage,
+      timestamp: new Date().toISOString(),
+    };
+
+    // If chat has support assigned
+    if (chat.support_id) {
+      // Broadcast to everyone in the chat room
+      io.to(`chat:${message.chatId}`).emit('chat_message', messagePayload);
+      return;
+    }
+
+    // If no support, check FAQs
+    const faqMatches = await model.findMatchingFAQs(socket.siteId, message.content);
+
+    if (faqMatches.length > 0) {
+      // Send FAQ answer
+      const botMessage = await model.addMessage({
+        chatId: message.chatId,
+        content: faqMatches[0].answer,
+        senderType: 'bot',
+      });
+
+      socket.emit('chat_message', {
+        ...botMessage,
+        timestamp: new Date().toISOString(),
+      });
+    } else {
+      // Update chat status
+      await model.updateChatStatus(message.chatId, CHAT_STATUS.PENDING_SUPPORT);
+
+      // Send waiting message
+      const systemMessage = await model.addMessage({
+        chatId: message.chatId,
+        content: "I'll connect you with a support representative. Please wait...",
+        senderType: 'system',
+      });
+
+      socket.emit('chat_message', {
+        ...systemMessage,
+        timestamp: new Date().toISOString(),
+      });
+
+      // Notify support about new chat
+      io.to('support').emit('new_chat', {
+        chatId: message.chatId,
+        userId: socket.userId,
+        siteId: socket.siteId,
+        lastMessage: message.content,
+        timestamp: new Date().toISOString(),
+      });
+    }
   } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-}
-module.exports.getActiveChats = async (req, res) => {
-  try{
-    const chats = await chatModel.getActiveChats();
-    res.json(chats);
-  }catch(error){
-    res.status(500).json({ error: error.message });
+    throw new Error('Message handler failed: ' + error.message);
   }
 }
 
+async function handlePickChat(io, socket, chatId) {
+  try {
+    const chat = await model.getChatById(chatId);
 
-module.exports.getActiveChatsByUserId = async (req, res) => {
-  try{
-    const { user_id } = res.locals;
+    if (!chat || chat.support_id) {
+      throw new Error(chat.support_id ? 'Chat already picked by another support member' : 'Invalid chat ID');
+    }
 
-  }catch(error){
-    res.status(500).json({ error: error.message });
+    // Assign support to chat
+    await model.assignSupportToChat(chatId, socket.userId);
+
+    // Join chat room
+    socket.join(`chat:${chatId}`);
+
+    // Get chat history
+    const chatHistory = await model.getChatHistory(chatId);
+    socket.emit('chat_history', chatHistory);
+
+    // System message about support joining
+    const systemMessage = await model.addMessage({
+      chatId: chatId,
+      content: 'Support representative has joined the chat',
+      senderType: 'system',
+    });
+
+    // Broadcast system message
+    io.to(`chat:${chatId}`).emit('chat_message', {
+      ...systemMessage,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Update other support members
+    const activeChats = await model.getActiveSupportChats();
+    socket.broadcast.to('support').emit(
+      'active_chats',
+      activeChats.filter((c) => c.chat_id !== chatId)
+    );
+
+    // Update chat status
+    await model.updateChatStatus(chatId, CHAT_STATUS.IN_PROGRESS);
+  } catch (error) {
+    throw new Error('Pick chat handler failed: ' + error.message);
   }
 }
+
+async function handleChatClosed(io, socket, chatId) {
+  try {
+    const chat = await model.getChatById(chatId);
+
+    if (!chat || chat.status === CHAT_STATUS.CLOSED) {
+      throw new Error('Invalid chat or already closed');
+    }
+
+    // Add closing message
+    const systemMessage = await model.addMessage({
+      chatId: chatId,
+      content: 'Chat has been closed',
+      senderType: 'system',
+    });
+
+    // Broadcast closing message
+    io.to(`chat:${chatId}`).emit('chat_message', {
+      ...systemMessage,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Update chat status
+    await model.updateChatStatus(chatId, CHAT_STATUS.CLOSED);
+
+    // Notify all participants
+    io.to(`chat:${chatId}`).emit('chat_closed', { chatId });
+
+    // Update support's active chats list
+    const activeChats = await model.getActiveSupportChats();
+    io.to('support').emit('active_chats', activeChats);
+  } catch (error) {
+    throw new Error('Close chat handler failed: ' + error.message);
+  }
+}
+
+async function handleDisconnection(io, socket) {}
+
+module.exports = {
+  handleConnection,
+  handleMessage,
+  handlePickChat,
+  handleChatClosed,
+  handleDisconnection,
+};
