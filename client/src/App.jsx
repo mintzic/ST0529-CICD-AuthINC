@@ -14,7 +14,7 @@ function App() {
         <Route path="/td/:ticket_id" element={<TicketDetails />} />
       </Routes>
     </Router>
-  )
+  );
 }
 
-export default App
+export default App;

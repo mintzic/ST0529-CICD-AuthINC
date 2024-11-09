@@ -1,6 +1,6 @@
 const model = require('../models/chatModel');
 const ticketController = require('./ticketController');
-const { CHAT_STATUS } = require('../lib/ws_events');
+const { CHAT_STATUS } = require('../../../shared/ws_events');
 
 async function handleConnection(io, socket) {
   try {
@@ -14,7 +14,7 @@ async function handleConnection(io, socket) {
       socket.emit('active_chats', activeChats);
     } else {
       // Find or create chat for user
-      const chat = await model.findOrCreateChat(socket.userId, socket.siteId);
+      const chat = await model.createChat(socket.userId, socket.siteId);
 
       // Join chat room
       socket.join(`chat:${chat.chat_id}`);
