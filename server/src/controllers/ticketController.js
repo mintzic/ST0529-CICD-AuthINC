@@ -1,5 +1,78 @@
+const multer = require('multer');
 const model = require('../models/ticketModel');
 const chatModel = require('../models/chatModel');
+const { TICKET_STATUS, SOCKET_EVENTS } = require('../../../shared/ws_events');
+
+const storage = multer.memoryStorage();
+const upload = multer({
+  storage,
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/gif',
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'text/plain',
+      'application/zip',
+    ];
+
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type'), false);
+    }
+  },
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+}).array('files', 5); // Max 5 files
+
+const handleUpload = async (req, res) => {
+  try {
+    // Use multer upload middleware
+    const uploadMiddleware = upload.array('files', 5); // Max 5 files
+
+    uploadMiddleware(req, res, async (err) => {
+      if (err instanceof multer.MulterError) {
+        return res.status(400).json({
+          error: true,
+          message: 'File upload error',
+          details: err.message,
+        });
+      } else if (err) {
+        return res.status(400).json({
+          error: true,
+          message: err.message,
+        });
+      }
+
+      // Process each file and save to the database
+      const fileDataPromises = req.files.map((file) =>
+        model.createTicketAsset({
+          message_id: req.params.msgId,
+          name: file.originalname,
+          type: file.mimetype,
+          size: file.size,
+          data: file.buffer,
+        })
+      );
+
+      const savedFiles = await Promise.all(fileDataPromises);
+
+      res.json({
+        error: false,
+        message: 'Files uploaded and saved successfully',
+        files: savedFiles,
+      });
+    });
+  } catch (error) {
+    console.error('Upload error:', error);
+    res.status(500).json({
+      error: true,
+      message: 'Server error during upload',
+    });
+  }
+};
 
 const TICKET_CREATION_STEPS = {
   INIT: 'INIT',
@@ -121,10 +194,31 @@ const handleTicketCreation = async (io, socket, message) => {
     // If session is complete, create the ticket
     if (session.isComplete()) {
       const ticketData = session.getTicketData();
-      const ticket = await model.createTicket(ticketData);
+      const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
+
+      // Create ticket with attached files if any
+      const ticket = await model.createTicket({
+        ticket_uuid: uniqueIdentifier,
+        ...ticketData,
+        status_id: TICKET_STATUS.OPEN,
+      });
+
+      // Process any attached files in the message
+      if (message.files && message.files.length > 0) {
+        const filePromises = message.files.map((file) =>
+          model.createTicketAsset({
+            message_id: message.messageId,
+            file_name: file.name,
+            file_type: file.type,
+            file_size: file.size,
+            data: file.data,
+          })
+        );
+        await Promise.all(filePromises);
+      }
 
       // Notify support about new ticket
-      io.to('support').emit('new_ticket', {
+      io.to('support').emit(SOCKET_EVENTS.NEW_TICKET, {
         ...ticket,
         timestamp: new Date().toISOString(),
       });
@@ -134,7 +228,7 @@ const handleTicketCreation = async (io, socket, message) => {
         io,
         socket,
         chatId,
-        `Ticket created successfully!\nTicket ID: ${ticket.id}\nWe'll get back to you soon. How else can I help you?`
+        `Ticket created successfully!\nTicket ID: ${ticket.ticket_uuid}\nWe'll get back to you soon. How else can I help you?`
       );
 
       // Clean up session
@@ -153,6 +247,65 @@ const handleTicketCreation = async (io, socket, message) => {
   }
 };
 
+// Handle ticket status updates
+const handleTicketStatusUpdate = async (io, socket, data) => {
+  try {
+    const { ticketId, status } = data;
+    const ticket = await model.updateTicketStatus(ticketId, status);
+
+    io.to(`ticket:${ticketId}`).emit(SOCKET_EVENTS.TICKET_UPDATED, {
+      ...ticket,
+      timestamp: new Date().toISOString(),
+    });
+
+    // If status is resolved, send notification to user
+    if (status === TICKET_STATUS.RESOLVED) {
+      await sendBotMessage(
+        io,
+        socket,
+        ticket.chat_id,
+        `Your ticket #${ticket.ticket_uuid} has been marked as resolved. If you're satisfied with the resolution, the ticket will be closed. If you need further assistance, please let us know.`
+      );
+    }
+
+    return ticket;
+  } catch (error) {
+    console.error('Update ticket status error:', error);
+    throw new Error('Failed to update ticket status');
+  }
+};
+
+// Handle ticket assignment
+const handleTicketAssignment = async (io, socket, data) => {
+  try {
+    const { ticketId, agentId } = data;
+    const ticket = await model.assignTicket(ticketId, agentId);
+
+    io.to(`ticket:${ticketId}`).emit(SOCKET_EVENTS.TICKET_ASSIGNED, {
+      ...ticket,
+      timestamp: new Date().toISOString(),
+    });
+
+    // Notify user about ticket assignment
+    await sendBotMessage(
+      io,
+      socket,
+      ticket.chat_id,
+      `Your ticket #${ticket.ticket_uuid} has been assigned to a support agent and is being reviewed.`
+    );
+
+    return ticket;
+  } catch (error) {
+    console.error('Assign ticket error:', error);
+    throw new Error('Failed to assign ticket');
+  }
+};
+
+// Handler for checking if user is in ticket creation process
+const isInTicketCreation = (chatId) => {
+  return activeSessions.has(chatId);
+};
+
 const sendBotMessage = async (io, socket, chatId, content) => {
   const botMessage = await chatModel.addMessage({
     chatId: chatId,
@@ -166,11 +319,10 @@ const sendBotMessage = async (io, socket, chatId, content) => {
   });
 };
 
-const isInTicketCreation = (chatId) => {
-  return activeSessions.has(chatId);
-};
-
 module.exports = {
+  handleUpload,
   handleTicketCreation,
+  handleTicketStatusUpdate,
+  handleTicketAssignment,
   isInTicketCreation,
 };
