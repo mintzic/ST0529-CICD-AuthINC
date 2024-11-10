@@ -10,6 +10,7 @@ import {
   UserCircle2,
   Inbox,
   MessageSquare,
+  PlusCircle,
 } from "lucide-react";
 
 const TicketingSupport = () => {
@@ -26,6 +27,23 @@ const TicketingSupport = () => {
       category: "Account Access",
       description:
         "User reported inability to log in despite correct credentials",
+      conversation: [
+        {
+          sender: "user",
+          message: "Hello, I can't log in to my account.",
+          timestamp: "2024-11-05 10:00",
+        },
+        {
+          sender: "support",
+          message: "Could you try resetting your password?",
+          timestamp: "2024-11-05 10:05",
+        },
+        {
+          sender: "user",
+          message: "I tried, but it didn’t work.",
+          timestamp: "2024-11-05 10:10",
+        },
+      ],
     },
     {
       id: 2,
@@ -37,6 +55,18 @@ const TicketingSupport = () => {
       lastUpdate: "2024-11-05",
       category: "Feature Request",
       description: "Customer requesting dark mode implementation",
+      conversation: [
+        {
+          sender: "user",
+          message: "Could you add a dark mode option?",
+          timestamp: "2024-11-04 15:30",
+        },
+        {
+          sender: "support",
+          message: "We’ll consider it for the next update.",
+          timestamp: "2024-11-04 15:35",
+        },
+      ],
     },
     {
       id: 3,
@@ -48,10 +78,44 @@ const TicketingSupport = () => {
       lastUpdate: "2024-11-05",
       category: "Billing",
       description: "Payment transaction failed multiple times",
+      conversation: [
+        {
+          sender: "user",
+          message: "My payment isn’t going through.",
+          timestamp: "2024-11-03 09:00",
+        },
+        {
+          sender: "support",
+          message: "Can you provide the error message?",
+          timestamp: "2024-11-03 09:05",
+        },
+        {
+          sender: "user",
+          message: "It says ‘transaction failed.’",
+          timestamp: "2024-11-03 09:10",
+        },
+        {
+          sender: "support",
+          message: "We’ll look into this issue.",
+          timestamp: "2024-11-03 09:15",
+        },
+      ],
     },
   ]);
 
   const [selectedFilter, setSelectedFilter] = useState("all");
+  const [showModal, setShowModal] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [newTicket, setNewTicket] = useState({
+    title: "",
+    status: "open",
+    priority: "low",
+    customer: "",
+    created: new Date().toISOString().split("T")[0],
+    category: "",
+    description: "",
+  });
   const socketRef = useRef(null);
   const navigate = useNavigate();
 
@@ -99,8 +163,33 @@ const TicketingSupport = () => {
     };
   }, []);
 
+  // ticket creation
+  const handleCreateTicket = () => {
+    const { title, description, customer, category } = newTicket;
+    if (title && description && customer && category) {
+      // add the new ticket and reset the form
+      setTickets([...tickets, { ...newTicket, id: tickets.length + 1 }]);
+      setNewTicket({
+        title: "",
+        status: "open",
+        priority: "low",
+        customer: "",
+        created: new Date().toISOString().split("T")[0],
+        category: "",
+        description: "",
+      });
+      setSuccessMessage("Ticket created successfully!");
+      setErrorMessage("");
+      setShowModal(false);
 
-  // used for color ui
+      // remove the success message after 30 seconds
+      setTimeout(() => setSuccessMessage(""), 30000);
+    } else {
+      setErrorMessage("Please fill in all required fields.");
+    }
+  };
+
+  // used for color
   const getStatusColor = (status) => {
     const colors = {
       open: "bg-yellow-500",
@@ -138,7 +227,147 @@ const TicketingSupport = () => {
         <h1 className="text-2xl font-bold">Support Ticket Dashboard</h1>
       </div>
 
-      {/* Stats Overview */}
+      {/* success Message */}
+      {successMessage && (
+        <div className="bg-green-100 text-green-700 p-4 rounded-lg">
+          {successMessage}
+        </div>
+      )}
+
+      <div className="fixed bottom-8 right-8">
+        <button
+          onClick={() => setShowModal(true)}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
+          aria-label="Create new ticket"
+        >
+          <PlusCircle className="h-6 w-6" />
+        </button>
+      </div>
+
+      {showModal && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
+          <div className="relative bg-white rounded-lg shadow-lg p-6 max-w-md w-full space-y-4">
+            <button
+              onClick={() => setShowModal(false)}
+              className="absolute top-5 right-5 text-gray-600 hover:text-gray-800 text-2xl p-2"
+              aria-label="Close modal"
+            >
+              &times;
+            </button>
+
+            <h2 className="text-xl font-semibold">Create New Ticket</h2>
+
+            {/* error Message inside the Modal */}
+            {errorMessage && (
+              <div className="bg-red-100 text-red-700 p-4 rounded-lg mb-4">
+                {errorMessage}
+              </div>
+            )}
+
+            <div>
+              <label
+                htmlFor="title"
+                className="block text-sm font-medium text-gray-700"
+              >
+                Title
+              </label>
+              <input
+                id="title"
+                type="text"
+                placeholder="Title"
+                value={newTicket.title}
+                onChange={(e) =>
+                  setNewTicket({ ...newTicket, title: e.target.value })
+                }
+                className="w-full p-2 border rounded"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="description"
+                className="block text-sm font-medium text-gray-700"
+              >
+                Description
+              </label>
+              <textarea
+                id="description"
+                placeholder="Description"
+                value={newTicket.description}
+                onChange={(e) =>
+                  setNewTicket({ ...newTicket, description: e.target.value })
+                }
+                className="w-full p-2 border rounded"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="customer"
+                className="block text-sm font-medium text-gray-700"
+              >
+                Customer
+              </label>
+              <input
+                id="customer"
+                type="text"
+                placeholder="Customer"
+                value={newTicket.customer}
+                onChange={(e) =>
+                  setNewTicket({ ...newTicket, customer: e.target.value })
+                }
+                className="w-full p-2 border rounded"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="category"
+                className="block text-sm font-medium text-gray-700"
+              >
+                Category
+              </label>
+              <input
+                id="category"
+                type="text"
+                placeholder="Category"
+                value={newTicket.category}
+                onChange={(e) =>
+                  setNewTicket({ ...newTicket, category: e.target.value })
+                }
+                className="w-full p-2 border rounded"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="priority"
+                className="block text-sm font-medium text-gray-700"
+              >
+                Priority
+              </label>
+              <select
+                value={newTicket.priority}
+                onChange={(e) =>
+                  setNewTicket({ ...newTicket, priority: e.target.value })
+                }
+                className="w-full p-2 border rounded"
+              >
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+            <button
+              onClick={handleCreateTicket}
+              className="w-full bg-blue-500 hover:bg-blue-600 text-white rounded p-2"
+            >
+              Submit
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* stats overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-white rounded-lg shadow p-4">
           <div className="flex items-center justify-between">
@@ -181,7 +410,7 @@ const TicketingSupport = () => {
         </div>
       </div>
 
-      {/* Filters */}
+      {/* filters */}
       <div className="flex items-center gap-2">
         <Filter className="h-5 w-5" />
         <div className="space-x-2">
@@ -201,7 +430,7 @@ const TicketingSupport = () => {
         </div>
       </div>
 
-      {/* Tickets List */}
+      {/* tickets List */}
       <div className="bg-white rounded-lg shadow">
         <div className="p-4 border-b">
           <h2 className="text-xl font-semibold">Support Tickets</h2>
