@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bar Chart Example</title>
+  <!-- Optional CSS for styling -->
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f4f4f9;
+    }
+    #chart-container {
+      width: 80%;
+      max-width: 600px;
+    }
+  </style>
+</head>
+<body>
+  
+  <div id="chart-container">
+    <canvas id="myChart" width="400" height="200"></canvas>
+  </div>
+
+  <!-- Chart.js library -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- JavaScript to create the chart -->
+  <script>
+    // Get the context of the canvas element we want to select
+    const ctx = document.getElementById('myChart').getContext('2d');
+
+    // Data and labels
+    const labels = ['January', 'February', 'March', 'April', 'May'];
+    const data = [12, 19, 3, 5, 2];
+
+    // Creating the chart
+    new Chart(ctx, {
+      type: 'bar', // Chart type
+      data: {
+        labels: labels, // Labels for the x-axis
+        datasets: [{
+          label: 'Sales',
+          data: data, // Data points for the chart
+          backgroundColor: 'rgba(75, 192, 192, 0.2)', // Bars' color
+          borderColor: 'rgba(75, 192, 192, 1)', // Bars' border color
+          borderWidth: 1 // Border width
+        }]
+      },
+      options: {
+        scales: {
+          y: {
+            beginAtZero: true // Start y-axis from zero
+          }
+        }
+      }
+    });
+  </script>
+
+</body>
+</html>

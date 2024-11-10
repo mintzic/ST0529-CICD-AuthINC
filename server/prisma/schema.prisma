@@ -378,9 +378,11 @@ model um_site {
   site_description                String?                           @db.VarChar(255)
   status_id                       Int
   um_authentication               um_authentication[]
+  um_chat                         um_chat[]
   um_creation_log                 um_creation_log[]
   um_custom_fields                um_custom_fields[]
   um_deletion_log                 um_deletion_log[]
+  um_faq                          um_faq[]
   um_form_configuration           um_form_configuration[]
   um_group                        um_group[]
   um_modification_log             um_modification_log[]
@@ -456,6 +458,9 @@ model um_status {
   created_at         DateTime?         @default(now()) @db.Timestamp(6)
   status_name        String            @unique @db.VarChar(255)
   um_album           um_album[]
+  um_chat            um_chat[]
+  um_chat_ticket     um_chat_ticket[]
+  um_faq             um_faq[]
   um_gallery         um_gallery[]
   um_image           um_image[]
   um_invited_user    um_invited_user[]
@@ -631,7 +636,6 @@ model um_chat {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
   deleted_at DateTime?
-  last_bot_response DateTime?
 
   um_user um_user? @relation(fields: [user_id], references: [user_id])
   um_site um_site? @relation(fields: [site_id], references: [site_id], onDelete: Cascade)
@@ -703,14 +707,6 @@ model um_faq {
   @@index([status_id])
 }
 
-enum ticket_priority {
-  LOW
-  MEDIUM
-  HIGH
-  URGENT
-}
-
-
 enum priority_status {
   Low
   Medium
@@ -724,4 +720,11 @@ enum status_type {
   SUSPENEDED
   PENDING
   REJECTED
+}
+
+enum ticket_priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
 }
