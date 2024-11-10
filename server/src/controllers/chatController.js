@@ -14,7 +14,7 @@ async function handleConnection(io, socket) {
       socket.emit('active_chats', activeChats);
     } else {
       // Find or create chat for user
-      const chat = await model.createChat(socket.userId, socket.siteId);
+      const chat = await model.CreateChat(socket.userId, socket.siteId, socket.id);
 
       // Join chat room
       socket.join(`chat:${chat.chat_id}`);
@@ -24,6 +24,7 @@ async function handleConnection(io, socket) {
         chatId: chat.chat_id,
         content: 'Welcome! How can I assist you today?',
         senderType: 'bot',
+        socketId: socket.id
       });
 
       socket.emit('chat_message', {
@@ -82,11 +83,16 @@ async function handleMessage(io, socket, message) {
     // If no support, check FAQs
     const faqMatches = await model.findMatchingFAQs(socket.siteId, message.content);
 
-    if (faqMatches.length > 0) {
-      // Send FAQ answer
+    if (faqMatches.matches.length > 0) {
+      let content = faqMatches.matches.length > 1 ? "I found multiple answers that might help:\n\n" : "Here is a solution\n\n";
+        
+      content += faqMatches.matches
+        .map((match, index) => `${index + 1}. ${match.answer}`)
+        .join('\n\n');
+    
       const botMessage = await model.addMessage({
         chatId: message.chatId,
-        content: faqMatches[0].answer,
+        content: content,
         senderType: 'bot',
       });
 
