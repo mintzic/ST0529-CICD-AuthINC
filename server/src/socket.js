@@ -2,7 +2,7 @@ require('dotenv').config();
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const chatController = require('./controllers/chatController');
-// const ticketController = require('./controllers/ticketController');
+const ticketController = require('./controllers/ticketController');
 const checkUserP = require('./lib/check_user_permission');
 const { SOCKET_EVENTS } = require('./lib/ws_events');
 
@@ -72,7 +72,7 @@ function main(server) {
         }
       });
 
-      // Handle support picking up chat
+      // Handle support picking up chat (for support agents)
       socket.on(SOCKET_EVENTS.PICK_CHAT, async (chatId) => {
         try {
           await chatController.handlePickChat(io, socket, chatId);
@@ -80,6 +80,42 @@ function main(server) {
           console.error('Pick chat error:', error);
           socket.emit(SOCKET_EVENTS.ERROR, {
             message: 'Error picking chat',
+          });
+        }
+      });
+
+      socket.on(SOCKET_EVENTS.CREATE_TICKET, async (ticketData) => {
+        try {
+          const ticket = await ticketController.handleTicketCreation(io, socket, ticketData);
+          socket.emit(SOCKET_EVENTS.TICKET_CREATED, ticket);
+        } catch (error) {
+          console.error('Create ticket error:', error);
+          socket.emit(SOCKET_EVENTS.ERROR, {
+            message: 'Error creating ticket',
+          });
+        }
+      });
+
+      socket.on(SOCKET_EVENTS.UPDATE_TICKET, async ({ ticketId, status }) => {
+        try {
+          const ticket = await ticketController.handleTicketStatusUpdate(io, socket, { ticketId, status });
+          io.to('support').emit(SOCKET_EVENTS.TICKET_UPDATED, ticket);
+        } catch (error) {
+          console.error('Update ticket error:', error);
+          socket.emit(SOCKET_EVENTS.ERROR, {
+            message: 'Error updating ticket',
+          });
+        }
+      });
+
+      socket.on(SOCKET_EVENTS.ASSIGN_TICKET, async ({ ticketId, agentId }) => {
+        try {
+          const ticket = await ticketController.handleTicketAssignment(io, socket, { ticketId, agentId });
+          io.to('support').emit(SOCKET_EVENTS.TICKET_ASSIGNED, ticket);
+        } catch (error) {
+          console.error('Assign ticket error:', error);
+          socket.emit(SOCKET_EVENTS.ERROR, {
+            message: 'Error assigning ticket',
           });
         }
       });
