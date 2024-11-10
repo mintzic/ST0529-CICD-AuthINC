@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MessageCircle, Send, Volume2, X } from "lucide-react";
+import { MessageCircle, Send, X } from "lucide-react";
 import { io } from "socket.io-client";
 
 const FloatingChat = ({ token }) => {
@@ -9,7 +9,6 @@ const FloatingChat = ({ token }) => {
   const [isTyping, setIsTyping] = useState(false);
   const [notification, setNotification] = useState(null);
   const [sessionInfo, setSessionInfo] = useState(null);
-  const messageSound = useRef(new Audio("/message-sound.mp3"));
   const socketRef = useRef(null);
 
   useEffect(() => {
@@ -17,7 +16,6 @@ const FloatingChat = ({ token }) => {
     socketRef.current = io("http://localhost:3000", {
       auth: {
         token,
-        sessionId: localStorage.getItem("sessionId"),
       },
     });
 
@@ -26,37 +24,21 @@ const FloatingChat = ({ token }) => {
       console.log("Connected to Socket.IO server");
     });
 
-    // handle session details
-    socketRef.current.on("session", ({ sessionId, userId, userType }) => {
-      // Save the session ID in localStorage
-      localStorage.setItem("sessionId", sessionId);
-      setSessionInfo({ sessionId, userId, userType });
-    });
-
     // handle incoming private messages
-    socketRef.current.on("private message", (message) => {
+    socketRef.current.on("chat_message", (message) => {
+      setSessionInfo((prev) => {
+        if (!prev) {
+          return { chatId: message.chatId };
+        }
+        return prev;
+      });
       setMessages((prev) => [
         ...prev,
         {
           content: message.content,
-          sender: message.from === sessionInfo?.userId ? "user" : "admin",
+          senderType: message.senderType,
         },
       ]);
-
-      if (message.from !== sessionInfo?.userId) {
-        messageSound.current.play();
-      }
-    });
-
-    // handle user connection status
-    socketRef.current.on("user connected", (user) => {
-      showNotification(
-        `${user.userType === "support" ? "Support agent" : "User"} connected`
-      );
-    });
-
-    socketRef.current.on("user disconnected", (userId) => {
-      showNotification("User disconnected");
     });
 
     // cleanup on unmount
@@ -76,19 +58,17 @@ const FloatingChat = ({ token }) => {
     if (!content) return;
 
     try {
-      const recipientId = "SUPPORT_AGENT_ID";
-
-      socketRef.current.emit("private message", {
+      socketRef.current.emit("chat_message", {
+        chatId: sessionInfo.chatId,
         content,
-        to: recipientId,
       });
 
       // add message to local state
       setMessages((prev) => [
         ...prev,
         {
-          content,
-          sender: "user",
+          content: content,
+          senderType: "user",
         },
       ]);
 
@@ -101,13 +81,11 @@ const FloatingChat = ({ token }) => {
 
   // for all the chat bubbles
   const renderMessage = (msg) => {
-    const isUser = msg.sender === "user";
+    const isUser = msg.senderType === "user";
     return (
       <div
         className={`p-3 rounded-3xl max-w-[75%] ${
-          isUser
-            ? "bg-blue-500 text-white ml-auto"
-            : "bg-gray-200 text-black mr-auto"
+          isUser ? "bg-blue-500 text-white ml-auto" : "bg-gray-200 text-black mr-auto"
         } shadow-sm`}
         style={{
           borderBottomRightRadius: isUser ? "0" : "1.5rem",
@@ -120,26 +98,23 @@ const FloatingChat = ({ token }) => {
       </div>
     );
   };
-  
 
   useEffect(() => {
     // send a welcome message and prompt the user when the chat window is opened
-    if (isOpen) {
-      sendAdminMessage(
-        "Welcome to our support chat! How can I assist you today?"
-      );
-    }
+    // if (isOpen) {
+    //   sendAdminMessage("Welcome to our support chat! How can I assist you today?");
+    // }
   }, [isOpen]);
 
-  const sendAdminMessage = (content) => {
-    setMessages((prev) => [
-      ...prev,
-      {
-        content,
-        sender: "admin",
-      },
-    ]);
-  };
+  // const sendAdminMessage = (content) => {
+  //   setMessages((prev) => [
+  //     ...prev,
+  //     {
+  //       content,
+  //       sender: "admin",
+  //     },
+  //   ]);
+  // };
 
   return (
     <div className="fixed bottom-4 right-4 z-50">
@@ -152,16 +127,7 @@ const FloatingChat = ({ token }) => {
                 <h2 className="text-lg font-semibold">Chat Support</h2>
               </div>
               <div className="flex items-center space-x-2">
-                <Volume2
-                  className="h-5 w-5 cursor-pointer"
-                  onClick={() =>
-                    (messageSound.current.muted = !messageSound.current.muted)
-                  }
-                />
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="text-gray-500 hover:text-gray-700"
-                >
+                <button onClick={() => setIsOpen(false)} className="text-gray-500 hover:text-gray-700">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -172,9 +138,7 @@ const FloatingChat = ({ token }) => {
               {messages.map((msg, idx) => (
                 <div key={idx}>{renderMessage(msg)}</div>
               ))}
-              {isTyping && (
-                <div className="text-sm text-gray-500">Admin is typing...</div>
-              )}
+              {/* {isTyping && <div className="text-sm text-gray-500">Admin is typing...</div>} */}
             </div>
 
             <div className="flex space-x-2">
@@ -207,10 +171,7 @@ const FloatingChat = ({ token }) => {
       {notification && (
         <div className="absolute bottom-20 right-0 bg-white shadow-lg rounded-lg rounded-md p-4 flex items-center space-x-2">
           <span>{notification}</span>
-          <button
-            onClick={() => setNotification(null)}
-            className="text-gray-500 hover:text-gray-700"
-          >
+          <button onClick={() => setNotification(null)} className="text-gray-500 hover:text-gray-700">
             <X className="h-4 w-4" />
           </button>
         </div>
