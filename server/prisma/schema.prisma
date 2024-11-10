@@ -658,6 +658,7 @@ model um_chat_message {
 
   chat um_chat @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
   sender um_user? @relation(fields: [sender_id], references: [user_id])
+  ticketAsset um_ticket_asset?
 
   @@index([chat_id])
   @@index([sender_id])
@@ -665,6 +666,7 @@ model um_chat_message {
 
 model um_chat_ticket {
   ticket_id    Int            @id @default(autoincrement())
+  ticket_uuid String @unique
   chat_id      Int        
   title        String         @db.VarChar(200)
   description  String
@@ -682,6 +684,20 @@ model um_chat_ticket {
 
   @@index([status_id])
   @@index([assigned_to])
+}
+
+model um_ticket_asset {
+  asset_id Int @id @default(autoincrement())
+  message_id Int @unique
+  file_name String
+  file_type String
+  file_size Int
+  data Bytes
+  uploaded_at DateTime @default(now())
+
+  message um_chat_message @relation(fields: [message_id], references: [message_id], onDelete: Cascade)
+
+  @@index([message_id])
 }
 
 model um_faq {
