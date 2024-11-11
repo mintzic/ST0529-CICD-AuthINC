@@ -20,7 +20,7 @@ function main(server) {
   // Authentication Middleware
   io.use(async (socket, next) => {
     try {
-      const token = socket.handshake.auth.token;
+      const token = socket.handshake.auth?.token || socket.handshake.headers?.token;
 
       if (!token) {
         // Set as guest user
@@ -32,11 +32,11 @@ function main(server) {
       try {
         // Verify JWT token
         const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET_KEY);
-        socket.userId = decoded.user_id;
-        socket.siteId = decoded.site_id;
+        socket.userId = parseInt(decoded.user_id);
+        socket.siteId = parseInt(decoded.site_id);
 
         // Check user permissions and set user type
-        socket.userType = checkUserP(decoded.user_id, decoded.site_id, [], ['superadmin', 'admin'], 'ANY')
+        socket.userType = checkUserP(socket.userId, socket.siteId, [], ['superadmin', 'admin'], 'ANY')
           ? 'support'
           : 'user';
       } catch (error) {
