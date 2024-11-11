@@ -246,7 +246,7 @@ const TicketingSupport = () => {
 
             <h2 className="text-xl font-semibold">Create New Ticket</h2>
 
-            {/* error Message inside the Modal */}
+            {/* error message inside the modal */}
             {errorMessage && <div className="bg-red-100 text-red-700 p-4 rounded-lg mb-4">{errorMessage}</div>}
 
             <div>
@@ -307,7 +307,7 @@ const TicketingSupport = () => {
               <label
                 htmlFor="priority"
                 className="block  text-sm font-medium text-gray-700"
-              >
+              />
               <label htmlFor="priority" className="block text-sm font-medium text-gray-700">
                 Priority
               </label>
