@@ -1,14 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import {
-  Clock,
-  Paperclip,
-  Send,
-  ArrowLeft,
-  UserCircle2,
-  MessageSquare,
-  Clock4,
-} from "lucide-react";
+import { Clock, Paperclip, Send, ArrowLeft, UserCircle2, MessageSquare, Clock4 } from "lucide-react";
 import { io } from "socket.io-client";
 
 const TicketDetails = ({ onSendMessage }) => {
@@ -27,7 +19,7 @@ const TicketDetails = ({ onSendMessage }) => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
-  }, [messages]); 
+  }, [messages]);
 
   useEffect(() => {
     if (ticket.conversation) {
@@ -41,10 +33,7 @@ const TicketDetails = ({ onSendMessage }) => {
     });
 
     socketRef.current.on("ticket message", (message) => {
-      setMessages((prev) => [
-        ...prev,
-        { content: message.content, sender: message.sender },
-      ]);
+      setMessages((prev) => [...prev, { content: message.content, sender: message.sender }]);
     });
 
     return () => {
@@ -98,9 +87,7 @@ const TicketDetails = ({ onSendMessage }) => {
     return (
       <div
         className={`p-3 rounded-3xl max-w-[75%] ${
-          isUser
-            ? "bg-blue-500 text-white ml-auto"
-            : "bg-gray-200 text-black mr-auto"
+          isUser ? "bg-blue-500 text-white ml-auto" : "bg-gray-200 text-black mr-auto"
         } shadow-sm`}
         style={{
           borderBottomRightRadius: isUser ? "0" : "1.5rem",
@@ -115,10 +102,7 @@ const TicketDetails = ({ onSendMessage }) => {
   return (
     <div className="p-6 max-w-7xl mx-auto">
       <div className="flex justify-between items-center mb-6">
-        <button
-          onClick={() => navigate("/ts")}
-          className="flex items-center gap-2 text-blue-500 hover:text-blue-700"
-        >
+        <button onClick={() => navigate("/sp")} className="flex items-center gap-2 text-blue-500 hover:text-blue-700">
           <ArrowLeft className="h-5 w-5" />
           Back to Dashboard
         </button>
@@ -128,28 +112,18 @@ const TicketDetails = ({ onSendMessage }) => {
       <div className="flex gap-6">
         {/* ticket details */}
         <div className="bg-white rounded-lg shadow p-4 w-1/3 h-full">
-          <h2 className="text-lg font-semibold">
-            Ticket Details: {ticket.title}{" "}
-          </h2>
+          <h2 className="text-lg font-semibold">Ticket Details: {ticket.title} </h2>
           <br />
           <div className="grid grid-cols-1 gap-4">
             <div>
               <p className="text-gray-500">Status</p>
-              <span
-                className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(
-                  ticket.status
-                )}`}
-              >
+              <span className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(ticket.status)}`}>
                 {ticket.status}
               </span>
             </div>
             <div>
               <p className="text-gray-500">Priority</p>
-              <span
-                className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(
-                  ticket.priority
-                )}`}
-              >
+              <span className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(ticket.priority)}`}>
                 {ticket.priority}
               </span>
             </div>
@@ -186,19 +160,12 @@ const TicketDetails = ({ onSendMessage }) => {
 
         {/* conversation */}
         <div className="bg-white rounded-lg shadow-lg w-2/3 flex flex-col h-[85vh] mb-4 p-3">
-          <h2 className="text-xl font-semibold mb-4 p-4">
-            Conversation with {ticket.customer}
-          </h2>
+          <h2 className="text-xl font-semibold mb-4 p-4">Conversation with {ticket.customer}</h2>
 
           {/* message container */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             {messages.map((message, index) => (
-              <div
-                key={index}
-                className={`flex ${
-                  message.sender === "support" ? "justify-end" : "justify-start"
-                }`}
-              >
+              <div key={index} className={`flex ${message.sender === "support" ? "justify-end" : "justify-start"}`}>
                 {renderMessage(message)}
               </div>
             ))}
@@ -208,7 +175,7 @@ const TicketDetails = ({ onSendMessage }) => {
 
           {/* input fields */}
           <div>
-            {ticket?.status === "open" && (
+            {(ticket?.status === "open" && (
               <div className="border-t border-gray-200 p-4 flex items-center space-x-2">
                 <input
                   type="text"
@@ -220,11 +187,7 @@ const TicketDetails = ({ onSendMessage }) => {
                 />
                 <label className="flex items-center cursor-pointer">
                   <Paperclip className="h-5 w-10 text-gray-500 hover:text-blue-500" />
-                  <input
-                    type="file"
-                    className="hidden"
-                    onChange={handleFileUpload}
-                  />
+                  <input type="file" className="hidden" onChange={handleFileUpload} />
                 </label>
                 <button
                   onClick={sendMessage}
@@ -233,7 +196,8 @@ const TicketDetails = ({ onSendMessage }) => {
                   <Send className="h-5 w-5" />
                 </button>
               </div>
-            ) || "Ticket has been resolved"}
+            )) ||
+              "Ticket has been resolved"}
           </div>
         </div>
       </div>
