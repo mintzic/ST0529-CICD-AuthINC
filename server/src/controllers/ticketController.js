@@ -1,7 +1,7 @@
 const multer = require('multer');
 const model = require('../models/ticketModel');
 const chatModel = require('../models/chatModel');
-const { TICKET_STATUS, SOCKET_EVENTS } = require('../../../shared/ws_events');
+const { TICKET_STATUS, SOCKET_EVENTS } = require('../lib/ws_events');
 
 const storage = multer.memoryStorage();
 const upload = multer({

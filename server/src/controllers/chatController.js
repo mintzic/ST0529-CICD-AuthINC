@@ -1,6 +1,6 @@
 const model = require('../models/chatModel');
 const ticketController = require('./ticketController');
-const { CHAT_STATUS } = require('../../../shared/ws_events');
+const { CHAT_STATUS } = require('../lib/ws_events');
 
 async function handleConnection(io, socket) {
   try {
@@ -14,7 +14,10 @@ async function handleConnection(io, socket) {
       socket.emit('active_chats', activeChats);
     } else {
       // Find or create chat for user
-      const chat = await model.CreateChat(socket.userId, socket.siteId, socket.id);
+      const userId = typeof socket.userId === 'number' ? socket.userId : null;
+      const socketId = typeof socket.userId === 'string' ? socket.userId : null;
+
+      const chat = await model.createChat(userId, socket.siteId, socketId);
 
       // Join chat room
       socket.join(`chat:${chat.chat_id}`);
@@ -24,7 +27,6 @@ async function handleConnection(io, socket) {
         chatId: chat.chat_id,
         content: 'Welcome! How can I assist you today?',
         senderType: 'bot',
-        socketId: socket.id
       });
 
       socket.emit('chat_message', {
@@ -43,12 +45,12 @@ async function handleMessage(io, socket, message) {
       throw new Error('Invalid message format');
     }
 
-    // Save message
+    // Save message (users)
     const savedMessage = await model.addMessage({
       chatId: message.chatId,
+      senderId: socket.userId, // This senderId can be String or Integer
       content: message.content,
       senderType: socket.userType,
-      senderId: socket.userId,
     });
 
     const chat = await model.getChatById(message.chatId);
@@ -83,13 +85,12 @@ async function handleMessage(io, socket, message) {
     // If no support, check FAQs
     const faqMatches = await model.findMatchingFAQs(socket.siteId, message.content);
 
-    if (faqMatches.matches.length > 0) {
-      let content = faqMatches.matches.length > 1 ? "I found multiple answers that might help:\n\n" : "Here is a solution\n\n";
-        
-      content += faqMatches.matches
-        .map((match, index) => `${index + 1}. ${match.answer}`)
-        .join('\n\n');
-    
+    if (faqMatches && faqMatches.matches.length > 0) {
+      let content =
+        faqMatches.matches.length > 1 ? 'I found multiple answers that might help:\n\n' : 'Here is a solution\n\n';
+
+      content += faqMatches.matches.map((match, index) => `${index + 1}. ${match.answer}`).join('\n\n');
+
       const botMessage = await model.addMessage({
         chatId: message.chatId,
         content: content,
@@ -189,8 +190,8 @@ async function handlePickChat(io, socket, chatId) {
     socket.join(`chat:${chatId}`);
 
     // Get chat history
-    const chatHistory = await model.getChatHistory(chatId);
-    socket.emit('chat_history', chatHistory);
+    const chatMsgHistory = await model.getChatMsgHistory(chatId);
+    socket.emit('chat_history', chatMsgHistory);
 
     // System message about support joining
     const systemMessage = await model.addMessage({
