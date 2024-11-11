@@ -39,6 +39,79 @@ model um_authentication {
   @@unique([user_id, site_id], map: "unique_user_site")
 }
 
+model um_chat {
+  chat_id                             Int               @id @default(autoincrement())
+  user_id                             Int?
+  site_id                             Int?
+  support_id                          Int?
+  status_id                           Int
+  created_at                          DateTime          @default(now())
+  updated_at                          DateTime
+  deleted_at                          DateTime?
+  socket_id                           String?
+  um_site                             um_site?          @relation(fields: [site_id], references: [site_id], onDelete: Cascade)
+  um_status                           um_status         @relation(fields: [status_id], references: [status_id])
+  um_user_um_chat_support_idToum_user um_user?          @relation("um_chat_support_idToum_user", fields: [support_id], references: [user_id])
+  um_user_um_chat_user_idToum_user    um_user?          @relation("um_chat_user_idToum_user", fields: [user_id], references: [user_id])
+  um_chat_message                     um_chat_message[]
+  um_chat_ticket                      um_chat_ticket[]
+
+  @@index([site_id])
+  @@index([status_id])
+  @@index([support_id])
+  @@index([user_id])
+}
+
+model um_chat_message {
+  message_id  Int      @id @default(autoincrement())
+  chat_id     Int
+  sender_type String   @db.VarChar(20)
+  sender_id   Int?
+  content     String
+  created_at  DateTime @default(now())
+  socket_id   String?
+  um_chat     um_chat  @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
+  um_user     um_user? @relation(fields: [sender_id], references: [user_id])
+  ticketAsset um_ticket_asset?
+
+  @@index([chat_id])
+  @@index([sender_id])
+}
+
+model um_chat_ticket {
+  ticket_id   Int             @id @default(autoincrement())
+  ticket_uuid String @unique
+  chat_id     Int
+  title       String          @db.VarChar(200)
+  description String
+  priority    ticket_priority @default(MEDIUM)
+  status_id   Int
+  assigned_to Int?
+  created_at  DateTime        @default(now())
+  updated_at  DateTime
+  resolved_at DateTime?
+  um_user     um_user?        @relation(fields: [assigned_to], references: [user_id])
+  um_chat     um_chat         @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
+  um_status   um_status       @relation(fields: [status_id], references: [status_id])
+
+  @@index([assigned_to])
+  @@index([status_id])
+}
+
+model um_ticket_asset {
+  asset_id Int @id @default(autoincrement())
+  message_id Int @unique
+  file_name String
+  file_type String
+  file_size Int
+  data Bytes
+  uploaded_at DateTime @default(now())
+
+  message um_chat_message @relation(fields: [message_id], references: [message_id], onDelete: Cascade)
+
+  @@index([message_id])
+}
+
 model um_creation_log {
   log_id     Int       @id @default(autoincrement())
   user_id    Int?
@@ -48,6 +121,16 @@ model um_creation_log {
   created_at DateTime? @default(now()) @db.Timestamp(6)
   um_site    um_site?  @relation(fields: [site_id], references: [site_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_creation_site_id")
   um_user    um_user?  @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_creation_user_id")
+}
+
+model um_custom_fields {
+  id          Int       @id @default(autoincrement())
+  site_id     Int
+  field_label String    @db.VarChar(255)
+  field_type  String    @db.VarChar(50)
+  created_at  DateTime? @default(now()) @db.Timestamp(6)
+  updated_at  DateTime? @default(now()) @db.Timestamp(6)
+  um_site     um_site   @relation(fields: [site_id], references: [site_id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 model um_deletion_log {
@@ -68,6 +151,23 @@ model um_deletion_log_detail {
   field_name            String?          @db.VarChar(50)
   old_value             Json?
   um_deletion_log       um_deletion_log? @relation(fields: [log_id], references: [log_id], onDelete: NoAction, onUpdate: NoAction, map: "fk_deletion_log_detail_log_id")
+}
+
+model um_faq {
+  faq_id     Int       @id @default(autoincrement())
+  site_id    Int
+  question   String
+  answer     String
+  keywords   String[]
+  category   String?   @db.VarChar(50)
+  status_id  Int
+  created_at DateTime  @default(now())
+  updated_at DateTime
+  um_site    um_site   @relation(fields: [site_id], references: [site_id], onDelete: Cascade)
+  um_status  um_status @relation(fields: [status_id], references: [status_id])
+
+  @@index([site_id])
+  @@index([status_id])
 }
 
 model um_feature {
@@ -258,6 +358,15 @@ model um_permission {
   um_role_permission um_role_permission[]
 }
 
+model um_personalised_email {
+  personalised_email_id      Int       @id @default(autoincrement())
+  personalised_email_subject String?   @db.VarChar(255)
+  personalised_email_text    String?
+  created_on                 DateTime? @default(now()) @db.Timestamp(6)
+  site_id                    Int
+  um_site                    um_site   @relation(fields: [site_id], references: [site_id], onDelete: NoAction, onUpdate: NoAction)
+}
+
 model um_provider {
   provider_id      Int                @id @default(autoincrement())
   provider_name    String             @unique @db.VarChar(50)
@@ -378,9 +487,11 @@ model um_site {
   site_description                String?                           @db.VarChar(255)
   status_id                       Int
   um_authentication               um_authentication[]
+  um_chat                         um_chat[]
   um_creation_log                 um_creation_log[]
   um_custom_fields                um_custom_fields[]
   um_deletion_log                 um_deletion_log[]
+  um_faq                          um_faq[]
   um_form_configuration           um_form_configuration[]
   um_group                        um_group[]
   um_modification_log             um_modification_log[]
@@ -396,8 +507,6 @@ model um_site {
   um_site_report                  um_site_report[]
   um_site_setting                 um_site_setting[]
   um_user_site_role_permission    um_user_site_role_permission[]
-  chats    um_chat[]
-  faqs     um_faq[]
 }
 
 model um_site_gallery_role_permission {
@@ -456,6 +565,9 @@ model um_status {
   created_at         DateTime?         @default(now()) @db.Timestamp(6)
   status_name        String            @unique @db.VarChar(255)
   um_album           um_album[]
+  um_chat            um_chat[]
+  um_chat_ticket     um_chat_ticket[]
+  um_faq             um_faq[]
   um_gallery         um_gallery[]
   um_image           um_image[]
   um_invited_user    um_invited_user[]
@@ -463,10 +575,6 @@ model um_status {
   um_task_queue      um_task_queue[]
   um_user            um_user[]
   um_user_profile    um_user_profile[]
-
-  chats    um_chat[]
-  tickets  um_chat_ticket[]
-  faqs     um_faq[]
 }
 
 model um_submission_value {
@@ -513,30 +621,29 @@ model um_task_queue {
 }
 
 model um_user {
-  user_id                         Int                               @id @default(autoincrement())
-  email                           String?                           @unique @db.VarChar(255)
-  created_on                      DateTime?                         @default(now()) @db.Timestamp(6)
-  status_id                       Int?
-  updated_on                      DateTime?                         @default(now()) @db.Timestamp(6)
-  um_authentication               um_authentication[]
-  um_creation_log                 um_creation_log[]
-  um_deletion_log                 um_deletion_log[]
-  um_modification_log             um_modification_log[]
-  um_request_log                  um_request_log[]
-  um_reset_user                   um_reset_user[]
-  um_session                      um_session[]
-  um_task                         um_task[]
-  um_task_queue                   um_task_queue[]
-  um_status                       um_status?                        @relation(fields: [status_id], references: [status_id], onDelete: Restrict, map: "fk_user_status_id")
-  um_user_album_role_permission   um_user_album_role_permission[]
-  um_user_gallery_role_permission um_user_gallery_role_permission[]
-  um_user_image_role_permission   um_user_image_role_permission[]
-  um_user_site_role_permission    um_user_site_role_permission[]
-
-  chats          um_chat[]
-  support_chats  um_chat[]           @relation("SupportChat")
-  chat_messages  um_chat_message[]
-  assigned_tickets um_chat_ticket[]
+  user_id                             Int                               @id @default(autoincrement())
+  email                               String?                           @unique @db.VarChar(255)
+  created_on                          DateTime?                         @default(now()) @db.Timestamp(6)
+  status_id                           Int?
+  updated_on                          DateTime?                         @default(now()) @db.Timestamp(6)
+  um_authentication                   um_authentication[]
+  um_chat_um_chat_support_idToum_user um_chat[]                         @relation("um_chat_support_idToum_user")
+  um_chat_um_chat_user_idToum_user    um_chat[]                         @relation("um_chat_user_idToum_user")
+  um_chat_message                     um_chat_message[]
+  um_chat_ticket                      um_chat_ticket[]
+  um_creation_log                     um_creation_log[]
+  um_deletion_log                     um_deletion_log[]
+  um_modification_log                 um_modification_log[]
+  um_request_log                      um_request_log[]
+  um_reset_user                       um_reset_user[]
+  um_session                          um_session[]
+  um_task                             um_task[]
+  um_task_queue                       um_task_queue[]
+  um_status                           um_status?                        @relation(fields: [status_id], references: [status_id], onDelete: Restrict, map: "fk_user_status_id")
+  um_user_album_role_permission       um_user_album_role_permission[]
+  um_user_gallery_role_permission     um_user_gallery_role_permission[]
+  um_user_image_role_permission       um_user_image_role_permission[]
+  um_user_site_role_permission        um_user_site_role_permission[]
 }
 
 model um_user_album_role_permission {
@@ -602,115 +709,6 @@ model um_user_site_role_permission {
   um_site                      um_site?                    @relation(fields: [site_id], references: [site_id], onDelete: Restrict, map: "fk_um_user_site_role_um_site")
 }
 
-model um_custom_fields {
-  id          Int       @id @default(autoincrement())
-  site_id     Int
-  field_label String    @db.VarChar(255)
-  field_type  String    @db.VarChar(50)
-  created_at  DateTime? @default(now()) @db.Timestamp(6)
-  updated_at  DateTime? @default(now()) @db.Timestamp(6)
-  um_site     um_site   @relation(fields: [site_id], references: [site_id], onDelete: Cascade, onUpdate: NoAction)
-}
-
-model um_personalised_email {
-  personalised_email_id      Int       @id @default(autoincrement())
-  personalised_email_subject String?   @db.VarChar(255)
-  personalised_email_text    String?
-  created_on                 DateTime? @default(now()) @db.Timestamp(6)
-  site_id                    Int
-  um_site                    um_site   @relation(fields: [site_id], references: [site_id], onDelete: NoAction, onUpdate: NoAction)
-}
-
-model um_chat {
-  chat_id Int @id @default(autoincrement())
-  user_id Int?
-  socket_id String?
-  site_id Int?
-  support_id Int?
-  status_id Int
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-  deleted_at DateTime?
-  last_bot_response DateTime?
-
-  um_user um_user? @relation(fields: [user_id], references: [user_id])
-  um_site um_site? @relation(fields: [site_id], references: [site_id], onDelete: Cascade)
-  support_user um_user? @relation("SupportChat", fields: [support_id], references: [user_id])
-  um_status um_status @relation(fields: [status_id], references: [status_id], onDelete: Restrict)
-
-  messages um_chat_message[]
-  ticket um_chat_ticket[]
-
-  @@index([user_id])
-  @@index([site_id])
-  @@index([support_id])
-  @@index([status_id])
-}
-
-model um_chat_message {
-  message_id Int @id @default(autoincrement())
-  chat_id Int
-  sender_type String @db.VarChar(20)
-  sender_id Int?
-  socket_id String?
-  content String
-  created_at DateTime @default(now())
-
-  chat um_chat @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
-  sender um_user? @relation(fields: [sender_id], references: [user_id])
-
-  @@index([chat_id])
-  @@index([sender_id])
-}
-
-model um_chat_ticket {
-  ticket_id    Int            @id @default(autoincrement())
-  chat_id      Int        
-  title        String         @db.VarChar(200)
-  description  String
-  priority     ticket_priority @default(MEDIUM)
-  status_id    Int           // Using existing um_status
-  assigned_to  Int?          // Support member assigned to the ticket
-  created_at   DateTime      @default(now())
-  updated_at   DateTime      @updatedAt
-  resolved_at  DateTime?     
-  
-  // References
-  chat         um_chat       @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
-  assignee     um_user?      @relation(fields: [assigned_to], references: [user_id], onDelete: SetNull)
-  um_status    um_status    @relation(fields: [status_id], references: [status_id], onDelete: Restrict)
-
-  @@index([status_id])
-  @@index([assigned_to])
-}
-
-model um_faq {
-  faq_id      Int      @id @default(autoincrement())
-  site_id     Int
-  question    String
-  answer      String
-  keywords    String[] // Array of keywords for matching
-  category    String?  @db.VarChar(50)
-  status_id   Int      // Using existing um_status
-  created_at  DateTime @default(now()) 
-  updated_at  DateTime @updatedAt
-  
-  // References
-  um_site     um_site  @relation(fields: [site_id], references: [site_id], onDelete: Cascade)
-  um_status   um_status @relation(fields: [status_id], references: [status_id], onDelete: Restrict)
-
-  @@index([site_id])
-  @@index([status_id])
-}
-
-enum ticket_priority {
-  LOW
-  MEDIUM
-  HIGH
-  URGENT
-}
-
-
 enum priority_status {
   Low
   Medium
@@ -724,4 +722,11 @@ enum status_type {
   SUSPENEDED
   PENDING
   REJECTED
+}
+
+enum ticket_priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
 }

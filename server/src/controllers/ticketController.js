@@ -1,7 +1,7 @@
 const multer = require('multer');
 const model = require('../models/ticketModel');
 const chatModel = require('../models/chatModel');
-const { TICKET_STATUS, SOCKET_EVENTS } = require('../../../shared/ws_events');
+const { TICKET_STATUS, SOCKET_EVENTS } = require('../lib/ws_events');
 
 const storage = multer.memoryStorage();
 const upload = multer({
@@ -317,6 +317,60 @@ const sendBotMessage = async (io, socket, chatId, content) => {
     ...botMessage,
     timestamp: new Date().toISOString(),
   });
+};
+
+module.exports.getAllTickets = async (req, res) => {
+  try {
+    const tickets = await ticketModel.getAllTickets();
+    res.status(200).json(tickets);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to retrieve tickets' });
+  }
+};
+
+module.exports.getUniqueTicket = async (req, res) => {
+  const { ticket_id } = req.params;
+  try {
+    const ticket = await ticketModel.getUniqueTicket(ticket_id);
+    if (ticket) {
+      res.status(200).json(ticket);
+    } else {
+      res.status(404).json({ error: 'Ticket not found' });
+    }
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to retrieve ticket' });
+  }
+};
+
+module.exports.createTicket = async (req, res) => {
+  const data = req.body;
+  try {
+    const newTicket = await ticketModel.createTicket(data);
+    res.status(201).json(newTicket);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to create ticket' });
+  }
+};
+
+module.exports.updateTicket = async (req, res) => {
+  const { ticket_id } = req.params;
+  const data = req.body;
+  try {
+    const updatedTicket = await ticketModel.updateTicket(ticket_id, data);
+    res.status(200).json(updatedTicket);
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to update ticket' });
+  }
+};
+
+module.exports.deleteTicket = async (req, res) => {
+  const { ticket_id } = req.params;
+  try {
+    await ticketModel.deleteTicket(ticket_id);
+    res.status(200).json({ message: 'Ticket deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to delete ticket' });
+  }
 };
 
 module.exports = {
