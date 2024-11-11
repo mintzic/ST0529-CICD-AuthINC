@@ -1,15 +1,17 @@
-require('dotenv').config();
+require('dotenv').config({ path: `.env.${process.env.NODE_ENV}` });
 const http = require('http');
 const app = require('./src/app');
 const setupWebsocket = require('./src/socket');
 
 const port = process.env.PORT || 8080;
-
 const server = http.createServer(app);
 
 setupWebsocket(server);
 
-server.listen(port, function () {
+console.log('NODE_ENV:', process.env.NODE_ENV);
+console.log('PORT:', process.env.PORT);
 
+server.listen(port, function () {
   console.log(`App listening on port ${port}`);
 });
+

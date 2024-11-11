@@ -341,7 +341,7 @@ const TicketingSupport = () => {
             <div>
               <label
                 htmlFor="priority"
-                className="block text-sm font-medium text-gray-700"
+                className="block  text-sm font-medium text-gray-700"
               >
                 Priority
               </label>
