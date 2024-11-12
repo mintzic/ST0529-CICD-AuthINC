@@ -1,81 +1,10 @@
-const multer = require('multer');
 const model = require('../models/ticketModel');
 const chatModel = require('../models/chatModel');
 const { TICKET_STATUS, SOCKET_EVENTS } = require('../lib/ws_events');
 
-const storage = multer.memoryStorage();
-const upload = multer({
-  storage,
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/gif',
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'text/plain',
-      'application/zip',
-    ];
-
-    if (allowedTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid file type'), false);
-    }
-  },
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-}).array('files', 5); // Max 5 files
-
-const handleUpload = async (req, res) => {
-  try {
-    // Use multer upload middleware
-    const uploadMiddleware = upload.array('files', 5); // Max 5 files
-
-    uploadMiddleware(req, res, async (err) => {
-      if (err instanceof multer.MulterError) {
-        return res.status(400).json({
-          error: true,
-          message: 'File upload error',
-          details: err.message,
-        });
-      } else if (err) {
-        return res.status(400).json({
-          error: true,
-          message: err.message,
-        });
-      }
-
-      // Process each file and save to the database
-      const fileDataPromises = req.files.map((file) =>
-        model.createTicketAsset({
-          message_id: req.params.msgId,
-          name: file.originalname,
-          type: file.mimetype,
-          size: file.size,
-          data: file.buffer,
-        })
-      );
-
-      const savedFiles = await Promise.all(fileDataPromises);
-
-      res.json({
-        error: false,
-        message: 'Files uploaded and saved successfully',
-        files: savedFiles,
-      });
-    });
-  } catch (error) {
-    console.error('Upload error:', error);
-    res.status(500).json({
-      error: true,
-      message: 'Server error during upload',
-    });
-  }
-};
-
 const TICKET_CREATION_STEPS = {
   INIT: 'INIT',
+  EMAIL: 'EMAIL',
   TITLE: 'TITLE',
   DESCRIPTION: 'DESCRIPTION',
   PRIORITY: 'PRIORITY',
@@ -92,6 +21,7 @@ class TicketCreationSession {
     this.siteId = siteId;
     this.currentStep = TICKET_CREATION_STEPS.INIT;
     this.ticketData = {
+      email: '',
       title: '',
       description: '',
       priority: '',
@@ -104,6 +34,8 @@ class TicketCreationSession {
   getCurrentPrompt() {
     switch (this.currentStep) {
       case TICKET_CREATION_STEPS.INIT:
+        return 'Please provide your email address so we can follow up on your request:';
+      case TICKET_CREATION_STEPS.EMAIL:
         return "I'll help you create a support ticket. What would you like to set as the ticket title?";
       case TICKET_CREATION_STEPS.TITLE:
         return 'Please provide a detailed description of the issue:';
@@ -119,6 +51,10 @@ class TicketCreationSession {
   setResponse(response) {
     switch (this.currentStep) {
       case TICKET_CREATION_STEPS.INIT:
+        this.ticketData.email = response;
+        this.currentStep = TICKET_CREATION_STEPS.EMAIL;
+        break;
+      case TICKET_CREATION_STEPS.EMAIL:
         this.ticketData.title = response;
         this.currentStep = TICKET_CREATION_STEPS.TITLE;
         break;
