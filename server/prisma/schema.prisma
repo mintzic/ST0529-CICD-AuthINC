@@ -708,6 +708,17 @@ model um_user_site_role_permission {
   um_site                      um_site?                    @relation(fields: [site_id], references: [site_id], onDelete: Restrict, map: "fk_um_user_site_role_um_site")
 }
 
+model um_email_tracking {
+  tracking_id   String    @id
+  email_address String?
+  message_id    String
+  sent_at       DateTime
+  opened_at     DateTime?
+
+  @@index([email_address])
+  @@index([message_id])
+}
+
 enum priority_status {
   Low
   Medium

@@ -1,4 +1,6 @@
-require('dotenv').config({ path: `.env.${process.env.NODE_ENV}` });
+const dotenv = require('dotenv');
+const envPath = `.env.${process.env.NODE_ENV || ''}`;
+dotenv.config({ path: envPath });
 const http = require('http');
 const app = require('./src/app');
 const setupWebsocket = require('./src/socket');
