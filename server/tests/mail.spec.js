@@ -1,45 +1,24 @@
 const { test, expect } = require('@playwright/test');
-const path = require('path');
-const fs = require('fs');
 
-test.describe('Mail Routes', () => {
-  const API_BASE = 'http://localhost:3000/api';
-  const testFilePath = path.join(__dirname, 'test-invite-list.xlsx');
-
-  // Verify test file exists before running tests
-  test.beforeAll(async () => {
-    if (!fs.existsSync(testFilePath)) {
-      throw new Error(`Test file missing: ${testFilePath}`);
-    }
-  });
+// Tests need to be inside a test file with .spec.js extension
+test('should successfully create email task', async ({ request }) => {
+  const emailData = {
+    email: 'minthitkhine2005@gmail.com',
+    subject: 'welcome',
+    text: 'cifu',
+    html: '<p>cifu</p>'
+  };
   
-  test('POST /m/i - should handle invite email uploads', async ({ request }) => {
-    // Read the Excel file
-    const fileBuffer = await fs.promises.readFile(testFilePath);
-    
-    const response = await request.post(`${API_BASE}/m/i`, {
-      multipart: {
-        file: {
-          name: 'emails.xlsx',
-          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          buffer: fileBuffer
-        }
-      }
-    });
+  console.log('Sending data:', emailData);
 
-    expect(response.ok()).toBeTruthy();
-    const data = await response.json();
-    expect(data).toHaveProperty('message');
-    
+  const response = await request.post('http://localhost:3000/api/d/m/c', {
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    data: emailData
   });
 
-  // Optional: Add error case test
-  test('POST /m/i - should handle missing file', async ({ request }) => {
-    const response = await request.post(`${API_BASE}/m/i`, {
-      multipart: {}
-    });
-
-    expect(response.ok()).toBeFalsy();
-    expect(response.status()).toBe(400);
-  });
+  console.log('Response status:', response.status());
+  
+  expect(response.status()).toBe(200);
 });
