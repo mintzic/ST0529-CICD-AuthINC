@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
+import TicketFormModal from "../Common/Components/TicketFormModal";
 import {
   Clock,
   Paperclip,
@@ -9,6 +10,7 @@ import {
   MessageSquare,
   Clock4,
   X,
+  PlusCircle,
 } from "lucide-react";
 import { io } from "socket.io-client";
 import {
@@ -26,6 +28,7 @@ const TicketDetails = ({ onSendMessage }) => {
   const socketRef = useRef(null);
   const ticketId = useRef(null);
   const messagesEndRef = useRef(null);
+  const [showModal, setShowModal] = useState(false);
 
   const location = useLocation();
   const ticket = location.state;
@@ -50,7 +53,14 @@ const TicketDetails = ({ onSendMessage }) => {
     });
 
     socketRef.current.on("ticket message", (message) => {
-      setMessages((prev) => [...prev, { content: message.content, sender: message.sender, timestamp: message.timestamp }]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          content: message.content,
+          sender: message.sender,
+          timestamp: message.timestamp,
+        },
+      ]);
     });
 
     return () => {
@@ -60,21 +70,21 @@ const TicketDetails = ({ onSendMessage }) => {
 
   const getStatusColor = (status) => {
     const colors = {
-      open: "bg-yellow-500",
-      "in-progress": "bg-blue-500",
-      resolved: "bg-green-500",
-      closed: "bg-gray-500",
+      open: "bg-orange-500",
+      "in-progress": "bg-blue-600",
+      resolved: "bg-teal-500",
+      closed: "bg-gray-600",
     };
-    return colors[status] || "bg-gray-500";
+    return colors[status] || "bg-gray-600";
   };
 
   const getPriorityColor = (priority) => {
     const colors = {
-      high: "bg-red-500",
-      medium: "bg-yellow-500",
-      low: "bg-green-500",
+      high: "bg-red-600",
+      medium: "bg-amber-500",
+      low: "bg-lime-500",
     };
-    return colors[priority] || "bg-gray-500";
+    return colors[priority] || "bg-gray-600";
   };
 
   const sendMessage = () => {
@@ -85,7 +95,11 @@ const TicketDetails = ({ onSendMessage }) => {
         timestamp: new Date().toISOString(),
       };
 
-      socketRef.current.emit("ticket message", { content: input, ticketId, timestamp: message.timestamp });
+      socketRef.current.emit("ticket message", {
+        content: input,
+        ticketId,
+        timestamp: message.timestamp,
+      });
       setMessages((prev) => [...prev, message]);
       setInput("");
     } else {
@@ -104,6 +118,12 @@ const TicketDetails = ({ onSendMessage }) => {
 
   const handleFileRemove = (index) => {
     setAttachments((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const handleModalSubmit = (formData) => {
+    // Handle form submission, for example, creating a new ticket or updating an existing one.
+    console.log("Form submitted:", formData);
+    // If the ticket is new, save it to the backend; if editing, update the backend.
   };
 
   const renderMessage = (msg) => {
@@ -129,7 +149,9 @@ const TicketDetails = ({ onSendMessage }) => {
         )}
         <div
           className={`p-3 rounded-3xl max-w-[75%] ${
-            isUser ? "bg-blue-400 text-white ml-auto" : "bg-gray-200 text-black mr-auto"
+            isUser
+              ? "bg-blue-400 text-white ml-auto"
+              : "bg-gray-200 text-black mr-auto"
           } shadow-sm`}
           style={{
             borderBottomRightRadius: isUser ? "0" : "1.5rem",
@@ -154,6 +176,17 @@ const TicketDetails = ({ onSendMessage }) => {
           Back to Dashboard
         </button>
         <h1 className="text-2xl font-bold">{ticket.title}</h1>
+      </div>
+
+      {/* Show modal button */}
+      <div className="fixed bottom-8 right-8">
+        <button
+          onClick={() => setShowModal(true)}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
+          aria-label="Create or Edit ticket"
+        >
+          <PlusCircle className="h-6 w-6" />
+        </button>
       </div>
 
       <div className="flex gap-6">
@@ -212,6 +245,13 @@ const TicketDetails = ({ onSendMessage }) => {
                 <span>{ticket.lastUpdate}</span>
               </div>
             </div>
+
+            <button
+              onClick={() => setShowModal(true)}
+              className="mt-4 bg-blue-500 text-white py-2 px-4 rounded"
+            >
+              Edit Ticket
+            </button>
           </div>
         </div>
 
@@ -244,7 +284,11 @@ const TicketDetails = ({ onSendMessage }) => {
                 <div className="flex items-center space-x-2">
                   <label className="flex items-center cursor-pointer">
                     <Paperclip className="h-5 w-10 text-gray-500 hover:text-blue-500" />
-                    <input type="file" className="hidden" onChange={handleFileUpload} />
+                    <input
+                      type="file"
+                      className="hidden"
+                      onChange={handleFileUpload}
+                    />
                   </label>
                   <div className="flex items-center space-x-2">
                     {attachments.length > 0 ? (
@@ -263,7 +307,9 @@ const TicketDetails = ({ onSendMessage }) => {
                         </div>
                       ))
                     ) : (
-                      <div className="text-gray-500">No files currently attached</div>
+                      <div className="text-gray-500">
+                        No files currently attached
+                      </div>
                     )}
                   </div>
                 </div>
@@ -289,6 +335,14 @@ const TicketDetails = ({ onSendMessage }) => {
           </div>
         </div>
       </div>
+
+      {/* ticket form modal */}
+      <TicketFormModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        ticket={ticket} 
+        onSubmit={handleModalSubmit}
+      />
     </div>
   );
 };
