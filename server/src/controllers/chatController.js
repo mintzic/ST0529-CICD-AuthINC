@@ -30,7 +30,11 @@ async function handleConnection(io, socket) {
       });
 
       socket.emit('chat_message', {
-        ...welcomeMsg,
+        chatId: welcomeMsg.chat_id,
+        ticketId: welcomeMsg.ticket_id,
+        senderType: 'bot',
+        content: welcomeMsg.content,
+        senderId: welcomeMsg.sender_id,
         timestamp: new Date().toISOString(),
       });
 
@@ -50,8 +54,9 @@ async function handleMessage(io, socket, message) {
     }
 
     // Save message (users)
-    const savedMessage = await model.addMessage({
+    await model.addMessage({
       chatId: message.chatId,
+      ticketId: message.ticketId,
       senderId: socket.userId, // This senderId can be String or Integer
       content: message.content,
       senderType: socket.userType,
@@ -63,6 +68,7 @@ async function handleMessage(io, socket, message) {
     if (chat.support_id) {
       socket.broadcast.to(`chat:${message.chatId}`).emit('chat_message', {
         chatId: message.chatId,
+        ticketId: message.ticketId,
         senderId: socket.userId, // This senderId can be String or Integer
         content: message.content,
         senderType: socket.userType,
@@ -108,7 +114,11 @@ async function handleMessage(io, socket, message) {
       });
 
       socket.emit('chat_message', {
-        ...botMessage,
+        chatId: botMessage.chat_id,
+        ticketId: botMessage.ticket_id,
+        senderType: botMessage.sender_type,
+        content: botMessage.content,
+        senderId: botMessage.sender_id,
         timestamp: new Date().toISOString(),
       });
     } else {
@@ -158,7 +168,11 @@ async function suggestTicketCreation(io, socket, message) {
     });
 
     socket.emit('chat_message', {
-      ...suggestTicket,
+      chatId: suggestTicket.chat_id,
+      ticketId: suggestTicket.ticket_id,
+      senderType: suggestTicket.sender_type,
+      content: suggestTicket.content,
+      senderId: suggestTicket.sender_id,
       timestamp: new Date().toISOString(),
     });
 

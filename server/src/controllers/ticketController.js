@@ -280,7 +280,11 @@ const sendBotMessage = async (io, socket, chatId, content) => {
   });
 
   socket.emit('chat_message', {
-    ...botMessage,
+    chatId: botMessage.chat_id,
+    ticketId: botMessage.ticket_id,
+    senderType: botMessage.sender_type,
+    content: botMessage.content,
+    senderId: botMessage.sender_id,
     timestamp: new Date().toISOString(),
   });
 };
