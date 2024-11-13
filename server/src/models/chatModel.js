@@ -10,6 +10,19 @@ module.exports.deleteChat = async (chat_id) => {
   }
 };
 
+module.exports.getUserData = async (user_id) => {
+  try {
+    const userData = await prisma.um_user.findFirst({
+      where: {
+        user_id,
+      },
+    });
+    return userData;
+  } catch (error) {
+    console.error('');
+  }
+};
+
 module.exports.updateChatStatus = async (chat_id, status_name) => {
   try {
     const status = await getOrCreateStatus(status_name);
@@ -53,6 +66,7 @@ module.exports.getChatMsgHistory = async (chat_id) => {
     const messages = await prisma.um_chat_message.findMany({
       where: {
         chat_id,
+        ticket_id: null,
       },
       orderBy: {
         created_at: 'asc',
@@ -66,9 +80,32 @@ module.exports.getChatMsgHistory = async (chat_id) => {
   }
 };
 
+module.exports.getTicketMsgHistory = async (chat_id, ticket_id) => {
+  try {
+    if (!chat_id && !ticket_id) {
+      throw new Error('Both chat_id and ticket_id cannot be null');
+    }
+
+    const messages = await prisma.um_chat_message.findMany({
+      where: {
+        chat_id,
+        ticket_id,
+      },
+      orderBy: {
+        created_at: 'asc',
+      },
+    });
+
+    return messages;
+  } catch (error) {
+    console.error('Error fetching ticket message history:', error);
+    throw error;
+  }
+};
+
 module.exports.getActiveSupportChats = async () => {
   try {
-    const status = await getOrCreateStatus('PENDING');
+    const status = await getOrCreateStatus('Pending');
 
     const chats = await prisma.um_chat.findMany({
       where: {
@@ -89,7 +126,7 @@ module.exports.createChat = async (user_id, site_id, socket_id) => {
     if (!user_id && !site_id && !socket_id) {
       throw new Error('Impossible to have no socket_Id');
     }
-    const status = await getOrCreateStatus('PENDING');
+    const status = await getOrCreateStatus('Pending');
 
     const newChat = await prisma.um_chat.create({
       data: {
@@ -148,7 +185,7 @@ module.exports.findMatchingFAQs = async (site_id, content) => {
   try {
     const messageLower = content.toLowerCase();
 
-    const status = await getOrCreateStatus('ACTIVE');
+    const status = await getOrCreateStatus('Active');
 
     const faqs = await prisma.um_faq.findMany({
       where: {
