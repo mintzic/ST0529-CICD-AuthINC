@@ -1,5 +1,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TicketSupport from "./TicketingSupport";
+import ChatDashboard from "./ChatDashboard";
+import TicketFormModal from "../Common/Components/TicketFormModal";
 
 const SupportDashboard = () => {
   return (
@@ -16,7 +18,9 @@ const SupportDashboard = () => {
             Ticket Dashboard
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="chats">Make changes to your chats here.</TabsContent>
+        <TabsContent value="chats">
+          <ChatDashboard />
+        </TabsContent>
         <TabsContent value="tickets">
           <TicketSupport />
         </TabsContent>

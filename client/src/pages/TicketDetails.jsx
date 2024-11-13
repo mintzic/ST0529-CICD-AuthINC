@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import TicketFormModal from "../Common/Components/TicketFormModal";
+
 import {
   Clock,
   Paperclip,
@@ -121,45 +122,33 @@ const TicketDetails = ({ onSendMessage }) => {
   };
 
   const handleModalSubmit = (formData) => {
-    // Handle form submission, for example, creating a new ticket or updating an existing one.
     console.log("Form submitted:", formData);
-    // If the ticket is new, save it to the backend; if editing, update the backend.
   };
 
   const renderMessage = (msg) => {
     const isUser = msg.sender === "support";
     const timestamp = new Date(msg.timestamp);
     const formattedTimestamp = format(timestamp, "h:mm a");
-    let dateLabel = null;
-
-    if (isToday(timestamp)) {
-      dateLabel = "Today";
-    } else if (isYesterday(timestamp)) {
-      dateLabel = "Yesterday";
-    } else if (isThisWeek(timestamp)) {
-      dateLabel = format(timestamp, "EEEE");
-    } else {
-      dateLabel = format(timestamp, "MMM d, yyyy");
-    }
 
     return (
       <div>
-        {dateLabel && (
-          <div className="text-center text-gray-500 mb-4">{dateLabel}</div>
-        )}
         <div
-          className={`p-3 rounded-3xl max-w-[75%] ${
-            isUser
-              ? "bg-blue-400 text-white ml-auto"
-              : "bg-gray-200 text-black mr-auto"
+          className={`p-3 rounded-3xl max-w-[90%] ${
+            isUser ? "bg-blue-500 text-white" : "bg-gray-300 text-black-600"
           } shadow-sm`}
           style={{
             borderBottomRightRadius: isUser ? "0" : "1.5rem",
             borderBottomLeftRadius: isUser ? "1.5rem" : "0",
           }}
         >
-          {msg.content} {msg.message}
-          <div className="text-gray-600 text-xs mt-1">{formattedTimestamp}</div>
+          <p>{msg.content} {msg.message}</p>
+          <span
+            className={`text-xs ${
+              isUser ? "text-blue-100" : "text-gray-500"
+            } mt-1 block`}
+          >
+            {formattedTimestamp}
+          </span>
         </div>
       </div>
     );
@@ -178,7 +167,7 @@ const TicketDetails = ({ onSendMessage }) => {
         <h1 className="text-2xl font-bold">{ticket.title}</h1>
       </div>
 
-      {/* Show modal button */}
+      {/* show modal button */}
       <div className="fixed bottom-8 right-8">
         <button
           onClick={() => setShowModal(true)}
@@ -340,7 +329,7 @@ const TicketDetails = ({ onSendMessage }) => {
       <TicketFormModal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
-        ticket={ticket} 
+        ticket={ticket}
         onSubmit={handleModalSubmit}
       />
     </div>
