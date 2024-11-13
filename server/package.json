@@ -9,14 +9,15 @@
     "build": "prisma generate",
     "eslint": "eslint .",
     "format": "prettier --write .",
-    "migration:reset": "npx prisma db pull",
-    "lint": "eslint -c configs/eslint.config.mjs ./src/*",
-    "test-trace": "npm test -- --reporter=html --trace on"
+    "test": "playwright test",
+    "test:debug": "playwright test --debug",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed",
+    "test:api": "playwright test tests/api.spec.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "description": "",
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "bcryptjs": "^2.4.3",
