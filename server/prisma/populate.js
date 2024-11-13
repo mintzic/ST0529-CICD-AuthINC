@@ -292,7 +292,34 @@ async function createFaqs() {
   });
   console.log("FAQs added successfully", faqs);
 }
-
+async function createTicketAssets() {
+    const assets = await prisma.um_ticket_asset.createMany({
+      data: [
+        {
+          message_id: 1,
+          file_name: "screenshot.png",
+          file_type: "image/png",
+          file_size: 256000,
+          uploaded_at: new Date()
+        },
+        {
+          message_id: 2,
+          file_name: "error_log.txt",
+          file_type: "text/plain",
+          file_size: 1024,
+          uploaded_at: new Date()
+        },
+        {
+          message_id: 3,
+          file_name: "system_report.pdf",
+          file_type: "application/pdf",
+          file_size: 512000,
+          uploaded_at: new Date()
+        }
+      ]
+    });
+    console.log("Ticket assets added successfully", assets);
+  }
 
 
 async function main() {
@@ -319,7 +346,7 @@ async function main() {
     await createChats();          // Depends on users, sites, status
     await createChatMessages();   // Depends on chats, users
     await createChatTickets();    // Depends on chats, users, status
-    
+     await createTicketAssets();
     // 7. Other features
     await createFaqs();  // Depends on sites, status
 
