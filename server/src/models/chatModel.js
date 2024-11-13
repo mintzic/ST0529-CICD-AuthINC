@@ -66,6 +66,7 @@ module.exports.getChatMsgHistory = async (chat_id) => {
     const messages = await prisma.um_chat_message.findMany({
       where: {
         chat_id,
+        ticket_id: null,
       },
       orderBy: {
         created_at: 'asc',
@@ -75,6 +76,29 @@ module.exports.getChatMsgHistory = async (chat_id) => {
     return messages;
   } catch (error) {
     console.error('Error fetching chat message history:', error);
+    throw error;
+  }
+};
+
+module.exports.getTicketMsgHistory = async (chat_id, ticket_id) => {
+  try {
+    if (!chat_id && !ticket_id) {
+      throw new Error('Both chat_id and ticket_id cannot be null');
+    }
+
+    const messages = await prisma.um_chat_message.findMany({
+      where: {
+        chat_id,
+        ticket_id,
+      },
+      orderBy: {
+        created_at: 'asc',
+      },
+    });
+
+    return messages;
+  } catch (error) {
+    console.error('Error fetching ticket message history:', error);
     throw error;
   }
 };
