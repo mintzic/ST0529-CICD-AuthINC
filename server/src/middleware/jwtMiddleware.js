@@ -7,19 +7,22 @@ require('dotenv').config();
 // REQUIRE JWT MODULE
 //////////////////////////////////////////////////////
 const jwt = require('jsonwebtoken');
+const { path } = require('../app');
 
 //////////////////////////////////////////////////////
 // SET JWT CONFIGURATION
 //////////////////////////////////////////////////////
 const accessSecretKey = process.env.JWT_ACCESS_SECRET_KEY;
 const refreshSecretKey = process.env.JWT_REFRESH_SECRET_KEY;
-const resetPasswordSecretKey = process.env.JWT_REFRESH_SECRET_KEY;
+const resetPasswordSecretKey = process.env.JWT_RESET_PASSWORD_SECRET_KEY;
 const emailVerificationSecretKey = process.env.JWT_VERIFY_EMAIL_SECRET_KEY;
+const recoveryEmailVerificationSecretKey = process.env.JWT_VERIFY_RECOVERY_EMAIL_SECRET_KEY;
 
 const accessTokenDuration = process.env.JWT_ACCESS_EXPIRES_IN;
 const refreshTokenDuration = process.env.JWT_REFRESH_EXPIRES_IN;
 const resetPasswordTokenDuration = process.env.JWT_RESET_PASSWORD_EXPIRES_IN;
 const emailVerificationTokenDuration = process.env.JWT_VERIFY_EMAIL_EXPIRES_IN;
+const recoveryEmailVerificationTokenDuration = process.env.JWT_VERIFY_RECOVERY_EMAIL_EXPIRES_IN;
 
 const tokenAlgorithm = process.env.JWT_ALGORITHM;
 
@@ -28,7 +31,7 @@ module.exports.generateLoginAccessToken = (req, res, next) => {
   console.log('Access Token Middleware');
   const payload = {
     user_id: res.locals.user_id,
-    site_id: req.params.site_id,
+    site_id: res.locals.site_id,
     issued_at: Math.floor(Date.now() / 1000),
   };
 
@@ -40,9 +43,9 @@ module.exports.generateLoginAccessToken = (req, res, next) => {
   const callback = (err, token) => {
     if (err) {
       console.error('Error Generating Access Token JWT:', err);
-      res.status(500).json(err);
+      return res.status(500).json(err);
     } else {
-      res.status(200).json({ access_token: token });
+      return res.status(200).json({ access_token: token });
     }
   };
 
@@ -53,7 +56,7 @@ module.exports.generateRefreshToken = (req, res, next) => {
   console.log('Refresh Token Middleware');
   const { status_id } = res.locals;
   // If user has not been verified, do not generate a refresh token
-  if (status_id === 2) {
+  if (status_id != 1) {
     next();
   }
 
@@ -71,7 +74,7 @@ module.exports.generateRefreshToken = (req, res, next) => {
     const callback = (err, token) => {
       if (err) {
         console.error('Error Generating Refresh Token JWT:', err);
-        res.status(500).json(err);
+        return res.status(500).json(err);
       } else {
         if (req.cookies.refresh_token != token) {
           console.log(req.cookies.refresh_token != token);
@@ -84,9 +87,10 @@ module.exports.generateRefreshToken = (req, res, next) => {
         res.cookie('refresh_token', token, {
           httpOnly: true,
           maxAge: 86000000,
-          sameSite: 'Strict',
+          sameSite: 'Lax',
+          secure: true,
+          domain: 'authinc.site',
         });
-
         res.locals.refresh_token = token;
         console.log('Refresh Token Response Headers:', res.getHeaders());
         next();
@@ -126,7 +130,9 @@ module.exports.verifyToken = (req, res, next) => {
       } else {
         console.log('Decoded:', decoded);
         res.locals.user_id = decoded.user_id;
+        res.locals.site_id = decoded.site_id;
         console.log(res.locals.user_id);
+        console.log(res.locals.site_id);
         next();
       }
     });
@@ -136,66 +142,47 @@ module.exports.verifyToken = (req, res, next) => {
   }
 };
 
-module.exports.checkRefreshTokenValidTime = async (req, res, next) => {
-  let token;
-  console.log(req.cookies);
+module.exports.generateResetPasswordToken = (req, res, next) => {
+  console.log('Reset Password Token Middleware');
+  const { user_id, site_id, status_id } = res.locals;
 
-  // Check token in cookies
-  if (req.cookies.refresh_token) {
-    token = req.cookies.refresh_token;
+  // If user has not been verified, do not generate a reset password token
+  if (status_id === 2) {
+    next();
   }
 
-  // if token wasn't in the cookies, will be blocked since the prev middlewares
-  if (!token) {
-    return res.status(401).json({ error: 'Refresh token expired or not included' });
-  }
-  try {
-    console.log(req.cookies.refresh_token);
-    const decoded = jwt.verify(token, refreshSecretKey);
+  // If user has been verified, generate a reset password token
+  else {
+    res.locals.service_id = 1;
+    const payload = {
+      user_id,
+      site_id,
+      issued_at: Math.floor(Date.now() / 1000),
+    };
 
-    console.log(Date.now());
-    console.log(decoded.issued_at);
-    console.log(Date.now() - decoded.issued_at);
-    console.log(refreshTokenDuration);
+    const options = {
+      algorithm: tokenAlgorithm,
+      expiresIn: resetPasswordTokenDuration,
+    };
 
-    // if ((Date.now() - decoded.issued_at) > (refreshTokenDuration - 21600000)) {
-    if (Date.now() - decoded.issued_at > 0) {
-      console.log(req.cookies.refresh_token);
-      next();
-    } else {
-      next();
-    }
-  } catch (error) {
-    return res.status(401).json({ error: 'Invalid token' });
-  }
-};
-
-module.exports.generateResetPasswordToken = (user_id, site_id) => {
-  console.log('Generating Reset Password Token');
-  const payload = {
-    user_id,
-    site_id,
-    issued_at: Math.floor(Date.now() / 1000),
-  };
-
-  const options = {
-    algorithm: tokenAlgorithm,
-    expiresIn: resetPasswordTokenDuration,
-  };
-
-  try {
-    const token = jwt.sign(payload, resetPasswordSecretKey, options);
-    console.log('Reset Password Token: ', token);
-    return token;
-  } catch (err) {
-    console.error('Error Generating Reset Password JWT: ', err);
-    throw new Error('Token generation failed');
+    const callback = (err, token) => {
+      if (err) {
+        console.error('Error Generating Reset Password JWT: ', err);
+        return res.status(500).json(err);
+      } else {
+        res.locals.token = token;
+        console.log('Reset Password Token: ', token);
+        next();
+      }
+    };
+    jwt.sign(payload, resetPasswordSecretKey, options, callback);
   }
 };
 
 // Check if the token has not expired
 module.exports.verifyResetPasswordToken = (req, res, next) => {
   console.log('Verify Reset Password Token Middleware');
+  res.locals.service_id = 1;
 
   const { token } = req.body;
   console.log(token);
@@ -204,8 +191,10 @@ module.exports.verifyResetPasswordToken = (req, res, next) => {
     const decoded = jwt.verify(token, resetPasswordSecretKey);
     console.log('Reset Password Token Decoded: ', decoded);
     res.locals.user_id = decoded.user_id;
+    res.locals.site_id = decoded.site_id;
     next();
   } catch (error) {
+    console.log('Reset Password Token Error: ', error);
     return res.status(401).json({ error: 'Invalid token' });
   }
 };
@@ -213,36 +202,47 @@ module.exports.verifyResetPasswordToken = (req, res, next) => {
 module.exports.generateEmailVerificationToken = (req, res, next) => {
   console.log('Email Verification Token Middleware');
   const { user_id, site_id } = res.locals;
-  res.locals.service_id = 2;
 
-  const payload = {
-    user_id,
-    site_id,
-    issued_at: Math.floor(Date.now() / 1000),
-  };
+  const status_id = res.locals.status_id || null;
 
-  const options = {
-    algorithm: tokenAlgorithm,
-    expiresIn: emailVerificationTokenDuration,
-  };
+  // If user has not been verified, generate a verification token
+  if (status_id != 1 || status_id === null) {
+    res.locals.service_id = 2;
+    const payload = {
+      user_id,
+      site_id,
+      issued_at: Math.floor(Date.now() / 1000),
+    };
 
-  const callback = (err, token) => {
-    if (err) {
-      console.error('Error Generating Verification Token JWT: ', err);
-      res.status(500).json(err);
-    } else {
-      res.locals.token = token;
-      console.log('Verification Token: ', token);
-      next();
-    }
-  };
+    const options = {
+      algorithm: tokenAlgorithm,
+      expiresIn: emailVerificationTokenDuration,
+    };
 
-  jwt.sign(payload, emailVerificationSecretKey, options, callback);
+    const callback = (err, token) => {
+      if (err) {
+        console.error('Error Generating Verification Token JWT: ', err);
+        return res.status(500).json(err);
+      } else {
+        res.locals.token = token;
+        console.log('Verification Token: ', token);
+        next();
+      }
+    };
+
+    jwt.sign(payload, emailVerificationSecretKey, options, callback);
+  }
+
+  // If user has been verified, do not generate a verification token
+  else {
+    next();
+  }
 };
 
 // Check if the token has not expired
 module.exports.verifyEmailVerificationToken = (req, res, next) => {
   console.log('Verify Email Verification Token Middleware');
+  res.locals.service_id = 2;
 
   const { token } = req.body;
   console.log(token);
@@ -255,5 +255,96 @@ module.exports.verifyEmailVerificationToken = (req, res, next) => {
     next();
   } catch (error) {
     return res.status(401).json({ error: 'Invalid token' });
+  }
+};
+
+// Middleware to generate recovery email verification token
+module.exports.generateRecoveryEmailVerificationToken = (req, res, next) => {
+  console.log('Recovery Email Verification Token Middleware');
+  const { user_id, site_id } = res.locals;
+
+  const status_id = res.locals.status_id || null;
+
+  // If user has not been verified, generate a verification token for recovery email
+  if (status_id != 1 || status_id === null) {
+    res.locals.service_id = 3;
+    const payload = {
+      user_id,
+      site_id,
+      issued_at: Math.floor(Date.now() / 1000),
+      email_type: 'recovery', // Indicate this is for recovery email
+    };
+
+    const options = {
+      algorithm: tokenAlgorithm,
+      expiresIn: recoveryEmailVerificationTokenDuration,
+    };
+
+    const callback = (err, token) => {
+      if (err) {
+        console.error('Error Generating Verification Token JWT: ', err);
+        return res.status(500).json(err);
+      } else {
+        res.locals.token = token;
+        console.log('Recovery Email Verification Token: ', token);
+        next();
+      }
+    };
+
+    // Use a different secret for recovery email token generation
+    jwt.sign(payload, recoveryEmailVerificationSecretKey, options, callback);
+  } else {
+    // If user has already verified, skip the token generation
+    next();
+  }
+};
+
+module.exports.verifyRecoveryEmailVerificationToken = (req, res, next) => {
+  console.log('Running Verify Recovery Email Verification Token Middleware');
+
+  // Ensure recovery_email is set in res.locals
+  if (!res.locals.recovery_email) {
+    console.log('No recovery email provided, skipping verification.');
+    return next(); // Skip verification if no recovery email is provided
+  }
+
+  const { token } = req.body;
+
+  // Check if token is provided
+  if (!token) {
+    console.error('Token missing in recovery email verification.');
+    return res.status(400).json({ error: 'Token required for recovery email verification' });
+  }
+
+  console.log('Attempting to verify recovery email token:', token);
+
+  try {
+    // Verify and decode the token
+    const decoded = jwt.verify(token, recoveryEmailVerificationSecretKey);
+
+    // Check for essential data in decoded payload
+    if (!decoded.user_id || !decoded.site_id) {
+      console.error('Decoded token missing user_id or site_id');
+      return res.status(400).json({ error: 'Invalid token payload' });
+    }
+
+    console.log('Token successfully verified. Decoded payload:', decoded);
+
+    // Pass user_id and site_id for further processing
+    res.locals.user_id = decoded.user_id;
+    res.locals.site_id = decoded.site_id;
+    next();
+  } catch (error) {
+    // Handle specific JWT errors
+    if (error.name === 'TokenExpiredError') {
+      console.error('Recovery email verification token expired.');
+      return res.status(401).json({ error: 'Token has expired' });
+    } else if (error.name === 'JsonWebTokenError') {
+      console.error('Invalid recovery email verification token.');
+      return res.status(401).json({ error: 'Invalid token' });
+    } else {
+      console.error('Unknown error during token verification:', error);
+      return res.status(500).json({ error: 'Internal server error' });
+    }
   }
 };
