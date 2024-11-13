@@ -63,13 +63,13 @@ model um_chat {
 }
 
 model um_chat_message {
-  message_id  Int      @id @default(autoincrement())
+  message_id  Int              @id @default(autoincrement())
   chat_id     Int
-  ticket_id Int?
+  ticket_id   Int?
   sender_type String   @db.VarChar(20)
   sender_id   Int?
   content     String
-  created_at  DateTime @default(now())
+  created_at  DateTime         @default(now())
   socket_id   String?
   um_chat     um_chat  @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
   um_user     um_user? @relation(fields: [sender_id], references: [user_id])
@@ -82,7 +82,7 @@ model um_chat_message {
 
 model um_chat_ticket {
   ticket_id   Int             @id @default(autoincrement())
-  ticket_uuid String @unique
+  ticket_uuid String          @unique
   chat_id     Int
   email String
   title       String          @db.VarChar(200)
@@ -91,7 +91,7 @@ model um_chat_ticket {
   status_id   Int
   assigned_to Int?
   created_at  DateTime        @default(now())
-  updated_at  DateTime
+  updated_at  DateTime        @updatedAt
   resolved_at DateTime?
   um_user     um_user?        @relation(fields: [assigned_to], references: [user_id])
   um_chat     um_chat         @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
@@ -710,6 +710,17 @@ model um_user_site_role_permission {
   um_user                      um_user?                    @relation(fields: [user_id], references: [user_id], onDelete: Cascade, map: "fk_um_user_site_role_permission_um_user")
   um_role_permission           um_role_permission?         @relation(fields: [role_permission_id], references: [role_permission_id], onDelete: Restrict, map: "fk_um_user_site_role_um_role_permission")
   um_site                      um_site?                    @relation(fields: [site_id], references: [site_id], onDelete: Restrict, map: "fk_um_user_site_role_um_site")
+}
+
+model um_email_tracking {
+  tracking_id   String    @id
+  email_address String?
+  message_id    String
+  sent_at       DateTime
+  opened_at     DateTime?
+
+  @@index([email_address])
+  @@index([message_id])
 }
 
 enum priority_status {
