@@ -1,4 +1,3 @@
-// ticketModel.js
 const prisma = require('../models/prisma');
 const { getOrCreateStatus } = require('../lib/cr_status');
 
@@ -6,14 +5,14 @@ module.exports.getAllTickets = async () => {
   try {
     return await prisma.um_chat_ticket.findMany({
       include: {
-        chat: true,
-        assignee: true,
+        um_chat: true,
+        um_user: true,
         um_status: true,
-      },
+      }
     });
   } catch (error) {
-    console.error(`Error in retrieving all tickets: ${error}`);
-    throw new Error(`Failed to retrieve all tickets`);
+    console.error(error);
+    throw new Error("Error retrieving tickets");
   }
 };
 
@@ -22,8 +21,8 @@ module.exports.getUniqueTicket = async (ticket_id) => {
     return await prisma.um_chat_ticket.findUnique({
       where: { ticket_id: Number(ticket_id) },
       include: {
-        chat: true,
-        assignee: true,
+        um_chat: true,
+        um_user: true,
         um_status: true,
       },
     });
