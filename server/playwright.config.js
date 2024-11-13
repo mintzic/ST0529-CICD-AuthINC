@@ -1,6 +1,5 @@
 // @ts-check
 const { defineConfig, devices } = require('@playwright/test');
-// require('dotenv').config({ path: '.env.test' });
 
 /**
  * Read environment variables from file.
@@ -25,7 +24,10 @@ module.exports = defineConfig({
   reporter: 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
-    baseURL: `http://127.0.0.1:${process.env.PORT || 3000}`,
+    /* Base URL to use in actions like `await page.goto('/')`. */
+    // baseURL: 'http://127.0.0.1:3000',
+
+    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
   },
 
@@ -67,13 +69,10 @@ module.exports = defineConfig({
     // },
   ],
 
-  // /* Run your local dev server before starting the tests */
+  /* Run your local dev server before starting the tests */
   // webServer: {
-  //   command: 'cross-env NODE_ENV=test npm start',
-  //   port: 3001,
-  //   timeout: 120 * 1000,
+  //   command: 'npm run start',
+  //   url: 'http://127.0.0.1:3000',
   //   reuseExistingServer: !process.env.CI,
   // },
-
-  // globalSetup: require.resolve('./playwright-global-setup'),
 });

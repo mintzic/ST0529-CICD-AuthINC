@@ -258,7 +258,7 @@ module.exports.verifyEmailVerificationToken = (req, res, next) => {
   }
 };
 
-module.exports.verifyTokenUserIdSiteId = (req, res, next) {
+module.exports.verifyTokenUserIdSiteId = (req, res, next) => {
   console.log('Verify Token Middleware User Id Site Id');
   let refresh_token;
 
