@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Search, Plus, Send, MoreVertical } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { Search, Send, PlusCircle } from "lucide-react";
 import Pagination from "../Common/Components/Pagination";
 import TicketFormModal from "../Common/Components/TicketFormModal";
 
@@ -52,8 +52,24 @@ const SupportChatDashboard = () => {
   const chatsPerPage = 5;
   const socketRef = useRef(null);
   const location = useLocation();
+  const [successMessage, setSuccessMessage] = useState("");
 
-  // Initialize messages for each chat
+  const ticket = location.state;
+  const currentTicket = ticket || {};
+
+  const handleModalSubmit = (formData) => {
+    console.log("Form submitted:", formData);
+  };
+
+  const [searchQuery, setSearchQuery] = useState(""); 
+
+  const filteredChats = chats
+    .filter((chat) => (activeFilter === "unread" ? chat.unread : true))
+    .filter((chat) =>
+      chat.name.toLowerCase().includes(searchQuery.toLowerCase())
+    ); 
+
+  // initialize messages for each chat
   useEffect(() => {
     const initialMessages = {};
     chats.forEach((chat) => {
@@ -72,13 +88,7 @@ const SupportChatDashboard = () => {
     setMessages(initialMessages);
   }, []);
 
-  // Filter chats based on active filter
-  const filteredChats = chats.filter((chat) => {
-    if (activeFilter === "unread") return chat.unread;
-    return true;
-  });
-
-  // Calculate pagination
+  // calculate pagination
   const indexOfLastChat = currentPage * chatsPerPage;
   const indexOfFirstChat = indexOfLastChat - chatsPerPage;
   const currentChats = filteredChats.slice(indexOfFirstChat, indexOfLastChat);
@@ -122,12 +132,14 @@ const SupportChatDashboard = () => {
     <div className="flex h-[80vh] bg-gray-100 justify-center">
       {/* sidebar */}
       <div className="w-96 bg-white border-r flex flex-col h-[80vh]">
-        <div className="p-4 border-b">
+      <div className="p-4 border-b">
           <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-2">
             <Search className="text-gray-500" size={20} />
             <input
               type="text"
               placeholder="Search"
+              value={searchQuery} 
+              onChange={(e) => setSearchQuery(e.target.value)} 
               className="bg-transparent outline-none w-full"
             />
           </div>
@@ -269,6 +281,31 @@ const SupportChatDashboard = () => {
           </div>
         )}
       </div>
+
+      {/* success Message */}
+      {successMessage && (
+        <div className="bg-green-100 text-green-700 p-4 rounded-lg">
+          {successMessage}
+        </div>
+      )}
+
+      <div className="fixed bottom-8 right-8">
+        <button
+          onClick={() => setShowModal(true)}
+          className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
+          aria-label="Create or Edit ticket"
+        >
+          <PlusCircle className="h-6 w-6" />
+        </button>
+      </div>
+
+      {/* ticket form modal */}
+      <TicketFormModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        ticket={currentTicket}
+        onSubmit={handleModalSubmit}
+      />
     </div>
   );
 };

@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import TicketFormModal from "../Common/Components/TicketFormModal";
-
 import {
   Clock,
   Paperclip,
@@ -14,13 +13,7 @@ import {
   PlusCircle,
 } from "lucide-react";
 import { io } from "socket.io-client";
-import {
-  format,
-  isToday,
-  isYesterday,
-  isThisWeek,
-  isWithinInterval,
-} from "date-fns";
+import { format } from "date-fns";
 
 const TicketDetails = ({ onSendMessage }) => {
   const [messages, setMessages] = useState([]);
@@ -141,7 +134,9 @@ const TicketDetails = ({ onSendMessage }) => {
             borderBottomLeftRadius: isUser ? "1.5rem" : "0",
           }}
         >
-          <p>{msg.content} {msg.message}</p>
+          <p>
+            {msg.content} {msg.message}
+          </p>
           <span
             className={`text-xs ${
               isUser ? "text-blue-100" : "text-gray-500"
