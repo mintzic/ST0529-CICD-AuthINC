@@ -4,17 +4,7 @@ import Pagination from "../Common/Components/Pagination";
 import TicketFormModal from "../Common/Components/TicketFormModal";
 
 import { io } from "socket.io-client";
-import {
-  Clock,
-  Filter,
-  CheckCircle2,
-  AlertCircle,
-  Clock4,
-  UserCircle2,
-  Inbox,
-  MessageSquare,
-  PlusCircle,
-} from "lucide-react";
+import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, PlusCircle } from "lucide-react";
 
 const TicketingSupport = () => {
   // dummy data
@@ -28,8 +18,7 @@ const TicketingSupport = () => {
       created: "2024-11-05",
       lastUpdate: "2024-11-05",
       category: "chats Access",
-      description:
-        "User reported inability to log in despite correct credentials",
+      description: "User reported inability to log in despite correct credentials",
       conversation: [
         {
           sender: "user",
@@ -266,7 +255,7 @@ const TicketingSupport = () => {
       ],
     },
   ]);
-
+  const [messages, setMessages] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState("all");
   const [showModal, setShowModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -293,8 +282,8 @@ const TicketingSupport = () => {
     // initialize Socket.IO with authentication
     socketRef.current = io("http://localhost:3000", {
       auth: {
-        token: "your_admin_token",
-        sessionId: localStorage.getItem("admin_sessionId"),
+        token:
+          "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE3MzEzMjM0OTMsImV4cCI6MTc2Mjg1OTQ5MywiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiIxIiwic2l0ZV9pZCI6IjEifQ.rGUaU67qXzkWpWOukA4MAxCuNe-Xk-XJifJwZr1wbr0",
       },
     });
 
@@ -304,26 +293,24 @@ const TicketingSupport = () => {
     });
 
     // handle chat updates
-    socketRef.current.on("chat_updated", (updatedChat) => {
+    socketRef.current.on("active_tickets", (updatedTickets) => {
       // update the tickets state with the new chat data
       setTickets((prevTickets) => {
-        const updatedTickets = prevTickets.map((ticket) => {
-          if (ticket.id === updatedChat.id) {
-            return updatedChat;
+        const Tickets = prevTickets.map((ticket) => {
+          if (ticket.id === updatedTickets.id) {
+            return updatedTickets;
           }
           return ticket;
         });
-        return updatedTickets;
+        return Tickets;
       });
     });
 
-    // handle chat deletion
-    socketRef.current.on("chat_deleted", (chatId) => {
-      // remove the deleted chat from the tickets state
-      setTickets((prevTickets) =>
-        prevTickets.filter((ticket) => ticket.id !== chatId)
-      );
-    });
+    // // handle chat deletion
+    // socketRef.current.on("chat_deleted", (chatId) => {
+    //   // remove the deleted chat from the tickets state
+    //   setTickets((prevTickets) => prevTickets.filter((ticket) => ticket.id !== chatId));
+    // });
 
     // cleanup on unmount
     return () => {
@@ -386,10 +373,7 @@ const TicketingSupport = () => {
 
   const indexOfLastTicket = currentPage * ticketsPerPage;
   const indexOfFirstTicket = indexOfLastTicket - ticketsPerPage;
-  const currentTickets = filteredTickets.slice(
-    indexOfFirstTicket,
-    indexOfLastTicket
-  );
+  const currentTickets = filteredTickets.slice(indexOfFirstTicket, indexOfLastTicket);
 
   const stats = {
     total: tickets.length,
@@ -409,11 +393,7 @@ const TicketingSupport = () => {
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {/* success Message */}
-      {successMessage && (
-        <div className="bg-green-100 text-green-700 p-4 rounded-lg">
-          {successMessage}
-        </div>
-      )}
+      {successMessage && <div className="bg-green-100 text-green-700 p-4 rounded-lg">{successMessage}</div>}
 
       <div className="fixed bottom-8 right-8">
         <button
@@ -504,45 +484,28 @@ const TicketingSupport = () => {
         <div className="p-4">
           <div className="space-y-4">
             {currentTickets.map((ticket) => (
-              <div
-                key={ticket.id}
-                className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
-              >
+              <div key={ticket.id} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-2">
                     <h3 className="font-medium">{ticket.title}</h3>
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(
-                        ticket.status
-                      )}`}
-                    >
+                    <span className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(ticket.status)}`}>
                       {ticket.status}
                     </span>
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(
-                        ticket.priority
-                      )}`}
-                    >
+                    <span className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(ticket.priority)}`}>
                       {ticket.priority}
                     </span>
                   </div>
 
                   <button
-                    onClick={() =>
-                      navigate(`/td/${ticket.id}`, { state: ticket })
-                    }
+                    onClick={() => navigate(`/td/${ticket.id}`, { state: ticket })}
                     className="bg-blue-500 hover:bg-blue-600 text-white rounded-full px-3 py-1"
                   >
                     View Details
                   </button>
                 </div>
                 <p className="text-gray-600">{ticket.description}</p>
-                <p className="text-sm text-gray-500">
-                  Customer: {ticket.customer}
-                </p>
-                <p className="text-sm text-gray-500">
-                  Last Updated: {ticket.lastUpdate}
-                </p>
+                <p className="text-sm text-gray-500">Customer: {ticket.customer}</p>
+                <p className="text-sm text-gray-500">Last Updated: {ticket.lastUpdate}</p>
               </div>
             ))}
           </div>
