@@ -1,7 +1,6 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TicketSupport from "./TicketingSupport";
 import ChatDashboard from "./ChatDashboard";
-import TicketFormModal from "../Common/Components/TicketFormModal";
 
 const SupportDashboard = () => {
   return (

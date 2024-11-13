@@ -257,3 +257,24 @@ module.exports.verifyEmailVerificationToken = (req, res, next) => {
     return res.status(401).json({ error: 'Invalid token' });
   }
 };
+
+module.exports.verifyTokenUserIdSiteId = (req, res, next) {
+  console.log('Verify Token Middleware User Id Site Id');
+  let refresh_token;
+
+  if (!refresh_token) {
+    console.log('No refresh token');
+    return res.status(401).json({ message: 'Not Authenticated' });
+  }
+
+  try {
+    const decoded = jwt.verify(refresh_token, process.env.JWT_REFRESH_SECRET_KEY);
+    req.user = {
+      userId: decoded.user_id,
+      siteId: decoded.site_id,
+    };
+    next();
+  } catch (error) {
+    return res.status(403).json({ message: 'Invalid token' });
+  }
+}

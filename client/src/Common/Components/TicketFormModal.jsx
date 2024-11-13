@@ -8,7 +8,7 @@ const TicketFormModal = ({ isOpen, onClose, ticket = {}, onSubmit }) => {
     category: '',
     priority: 'low',
     status: 'open',
-    ...ticket, // Merge any existing ticket data (if editing)
+    ...ticket,
   });
 
   const handleChange = (e) => {
