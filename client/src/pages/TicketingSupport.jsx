@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Pagination from "../Common/Components/Pagination";
 import TicketFormModal from "../Common/Components/TicketFormModal";
-
 import { io } from "socket.io-client";
 import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, PlusCircle } from "lucide-react";
 
