@@ -1,5 +1,6 @@
 const model = require('../models/ticketModel');
 const chatModel = require('../models/chatModel');
+const validator = require('validator');
 const { TICKET_STATUS, SOCKET_EVENTS } = require('../lib/ws_events');
 
 const TICKET_CREATION_STEPS = {
@@ -31,6 +32,10 @@ class TicketCreationSession {
     };
   }
 
+  getCurrentStep() {
+    return this.currentStep;
+  }
+
   getCurrentPrompt() {
     switch (this.currentStep) {
       case TICKET_CREATION_STEPS.INIT:
@@ -51,7 +56,11 @@ class TicketCreationSession {
   setResponse(response) {
     switch (this.currentStep) {
       case TICKET_CREATION_STEPS.INIT:
-        this.ticketData.email = response;
+        const email = response.trim();
+        if (!validator.isEmail(email)) {
+          return { error: 'Please provide a valid email address to continue' };
+        }
+        this.ticketData.email = email;
         this.currentStep = TICKET_CREATION_STEPS.EMAIL;
         break;
       case TICKET_CREATION_STEPS.EMAIL:
@@ -104,6 +113,7 @@ const handleTicketCreation = async (io, socket, message) => {
     if (!session) {
       session = new TicketCreationSession(chatId, socket.userId, socket.siteId);
       activeSessions.set(chatId, session);
+      console.log('Creating new TicketCreationSession', activeSessions.size, session.getCurrentStep());
 
       // Send initial prompt
       const initialPrompt = session.getCurrentPrompt();
@@ -111,8 +121,23 @@ const handleTicketCreation = async (io, socket, message) => {
       return;
     }
 
+    if (session.getCurrentStep() === TICKET_CREATION_STEPS.INIT && ['yes', 'no'].includes(message.content)) {
+      console.log('Skipped');
+      return;
+    }
+
+    // Get user email from chat if user_id is available
+    if (!isNaN(socket.userId)) {
+      const userData = await chatModel.getUserData(parseInt(socket.userId));
+      if (userData && userData.email) {
+        session.ticketData.email = userData.email;
+        session.currentStep = TICKET_CREATION_STEPS.EMAIL;
+      }
+    }
+
     // Process user response
     const result = session.setResponse(message.content);
+    console.log('handleTicketCreation', result, message);
 
     // Handle errors
     if (result.error) {
@@ -132,11 +157,17 @@ const handleTicketCreation = async (io, socket, message) => {
       const ticketData = session.getTicketData();
       const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
 
+      console.log(ticketData);
+
       // Create ticket with attached files if any
       const ticket = await model.createTicket({
         ticket_uuid: uniqueIdentifier,
-        ...ticketData,
-        status_id: TICKET_STATUS.OPEN,
+        chat_id: ticketData.chatId,
+        email: ticketData.email,
+        title: ticketData.title,
+        description: ticketData.description,
+        priority: ticketData.priority.toUpperCase(),
+        status_name: TICKET_STATUS.OPEN,
       });
 
       // Process any attached files in the message
@@ -147,7 +178,6 @@ const handleTicketCreation = async (io, socket, message) => {
             file_name: file.name,
             file_type: file.type,
             file_size: file.size,
-            data: file.data,
           })
         );
         await Promise.all(filePromises);
@@ -310,7 +340,6 @@ module.exports.deleteTicket = async (req, res) => {
 };
 
 module.exports = {
-  handleUpload,
   handleTicketCreation,
   handleTicketStatusUpdate,
   handleTicketAssignment,
