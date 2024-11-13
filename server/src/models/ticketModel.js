@@ -1,6 +1,6 @@
 // ticketModel.js
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../models/prisma');
+const { getOrCreateStatus } = require('../lib/cr_status');
 
 module.exports.getAllTickets = async () => {
   try {
@@ -33,11 +33,23 @@ module.exports.getUniqueTicket = async (ticket_id) => {
   }
 };
 
-module.exports.createTicket = async (data) => {
+module.exports.createTicket = async ({ ticket_uuid, chat_id, email, title, description, priority, status_name }) => {
   try {
-    return await prisma.um_chat_ticket.create({
-      data,
+    const status = await getOrCreateStatus(status_name);
+
+    const ticket = await prisma.um_chat_ticket.create({
+      data: {
+        ticket_uuid: ticket_uuid,
+        chat_id: chat_id,
+        email: email,
+        title: title,
+        description: description,
+        priority: priority,
+        status_id: status?.status_id,
+      },
     });
+
+    return ticket;
   } catch (error) {
     console.error(`Error in creating ticket: ${error}`);
     throw new Error(`Failed to create ticket`);

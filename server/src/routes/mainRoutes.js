@@ -5,6 +5,7 @@ const notificationRoutes = require('./notificationRoutes');
 const mailRoutes = require('./mailRoutes');
 const taskRoutes = require('./taskRoutes');
 const debugRoutes = require('./debugRoutes');
+// const fileRoutes = require('./fileRoutes');
 // const ticketRoutes = require('./ticketRoutes');
 
 router.use('/d', debugRoutes);
