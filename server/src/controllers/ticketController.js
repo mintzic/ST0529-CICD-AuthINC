@@ -292,7 +292,7 @@ const getAllTickets = async (req, res) => {
     if (!tickets || tickets.length === 0) {
       return res.status(200).json({ message: 'No tickets found', tickets: [] });
     }
-    
+
     res.status(200).json(tickets);
   } catch (error) {
     res.status(500).json({ error: 'Failed to retrieve tickets' });
@@ -314,8 +314,11 @@ const getUniqueTicket = async (req, res) => {
 };
 
 const createTicket = async (req, res) => {
-  const data = req.body;
   try {
+    if (!user_id || !support_id || !status_id) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
     const newTicket = await model.createTicket(data);
     res.status(201).json(newTicket);
   } catch (error) {
@@ -325,8 +328,12 @@ const createTicket = async (req, res) => {
 
 const updateTicket = async (req, res) => {
   const { ticket_id } = req.params;
-  const data = req.body;
+  const { user_id, support_id, status_id, updated_at } = req.body;
   try {
+    if (!ticket_id) {
+      return res.status(404).json({ error: 'Ticket not found' });
+    }
+
     const updatedTicket = await model.updateTicket(ticket_id, data);
     res.status(200).json(updatedTicket);
   } catch (error) {
@@ -353,5 +360,5 @@ module.exports = {
   getUniqueTicket,
   createTicket,
   updateTicket,
-  deleteTicket
+  deleteTicket,
 };
