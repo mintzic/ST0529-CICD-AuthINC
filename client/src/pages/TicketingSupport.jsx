@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import Pagination from "../Common/Components/Pagination";
+import TicketFormModal from "../Common/Components/TicketFormModal";
+
 import { io } from "socket.io-client";
 import {
   Clock,
@@ -25,7 +28,8 @@ const TicketingSupport = () => {
       created: "2024-11-05",
       lastUpdate: "2024-11-05",
       category: "chats Access",
-      description: "User reported inability to log in despite correct credentials",
+      description:
+        "User reported inability to log in despite correct credentials",
       conversation: [
         {
           sender: "user",
@@ -100,6 +104,167 @@ const TicketingSupport = () => {
         },
       ],
     },
+    {
+      id: 4,
+      title: "Feature request: Dark mode",
+      status: "in-progress",
+      priority: "medium",
+      customer: "Jane Smith",
+      created: "2024-11-04",
+      lastUpdate: "2024-11-05",
+      category: "Feature Request",
+      description: "Customer requesting dark mode implementation",
+      conversation: [
+        {
+          sender: "user",
+          message: "Could you add a dark mode option?",
+          timestamp: "2024-11-04 15:30",
+        },
+        {
+          sender: "support",
+          message: "We’ll consider it for the next update.",
+          timestamp: "2024-11-04 15:35",
+        },
+      ],
+    },
+    {
+      id: 5,
+      title: "Feature request: Dark mode",
+      status: "in-progress",
+      priority: "medium",
+      customer: "Jane Smith",
+      created: "2024-11-04",
+      lastUpdate: "2024-11-05",
+      category: "Feature Request",
+      description: "Customer requesting dark mode implementation",
+      conversation: [
+        {
+          sender: "user",
+          message: "Could you add a dark mode option?",
+          timestamp: "2024-11-04 15:30",
+        },
+        {
+          sender: "support",
+          message: "We’ll consider it for the next update.",
+          timestamp: "2024-11-04 15:35",
+        },
+      ],
+    },
+    {
+      id: 6,
+      title: "Feature request: Dark mode",
+      status: "in-progress",
+      priority: "medium",
+      customer: "Jane Smith",
+      created: "2024-11-04",
+      lastUpdate: "2024-11-05",
+      category: "Feature Request",
+      description: "Customer requesting dark mode implementation",
+      conversation: [
+        {
+          sender: "user",
+          message: "Could you add a dark mode option?",
+          timestamp: "2024-11-04 15:30",
+        },
+        {
+          sender: "support",
+          message: "We’ll consider it for the next update.",
+          timestamp: "2024-11-04 15:35",
+        },
+      ],
+    },
+    {
+      id: 7,
+      title: "Feature request: Dark mode",
+      status: "in-progress",
+      priority: "medium",
+      customer: "Jane Smith",
+      created: "2024-11-04",
+      lastUpdate: "2024-11-05",
+      category: "Feature Request",
+      description: "Customer requesting dark mode implementation",
+      conversation: [
+        {
+          sender: "user",
+          message: "Could you add a dark mode option?",
+          timestamp: "2024-11-04 15:30",
+        },
+        {
+          sender: "support",
+          message: "We’ll consider it for the next update.",
+          timestamp: "2024-11-04 15:35",
+        },
+      ],
+    },
+    {
+      id: 8,
+      title: "Feature request: Dark mode",
+      status: "in-progress",
+      priority: "medium",
+      customer: "Jane Smith",
+      created: "2024-11-04",
+      lastUpdate: "2024-11-05",
+      category: "Feature Request",
+      description: "Customer requesting dark mode implementation",
+      conversation: [
+        {
+          sender: "user",
+          message: "Could you add a dark mode option?",
+          timestamp: "2024-11-04 15:30",
+        },
+        {
+          sender: "support",
+          message: "We’ll consider it for the next update.",
+          timestamp: "2024-11-04 15:35",
+        },
+      ],
+    },
+    {
+      id: 9,
+      title: "Feature request: Dark mode",
+      status: "in-progress",
+      priority: "medium",
+      customer: "Jane Smith",
+      created: "2024-11-04",
+      lastUpdate: "2024-11-05",
+      category: "Feature Request",
+      description: "Customer requesting dark mode implementation",
+      conversation: [
+        {
+          sender: "user",
+          message: "Could you add a dark mode option?",
+          timestamp: "2024-11-04 15:30",
+        },
+        {
+          sender: "support",
+          message: "We’ll consider it for the next update.",
+          timestamp: "2024-11-04 15:35",
+        },
+      ],
+    },
+    {
+      id: 10,
+      title: "Feature request: Dark mode",
+      status: "in-progress",
+      priority: "medium",
+      customer: "Jane Smith",
+      created: "2024-11-04",
+      lastUpdate: "2024-11-05",
+      category: "Feature Request",
+      description: "Customer requesting dark mode implementation",
+      conversation: [
+        {
+          sender: "user",
+          message: "Could you add a dark mode option?",
+          timestamp: "2024-11-04 15:30",
+        },
+        {
+          sender: "support",
+          message: "We’ll consider it for the next update.",
+          timestamp: "2024-11-04 15:35",
+        },
+      ],
+    },
   ]);
 
   const [selectedFilter, setSelectedFilter] = useState("all");
@@ -117,6 +282,12 @@ const TicketingSupport = () => {
   });
   const socketRef = useRef(null);
   const navigate = useNavigate();
+
+  const ticket = location.state;
+  const currentTicket = ticket || {};
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const ticketsPerPage = 5;
 
   useEffect(() => {
     // initialize Socket.IO with authentication
@@ -149,7 +320,9 @@ const TicketingSupport = () => {
     // handle chat deletion
     socketRef.current.on("chat_deleted", (chatId) => {
       // remove the deleted chat from the tickets state
-      setTickets((prevTickets) => prevTickets.filter((ticket) => ticket.id !== chatId));
+      setTickets((prevTickets) =>
+        prevTickets.filter((ticket) => ticket.id !== chatId)
+      );
     });
 
     // cleanup on unmount
@@ -189,27 +362,34 @@ const TicketingSupport = () => {
   // used for color
   const getStatusColor = (status) => {
     const colors = {
-      open: "bg-yellow-500",
-      "in-progress": "bg-blue-500",
-      resolved: "bg-green-500",
-      closed: "bg-gray-500",
+      open: "bg-orange-500",
+      "in-progress": "bg-blue-600",
+      resolved: "bg-teal-500",
+      closed: "bg-gray-600",
     };
-    return colors[status] || "bg-gray-500";
+    return colors[status] || "bg-gray-600";
   };
 
   const getPriorityColor = (priority) => {
     const colors = {
-      high: "bg-red-500",
-      medium: "bg-yellow-500",
-      low: "bg-green-500",
+      high: "bg-red-600",
+      medium: "bg-amber-500",
+      low: "bg-lime-500",
     };
-    return colors[priority] || "bg-gray-500";
+    return colors[priority] || "bg-gray-600";
   };
 
   const filteredTickets = tickets.filter((ticket) => {
     if (selectedFilter === "all") return true;
     return ticket.status === selectedFilter;
   });
+
+  const indexOfLastTicket = currentPage * ticketsPerPage;
+  const indexOfFirstTicket = indexOfLastTicket - ticketsPerPage;
+  const currentTickets = filteredTickets.slice(
+    indexOfFirstTicket,
+    indexOfLastTicket
+  );
 
   const stats = {
     total: tickets.length,
@@ -218,115 +398,40 @@ const TicketingSupport = () => {
     resolved: tickets.filter((t) => t.status === "resolved").length,
   };
 
+  const handlePageChange = (pageNumber) => {
+    setCurrentPage(pageNumber);
+  };
+
+  const handleModalSubmit = (formData) => {
+    console.log("Form submitted:", formData);
+  };
+
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {/* success Message */}
-      {successMessage && <div className="bg-green-100 text-green-700 p-4 rounded-lg">{successMessage}</div>}
+      {successMessage && (
+        <div className="bg-green-100 text-green-700 p-4 rounded-lg">
+          {successMessage}
+        </div>
+      )}
 
       <div className="fixed bottom-8 right-8">
         <button
           onClick={() => setShowModal(true)}
           className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
-          aria-label="Create new ticket"
+          aria-label="Create or Edit ticket"
         >
           <PlusCircle className="h-6 w-6" />
         </button>
       </div>
 
-      {showModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="relative bg-white rounded-lg shadow-lg p-6 max-w-md w-full space-y-4">
-            <button
-              onClick={() => setShowModal(false)}
-              className="absolute top-5 right-5 text-gray-600 hover:text-gray-800 text-2xl p-2"
-              aria-label="Close modal"
-            >
-              &times;
-            </button>
-
-            <h2 className="text-xl font-semibold">Create New Ticket</h2>
-
-            {/* error Message inside the Modal */}
-            {errorMessage && <div className="bg-red-100 text-red-700 p-4 rounded-lg mb-4">{errorMessage}</div>}
-
-            <div>
-              <label htmlFor="title" className="block text-sm font-medium text-gray-700">
-                Title
-              </label>
-              <input
-                id="title"
-                type="text"
-                placeholder="Title"
-                value={newTicket.title}
-                onChange={(e) => setNewTicket({ ...newTicket, title: e.target.value })}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="description" className="block text-sm font-medium text-gray-700">
-                Description
-              </label>
-              <textarea
-                id="description"
-                placeholder="Description"
-                value={newTicket.description}
-                onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="customer" className="block text-sm font-medium text-gray-700">
-                Customer
-              </label>
-              <input
-                id="customer"
-                type="text"
-                placeholder="Customer"
-                value={newTicket.customer}
-                onChange={(e) => setNewTicket({ ...newTicket, customer: e.target.value })}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="category" className="block text-sm font-medium text-gray-700">
-                Category
-              </label>
-              <input
-                id="category"
-                type="text"
-                placeholder="Category"
-                value={newTicket.category}
-                onChange={(e) => setNewTicket({ ...newTicket, category: e.target.value })}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-            <div>
-              <label htmlFor="priority" className="block text-sm font-medium text-gray-700">
-                Priority
-              </label>
-              <select
-                value={newTicket.priority}
-                onChange={(e) => setNewTicket({ ...newTicket, priority: e.target.value })}
-                className="w-full p-2 border rounded"
-              >
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
-                <option value="urgent">Urgent</option>
-              </select>
-            </div>
-            <button
-              onClick={handleCreateTicket}
-              className="w-full bg-blue-500 hover:bg-blue-600 text-white rounded p-2"
-            >
-              Submit
-            </button>
-          </div>
-        </div>
-      )}
+      {/* ticket form modal */}
+      <TicketFormModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        ticket={currentTicket} // Pass the ticket data for editing (or empty data for new)
+        onSubmit={handleModalSubmit}
+      />
 
       {/* stats overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -398,49 +503,59 @@ const TicketingSupport = () => {
         </div>
         <div className="p-4">
           <div className="space-y-4">
-            {filteredTickets.map((ticket) => (
-              <div key={ticket.id} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-medium">{ticket.title}</h3>
-                      <span className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(ticket.status)}`}>
-                        {ticket.status}
-                      </span>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(ticket.priority)}`}
-                      >
-                        {ticket.priority}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-500">{ticket.description}</p>
-                    <div className="flex items-center gap-4 text-sm text-gray-500">
-                      <span className="flex items-center gap-1">
-                        <UserCircle2 className="h-4 w-4" />
-                        {ticket.customer}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MessageSquare className="h-4 w-4" />
-                        {ticket.category}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-4 w-4" />
-                        {ticket.created}
-                      </span>
-                    </div>
+            {currentTickets.map((ticket) => (
+              <div
+                key={ticket.id}
+                className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
+              >
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-medium">{ticket.title}</h3>
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(
+                        ticket.status
+                      )}`}
+                    >
+                      {ticket.status}
+                    </span>
+                    <span
+                      className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(
+                        ticket.priority
+                      )}`}
+                    >
+                      {ticket.priority}
+                    </span>
                   </div>
+
                   <button
-                    className="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
-                    onClick={() => navigate(`/td/${ticket.id}`, { state: ticket })}
+                    onClick={() =>
+                      navigate(`/td/${ticket.id}`, { state: ticket })
+                    }
+                    className="bg-blue-500 hover:bg-blue-600 text-white rounded-full px-3 py-1"
                   >
-                    View Ticket Details
+                    View Details
                   </button>
                 </div>
+                <p className="text-gray-600">{ticket.description}</p>
+                <p className="text-sm text-gray-500">
+                  Customer: {ticket.customer}
+                </p>
+                <p className="text-sm text-gray-500">
+                  Last Updated: {ticket.lastUpdate}
+                </p>
               </div>
             ))}
           </div>
         </div>
       </div>
+
+      {/* pagination */}
+      <Pagination
+        currentPage={currentPage}
+        totalItems={filteredTickets.length}
+        itemsPerPage={ticketsPerPage}
+        onPageChange={handlePageChange}
+      />
     </div>
   );
 };
