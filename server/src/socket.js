@@ -84,6 +84,18 @@ function main(server) {
         }
       });
 
+      // Handle chat history (support)
+      socket.on(SOCKET_EVENTS.CHAT_HISTORY, async (chatId) => {
+        try {
+          await chatController.handleChatHistory(io, socket, chatId);
+        } catch (error) {
+          console.error('Chat history error:', error);
+          socket.emit(SOCKET_EVENTS.ERROR, {
+            message: 'Error getting chat history',
+          });
+        }
+      });
+
       socket.on(SOCKET_EVENTS.CREATE_TICKET, async (ticketData) => {
         try {
           const ticket = await ticketController.handleTicketCreation(io, socket, ticketData);
