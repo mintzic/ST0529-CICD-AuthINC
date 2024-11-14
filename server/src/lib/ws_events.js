@@ -25,10 +25,10 @@ const SOCKET_EVENTS = {
 };
 
 const CHAT_STATUS = {
-  PENDING_SUPPORT: 'PENDING',
-  IN_PROGRESS: 'INPROGRESS',
-  CLOSED: 'INACTIVE',
-  BOT_ACTIVE: 'CHAT_BOT_ACTIVE',
+  PENDING_SUPPORT: 'Pending',
+  IN_PROGRESS: 'InProgress',
+  CLOSED: 'Closed',
+  BOT_ACTIVE: 'BotActive',
 };
 
 const TICKET_STATUS = {

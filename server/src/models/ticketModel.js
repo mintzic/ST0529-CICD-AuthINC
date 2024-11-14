@@ -4,13 +4,15 @@ const { getOrCreateStatus } = require('../lib/cr_status');
 
 module.exports.getAllTickets = async () => {
   try {
-    return await prisma.um_chat_ticket.findMany({
+    const tickets = await prisma.um_chat_ticket.findMany({
       include: {
         um_chat: true,
         um_user: true,
         um_status: true,
       },
     });
+
+    return tickets;
   } catch (error) {
     console.error(error);
     throw new Error('Error retrieving tickets');
@@ -57,6 +59,8 @@ module.exports.getActiveTickets = async () => {
 
 module.exports.createTicket = async ({ ticket_uuid, chat_id, email, title, description, priority, status_name }) => {
   try {
+    const status = await getOrCreateStatus(status_name);
+
     const ticket = await prisma.um_chat_ticket.create({
       data: {
         ticket_uuid,
@@ -65,16 +69,16 @@ module.exports.createTicket = async ({ ticket_uuid, chat_id, email, title, descr
         title,
         description,
         priority,
-        status_id,
+        status_id: status?.status_id,
       },
     });
+
     return ticket;
   } catch (error) {
-    console.error('Detailed error in creating ticket:', error); 
+    console.error('Detailed error in creating ticket:', error);
     throw new Error('Failed to create ticket');
   }
 };
-
 
 module.exports.updateTicket = async (ticket_id, data) => {
   try {
