@@ -149,6 +149,8 @@ model um_gallery {
   created_at                      DateTime?                         @default(now()) @db.Timestamp(6)
   updated_at                      DateTime?                         @default(now()) @db.Timestamp(6)
   status_id                       Int?
+  cron_last_run                   DateTime                          @default(now()) @db.Timestamp(6)
+  cron_config                     Int                               @default(10)
   um_album                        um_album[]
   um_status                       um_status?                        @relation(fields: [status_id], references: [status_id], onUpdate: NoAction)
   um_site_gallery_role_permission um_site_gallery_role_permission[]
@@ -183,7 +185,6 @@ model um_image {
   um_provider                   um_provider?                    @relation(fields: [provider_id], references: [provider_id], onDelete: Restrict, map: "fk_um_image_um_provider")
   um_status                     um_status?                      @relation(fields: [status_id], references: [status_id], map: "fk_um_image_um_status")
   um_image_tags                 um_image_tags[]
-  um_recycle_bin                um_recycle_bin?
   um_user_image_role_permission um_user_image_role_permission[]
   um_user_profile               um_user_profile[]
 }
@@ -316,12 +317,6 @@ model um_provider_site {
   @@id([provider_id, site_id])
 }
 
-model um_recycle_bin {
-  image_id        Int      @id
-  added_to_bin_at DateTime @default(now()) @db.Timestamp(6)
-  um_image        um_image @relation(fields: [image_id], references: [image_id], onDelete: Cascade, onUpdate: NoAction)
-}
-
 model um_report {
   report_id          Int              @id @default(autoincrement())
   report_type        String?          @db.VarChar(50)
@@ -428,8 +423,10 @@ model um_site {
   status_id                       Int
   site_url                        String?                           @db.VarChar(255)
   um_authentication               um_authentication[]
+  um_chat                         um_chat[]
   um_creation_log                 um_creation_log[]
   um_deletion_log                 um_deletion_log[]
+  um_faq                          um_faq[]
   um_form_configuration           um_form_configuration[]
   um_group                        um_group[]
   um_modification_log             um_modification_log[]
@@ -503,6 +500,9 @@ model um_status {
   created_at         DateTime?         @default(now()) @db.Timestamp(6)
   status_name        String            @unique @db.VarChar(255)
   um_album           um_album[]
+  chats              um_chat[]
+  tickets            um_chat_ticket[]
+  faqs               um_faq[]
   um_gallery         um_gallery[]
   um_image           um_image[]
   um_site            um_site[]
@@ -571,6 +571,10 @@ model um_user {
   status_id                       Int?
   updated_on                      DateTime?                         @default(now()) @db.Timestamp(6)
   um_authentication               um_authentication[]
+  support_chats                   um_chat[]                         @relation("SupportChat")
+  chats                           um_chat[]
+  chat_messages                   um_chat_message[]
+  assigned_tickets                um_chat_ticket[]
   um_creation_log                 um_creation_log[]
   um_deletion_log                 um_deletion_log[]
   um_modification_log             um_modification_log[]
@@ -663,9 +667,127 @@ model um_user_site_role_permission {
   um_site                      um_site?                    @relation(fields: [site_id], references: [site_id], onDelete: Restrict, map: "fk_um_user_site_role_um_site")
 }
 
-enum address_type {
-  MAIN
-  SECONDARY
+model um_chat {
+  chat_id      Int               @id @default(autoincrement())
+  user_id      Int?
+  site_id      Int?
+  support_id   Int?
+  status_id    Int
+  created_at   DateTime?         @default(now()) @db.Timestamp(6)
+  updated_at   DateTime?         @updatedAt @db.Timestamp(6)
+  deleted_at   DateTime?         @db.Timestamp(6)
+  socket_id    String?           @db.VarChar
+  um_site      um_site?          @relation(fields: [site_id], references: [site_id], onDelete: Cascade, onUpdate: NoAction)
+  um_status    um_status         @relation(fields: [status_id], references: [status_id], onDelete: NoAction, onUpdate: NoAction)
+  support_user um_user?          @relation("SupportChat", fields: [support_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  um_user      um_user?          @relation(fields: [user_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  messages     um_chat_message[]
+  ticket       um_chat_ticket[]
+
+  @@index([site_id], map: "idx_chat_site_id")
+  @@index([status_id], map: "idx_chat_status_id")
+  @@index([support_id], map: "idx_chat_support_id")
+  @@index([user_id], map: "idx_chat_user_id")
+}
+
+model um_chat_message {
+  message_id      Int              @id @default(autoincrement())
+  chat_id         Int
+  ticket_id       Int?
+  sender_type     String           @db.VarChar(20)
+  sender_id       Int?
+  content         String
+  created_at      DateTime?        @default(now()) @db.Timestamp(6)
+  socket_id       String?          @db.VarChar
+  chat            um_chat          @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade, onUpdate: NoAction)
+  sender          um_user?         @relation(fields: [sender_id], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  um_chat_ticket  um_chat_ticket?  @relation(fields: [ticket_id], references: [ticket_id], onDelete: NoAction, onUpdate: NoAction)
+  um_ticket_asset um_ticket_asset?
+
+  @@index([chat_id], map: "idx_message_chat_id")
+  @@index([sender_id], map: "idx_message_sender_id")
+}
+
+model um_chat_ticket {
+  ticket_id       Int               @id @default(autoincrement())
+  ticket_uuid     String?           @unique @db.VarChar
+  chat_id         Int
+  email           String            @db.VarChar
+  title           String            @db.VarChar(200)
+  description     String
+  priority        ticket_priority?  @default(MEDIUM)
+  status_id       Int
+  assigned_to     Int?
+  created_at      DateTime?         @default(now()) @db.Timestamp(6)
+  updated_at      DateTime?         @updatedAt @db.Timestamp(6)
+  resolved_at     DateTime?         @db.Timestamp(6)
+  um_chat_message um_chat_message[]
+  assignee        um_user?          @relation(fields: [assigned_to], references: [user_id], onDelete: NoAction, onUpdate: NoAction)
+  chat            um_chat           @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade, onUpdate: NoAction)
+  um_status       um_status         @relation(fields: [status_id], references: [status_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([assigned_to], map: "idx_ticket_assigned_to")
+  @@index([status_id], map: "idx_ticket_status_id")
+}
+
+model um_faq {
+  faq_id     Int       @id @default(autoincrement())
+  site_id    Int
+  question   String
+  answer     String
+  keywords   String[]
+  category   String?   @db.VarChar(50)
+  status_id  Int
+  created_at DateTime? @default(now()) @db.Timestamp(6)
+  updated_at DateTime? @updatedAt @db.Timestamp(6)
+  um_site    um_site   @relation(fields: [site_id], references: [site_id], onDelete: Cascade, onUpdate: NoAction)
+  um_status  um_status @relation(fields: [status_id], references: [status_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([site_id], map: "idx_faq_site_id")
+  @@index([status_id], map: "idx_faq_status_id")
+}
+
+model um_email_tracking {
+  tracking_id   String    @id @db.VarChar
+  email_address String?   @db.VarChar
+  message_id    String    @db.VarChar
+  sent_at       DateTime  @db.Timestamp(6)
+  opened_at     DateTime? @db.Timestamp(6)
+
+  @@index([email_address], map: "idx_tracking_email")
+  @@index([message_id], map: "idx_tracking_message")
+}
+
+model um_ticket_asset {
+  asset_id        Int             @id @default(autoincrement())
+  message_id      Int             @unique
+  file_name       String          @db.VarChar
+  file_type       String          @db.VarChar
+  file_size       Int
+  uploaded_at     DateTime?       @default(now()) @db.Timestamp(6)
+  um_chat_message um_chat_message @relation(fields: [message_id], references: [message_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([message_id], map: "idx_asset_message_id")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model daily_assets {
+  json_agg Json? @db.Json
+
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model daily_filetypes {
+  json_agg Json? @db.Json
+
+  @@ignore
+}
+
+enum ticket_priority {
+  LOW
+  MEDIUM
+  HIGH
 }
 
 enum priority_status {
@@ -681,4 +803,9 @@ enum status_type {
   SUSPENEDED
   PENDING
   REJECTED
+}
+
+enum address_type {
+  MAIN
+  SECONDARY
 }

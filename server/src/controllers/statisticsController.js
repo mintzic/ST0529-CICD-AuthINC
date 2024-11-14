@@ -69,6 +69,11 @@ module.exports.getAllTickets = async (req, res) => {
         return res.status(500).json({ error: error.message });
     }
 };
-module.exports.getAllEmailTask = async (req,res)=>{
-    
-}
+
+
+
+// module.exports.getAllEmailTask = async (req,res)=>{
+//     const user_id = 1;
+//     const site_id = 1;
+
+// }
