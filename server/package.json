@@ -7,12 +7,7 @@
     "dev": "nodemon server.js",
     "build": "prisma generate",
     "eslint": "eslint .",
-    "format": "prettier --write .",
-    // "test": "playwright test",
-    // "test:debug": "playwright test --debug",
-    // "test:ui": "playwright test --ui",
-    // "test:headed": "playwright test --headed",
-    // "test:api": "playwright test tests/api.spec.ts"
+    "format": "prettier --write ."
   },
   "keywords": [],
   "author": "",
