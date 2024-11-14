@@ -23,14 +23,13 @@ const ChatSupport = ({ token }) => {
 
       // Handle connection
       socketRef.current.on("connect", () => {
-        console.log("Connected to Socket.IO server");
+        console.log("Connected to client Socket.IO server");
       });
 
       // Handle incoming private messages
       socketRef.current.on("chat_message", (message) => {
         console.log("Received message:", message);
         setSessionInfo((prev) => {
-          // Handle both message formats (chat_id and chatId)
           const chatId = message.chatId;
           const newSessionInfo = !prev ? { chatId } : { ...prev, chatId };
           console.log("Updating session info to:", newSessionInfo);

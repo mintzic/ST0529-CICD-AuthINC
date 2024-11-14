@@ -21,8 +21,7 @@ function Home() {
 
   // base url
   useEffect(() => {
-    api_group_1.defaults.baseURL =
-      "https://authinc-inc2024-group1-wfqq.onrender.com";
+    api_group_1.defaults.baseURL = "https://authinc-inc2024-group1-wfqq.onrender.com";
   }, []);
 
   // extracting mock username
@@ -67,9 +66,7 @@ function Home() {
       const response = await api_group_1.get(`/api/p/s/${site_id}`);
       setProfiles(response.data);
     } catch (error) {
-      console.error(
-        `Error in fetching profiles the logged user for sites: ${error}`
-      );
+      console.error(`Error in fetching profiles the logged user for sites: ${error}`);
     }
   };
 
@@ -101,7 +98,7 @@ function Home() {
         profile_id: selectedProfile.profile_id,
         enteredPin: enteredPin,
       });
-  
+
       if (response.data.isMatch) {
         // pin is correct
         setShowProfileModal(false);
@@ -117,7 +114,7 @@ function Home() {
       setPinError("An error occurred. Please try again.");
     }
   };
-  
+
   // fetching data with use effect
   useEffect(() => {
     const fetchUserAndSite = async () => {
@@ -136,24 +133,19 @@ function Home() {
       <ClientChat />
       <div className="container flex flex-col min-h-[50vh] items-center justify-center px-4 sm:px-6 lg:px-8">
         <div className="justify-center flex flex-col lg:flex-row w-full gap-6">
-          <h1 className="text-3xl font-semibold text-gray-800 mb-6 sm:text-4xl lg:text-5xl">
-            Welcome, {username}!
-          </h1>
+          <h1 className="text-3xl font-semibold text-gray-800 mb-6 sm:text-4xl lg:text-5xl">Welcome, {username}!</h1>
         </div>
       </div>
 
       <div className="container my-8 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center justify-center gap-6">
           <div className="bg-white rounded-lg shadow-lg p-6 w-full lg:w-1/2">
-            <h3 className="text-2xl font-semibold text-gray-800 mb-4">
-              User Details
-            </h3>
+            <h3 className="text-2xl font-semibold text-gray-800 mb-4">User Details</h3>
             <div>
               <strong>Email:</strong> {user.email}
             </div>
             <div>
-              <strong>Status:</strong>{" "}
-              {user?.um_status?.status_name || "Unknown"}
+              <strong>Status:</strong> {user?.um_status?.status_name || "Unknown"}
             </div>
           </div>
         </div>
@@ -164,40 +156,28 @@ function Home() {
           <div className="bg-white rounded-lg shadow-lg p-6 w-full lg:w-1/2">
             <h3 className="text-2xl font-semibold text-gray-800 mb-4">Sites</h3>
             <Link to={`/cs`} className="text-blue-500 hover:underline">
-              <button className="bg-blue-500 text-white font-semibold py-2 px-4 rounded">
-                Create Site
-              </button>
+              <button className="bg-blue-500 text-white font-semibold py-2 px-4 rounded">Create Site</button>
             </Link>
             <ul className="space-y-2">
               {sites.length > 0 ? (
                 sites.map((site) => (
-                  <li
-                    key={site.site_id}
-                    className="bg-gray-50 rounded-lg p-3 text-gray-800 shadow-sm"
-                  >
+                  <li key={site.site_id} className="bg-gray-50 rounded-lg p-3 text-gray-800 shadow-sm">
                     <div>
                       <strong>Site Name:</strong> {site.um_site.site_name}
                     </div>
                     <div>
-                      <strong>Description:</strong>{" "}
-                      {site.um_site.site_description}
+                      <strong>Description:</strong> {site.um_site.site_description}
                     </div>
                     <div>
-                      <strong>Role In Site:</strong>{" "}
-                      {site.um_role_permission.um_role.role_name}
+                      <strong>Role In Site:</strong> {site.um_role_permission.um_role.role_name}
                     </div>
-                    <button
-                      onClick={() => handleSiteClick(site)}
-                      className="text-blue-500 hover:underline"
-                    >
+                    <button onClick={() => handleSiteClick(site)} className="text-blue-500 hover:underline">
                       <i className="fas fa-arrow-right"></i> View Profiles
                     </button>
                   </li>
                 ))
               ) : (
-                <li className="bg-gray-50 rounded-lg p-3 text-gray-800 shadow-sm">
-                  No sites available.
-                </li>
+                <li className="bg-gray-50 rounded-lg p-3 text-gray-800 shadow-sm">No sites available.</li>
               )}
             </ul>
           </div>
@@ -208,9 +188,7 @@ function Home() {
       {showProfileModal && (
         <div className="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center">
           <div className="bg-white rounded-lg shadow-lg p-6 w-full max-w-md">
-            <h3 className="text-2xl font-semibold text-gray-800 mb-4">
-              Select Profile
-            </h3>
+            <h3 className="text-2xl font-semibold text-gray-800 mb-4">Select Profile</h3>
             <ul className="space-y-2">
               {profiles.length > 0 ? (
                 profiles.map((profile) => (
@@ -218,11 +196,7 @@ function Home() {
                     key={profile.profile_id}
                     className="bg-gray-50 rounded-lg p-3 text-gray-800 shadow-sm flex items-center"
                   >
-                    <img
-                      src={defaultImage}
-                      alt={profile.profile_name}
-                      className="w-12 h-12 rounded-full mr-4"
-                    />
+                    <img src={defaultImage} alt={profile.profile_name} className="w-12 h-12 rounded-full mr-4" />
                     <div className="flex flex-col">
                       <strong>{profile.profile_name}</strong>
                       {selectedProfile?.profile_id === profile.profile_id ? (
@@ -238,9 +212,7 @@ function Home() {
                             onChange={(e) => setEnteredPin(e.target.value)}
                             className="mb-4 p-2 border rounded"
                           />
-                          {pinError && (
-                            <p className="text-red-500 text-sm">{pinError}</p>
-                          )}
+                          {pinError && <p className="text-red-500 text-sm">{pinError}</p>}
                           <button
                             onClick={handlePinSubmit}
                             className="bg-blue-500 text-white font-semibold py-2 px-4 rounded"
