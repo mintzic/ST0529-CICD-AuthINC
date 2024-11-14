@@ -8,6 +8,7 @@ const tasks = {
   sendNotification: require('./taskfiles/notificationTask'),
   sendAlert: require('./taskfiles/sendAlertTask'),
   sendEmail: require('./taskfiles/sendEmailTask'),
+  sendRecovery: require('./taskfiles/recoveryEmailTask'),
 };
 
 async function queryTasks(jobId) {
@@ -106,6 +107,7 @@ async function executeTask(task, completedStatus, failedStatus) {
       sendNotification: 'notificationTask',
       sendAlert: 'sendAlertTask',
       sendEmail: 'sendEmailTask',
+      sendRecovery: 'recoveryEmailTask',
     };
 
     const functionName = taskFunctionMap[taskName];
