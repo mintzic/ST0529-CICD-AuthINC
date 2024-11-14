@@ -1,6 +1,8 @@
 const model = require('../models/chatModel');
+const ticketModel = require('../models/ticketModel');
 const ticketController = require('./ticketController');
 const { CHAT_STATUS } = require('../lib/ws_events');
+const { messagePlaceholder, chatPlaceholder } = require('../lib/ws_helpers');
 
 async function handleConnection(io, socket) {
   try {
@@ -10,8 +12,19 @@ async function handleConnection(io, socket) {
       socket.join(`support:${socket.userId}`);
 
       // Send active chats list
-      const activeChats = await model.getActiveSupportChats();
-      socket.emit('active_chats', activeChats);
+      const activeChats = await model.getActiveSupportChats(parseInt(socket.userId));
+      socket.emit(
+        'active_chats',
+        activeChats.map((c) => chatPlaceholder(c))
+      );
+
+      // Send all tickets list
+      const allTickets = await ticketModel.getAllTickets();
+      socket.emit('all_tickets', allTickets);
+
+      // Send active ticket list
+      const activeTickets = await ticketModel.getActiveTickets();
+      socket.emit('active_tickets', activeTickets);
     } else {
       // Find or create chat for user
       const userId = !isNaN() ? socket.userId : null;
@@ -29,18 +42,22 @@ async function handleConnection(io, socket) {
         senderType: 'bot',
       });
 
-      socket.emit('chat_message', {
-        chatId: welcomeMsg.chat_id,
-        ticketId: welcomeMsg.ticket_id,
-        senderType: 'bot',
-        content: welcomeMsg.content,
-        senderId: welcomeMsg.sender_id,
-        timestamp: new Date().toISOString(),
-      });
+      socket.emit('chat_message', messagePlaceholder(welcomeMsg));
 
       // Send active chats list to support room
       const activeChats = await model.getActiveSupportChats();
-      io.to('support').emit('active_chats', activeChats);
+      io.to('support').emit(
+        'active_chats',
+        activeChats.map((c) => chatPlaceholder(c))
+      );
+
+      // Send all tickets list to support room
+      const allTickets = await ticketModel.getAllTickets();
+      io.to('support').emit('all_tickets', allTickets);
+
+      // Send active ticket list to support room
+      const activeTickets = await ticketModel.getActiveTickets();
+      io.to('support').emit('active_tickets', activeTickets);
     }
   } catch (error) {
     throw new Error('Connection handler failed: ' + error.message);
@@ -54,7 +71,7 @@ async function handleMessage(io, socket, message) {
     }
 
     // Save message (users)
-    await model.addMessage({
+    const newMessage = await model.addMessage({
       chatId: message.chatId,
       ticketId: message.ticketId,
       senderId: socket.userId, // This senderId can be String or Integer
@@ -66,14 +83,7 @@ async function handleMessage(io, socket, message) {
 
     // If chat has support assigned
     if (chat.support_id) {
-      socket.broadcast.to(`chat:${message.chatId}`).emit('chat_message', {
-        chatId: message.chatId,
-        ticketId: message.ticketId,
-        senderId: socket.userId, // This senderId can be String or Integer
-        content: message.content,
-        senderType: socket.userType,
-        timestamp: new Date().toISOString(),
-      });
+      socket.to(`chat:${message.chatId}`).emit('chat_message', messagePlaceholder(newMessage));
       return;
     }
 
@@ -113,14 +123,7 @@ async function handleMessage(io, socket, message) {
         senderType: 'bot',
       });
 
-      socket.emit('chat_message', {
-        chatId: botMessage.chat_id,
-        ticketId: botMessage.ticket_id,
-        senderType: botMessage.sender_type,
-        content: botMessage.content,
-        senderId: botMessage.sender_id,
-        timestamp: new Date().toISOString(),
-      });
+      socket.emit('chat_message', messagePlaceholder(botMessage));
     } else {
       await suggestTicketCreation(io, socket, message);
     }
@@ -140,10 +143,7 @@ async function notifySupportMember(io, socket, message) {
       senderType: 'bot',
     });
 
-    socket.emit('chat_message', {
-      ...systemMessage,
-      timestamp: new Date().toISOString(),
-    });
+    socket.emit('chat_message', messagePlaceholder(systemMessage));
 
     // Notify support about new chat
     io.to('support').emit('new_chat', {
@@ -167,14 +167,7 @@ async function suggestTicketCreation(io, socket, message) {
       senderType: 'bot',
     });
 
-    socket.emit('chat_message', {
-      chatId: suggestTicket.chat_id,
-      ticketId: suggestTicket.ticket_id,
-      senderType: suggestTicket.sender_type,
-      content: suggestTicket.content,
-      senderId: suggestTicket.sender_id,
-      timestamp: new Date().toISOString(),
-    });
+    socket.emit('chat_message', messagePlaceholder(suggestTicket));
 
     // Listen for user's response to ticket suggestion
     const handleTicketResponse = async (response) => {
@@ -221,7 +214,10 @@ async function handlePickChat(io, socket, chatId) {
 
     // Get chat history
     const chatMsgHistory = await model.getChatMsgHistory(chat_id);
-    socket.emit('chat_history', chatMsgHistory);
+    socket.emit(
+      'chat_history',
+      chatMsgHistory.map((msg) => messagePlaceholder(msg))
+    );
 
     // System message about support joining
     const systemMessage = await model.addMessage({
@@ -231,16 +227,17 @@ async function handlePickChat(io, socket, chatId) {
     });
 
     // Broadcast system message
-    io.to(`chat:${chatId}`).emit('chat_message', {
-      ...systemMessage,
-      timestamp: new Date().toISOString(),
-    });
+    io.to(`chat:${chatId}`).emit('chat_message', messagePlaceholder(systemMessage));
 
     // Update other support members
-    const activeChats = await model.getActiveSupportChats();
+    const activeChats = await model.getActiveSupportChats(parseInt(socket.userId));
+    socket.emit(
+      'active_chats',
+      activeChats.map((c) => chatPlaceholder(c))
+    );
     socket.broadcast.to('support').emit(
       'active_chats',
-      activeChats.filter((c) => c.chat_id !== chat_id)
+      activeChats.filter((c) => c.chat_id !== chat_id).map((c) => chatPlaceholder(c))
     );
 
     // Update chat status
@@ -266,10 +263,7 @@ async function handleChatClosed(io, socket, chatId) {
     });
 
     // Broadcast closing message
-    io.to(`chat:${chatId}`).emit('chat_message', {
-      ...systemMessage,
-      timestamp: new Date().toISOString(),
-    });
+    io.to(`chat:${chatId}`).emit('chat_message', messagePlaceholder(systemMessage));
 
     // Update chat status
     await model.updateChatStatus(chatId, CHAT_STATUS.CLOSED);
@@ -279,7 +273,10 @@ async function handleChatClosed(io, socket, chatId) {
 
     // Update support's active chats list
     const activeChats = await model.getActiveSupportChats();
-    io.to('support').emit('active_chats', activeChats);
+    io.to('support').emit(
+      'active_chats',
+      activeChats.map((c) => chatPlaceholder(c))
+    );
   } catch (error) {
     throw new Error('Close chat handler failed: ' + error.message);
   }
