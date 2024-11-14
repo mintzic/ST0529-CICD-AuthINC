@@ -323,8 +323,18 @@ const TicketingSupport = () => {
   const handleCreateTicket = () => {
     const { title, description, customer, category } = newTicket;
     if (title && description && customer && category) {
-      // add the new ticket and reset the form
-      setTickets([...tickets, { ...newTicket, id: tickets.length + 1 }]);
+      // Create a new ticket object with all necessary fields
+      const newTicketWithId = {
+        ...newTicket,
+        id: tickets.length + 1, // Assign a new ID
+        created: new Date().toISOString().split("T")[0], // Set the created date
+        lastUpdate: new Date().toISOString().split("T")[0], // Set the last update date
+      };
+
+      // Update the tickets state with the new ticket
+      setTickets((prevTickets) => [...prevTickets, newTicketWithId]);
+
+      // Reset the newTicket state
       setNewTicket({
         title: "",
         status: "open",
@@ -334,11 +344,12 @@ const TicketingSupport = () => {
         category: "",
         description: "",
       });
+
       setSuccessMessage("Ticket created successfully!");
       setErrorMessage("");
       setShowModal(false);
 
-      // remove the success message after 30 seconds
+      // Remove the success message after 30 seconds
       setTimeout(() => setSuccessMessage(""), 30000);
     } else {
       setErrorMessage("Please fill in all required fields.");

@@ -66,7 +66,7 @@ const TicketFormModal = ({ isOpen, onClose, ticket = {}, onSubmit }) => {
           <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email</label>
           <input
             id="email"
-            name="email"
+            name="customer"
             type="email"
             placeholder="Email"
             value={formData.customer}

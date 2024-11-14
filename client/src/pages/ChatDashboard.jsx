@@ -3,45 +3,19 @@ import { useLocation } from "react-router-dom";
 import { Search, Send, PlusCircle } from "lucide-react";
 import Pagination from "../Common/Components/Pagination";
 import TicketFormModal from "../Common/Components/TicketFormModal";
-import { Button, buttonVariants } from "../components/ui/button";
+import { Button } from "../components/ui/button";
 import { io } from "socket.io-client";
 
 const SupportChatDashboard = ({ token }) => {
   const [activeFilter, setActiveFilter] = useState("all");
   const [selectedChat, setSelectedChat] = useState(null);
-  const [chats, setChats] = useState([
-    // {
-    //   id: 1,
-    //   name: "Alex Kim",
-    //   lastMessage: "Got it, see you soon!",
-    //   time: "3:25 pm",
-    //   unread: true,
-    // },
-    // {
-    //   chatId: 1,
-    //   name: "dsafafd",
-    //   lastMessage: "dfasfd",
-    //   timestamp: "dfasfda",
-    //   unread: true,
-    // },
-  ]);
-
-  const [messages, setMessages] = useState([
-    // {
-    //   chatId: 1,
-    //   contentId: 1,
-    //   content: "fdadsafd",
-    //   senderType: "bot",
-    //   senderId: 2,
-    //   timestamp: "dfsasdfad",
-    // },
-  ]);
+  const [chats, setChats] = useState([]);
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const chatsPerPage = 5;
   const socketRef = useRef(null);
-  // const location = useLocation();
   const [successMessage, setSuccessMessage] = useState("");
 
   // Connect to the socket
@@ -62,13 +36,11 @@ const SupportChatDashboard = ({ token }) => {
       setChats(chats.map((c) => ({ ...c, name: `${c.userId || c.socketId}`, unread: c.status === "Pending" })));
     });
 
-    // Handle incoming private messages
     socketRef.current.on("chat_message", (message) => {
       console.log("Received message:", message);
       setMessages((prev) => [...prev, message]);
     });
 
-    // Cleanup socket connection when chat is closed
     return () => {
       console.log("Disconnecting from Socket.IO server");
       socketRef.current.disconnect();
@@ -76,12 +48,12 @@ const SupportChatDashboard = ({ token }) => {
     };
   }, [token]);
 
-  // const ticket = location.state;
-  // const currentTicket = ticket || {};
-
-  // const handleModalSubmit = (formData) => {
-  //   console.log("Form submitted:", formData);
-  // };
+  const handleModalSubmit = (formData) => {
+    console.log("Form submitted:", formData);
+    // Here you can handle the form submission, e.g., send the data to the server
+    setSuccessMessage("Ticket created successfully!"); // Example success message
+    setShowModal(false); // Close the modal after submission
+  };
 
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -89,26 +61,6 @@ const SupportChatDashboard = ({ token }) => {
     .filter((chat) => (activeFilter === "unread" ? chat.unread : true))
     .filter((chat) => chat.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
-  // initialize messages for each chat
-  // useEffect(() => {
-  //   const initialMessages = {};
-  //   chats.forEach((chat) => {
-  //     initialMessages[chat.id] = [
-  //       {
-  //         id: 1,
-  //         text: `This is the beginning of your conversation with ${chat.name}`,
-  //         sender: "system",
-  //         time: new Date().toLocaleTimeString([], {
-  //           hour: "2-digit",
-  //           minute: "2-digit",
-  //         }),
-  //       },
-  //     ];
-  //   });
-  //   setMessages(initialMessages);
-  // }, []);
-
-  // calculate pagination
   const indexOfLastChat = currentPage * chatsPerPage;
   const indexOfFirstChat = indexOfLastChat - chatsPerPage;
   const currentChats = filteredChats.slice(indexOfFirstChat, indexOfLastChat);
@@ -119,11 +71,8 @@ const SupportChatDashboard = ({ token }) => {
 
   const handleChatSelect = (chat) => {
     setSelectedChat(chat);
-    // mark chat as read when selected
     if (chat.unread) {
       socketRef.current.emit("pick_chat", chat.chatId);
-      // const updatedChats = chats.map((c) => (c.chatId === chat.chatId ? { ...c, unread: false } : c));
-      // // update chats state here if needed
     }
   };
 
@@ -137,28 +86,13 @@ const SupportChatDashboard = ({ token }) => {
       };
 
       socketRef.current.emit("chat_message", newMessage);
-
-      // const newMessage = {
-      //   id: messages[selectedChat.id].length + 1,
-      //   text: input,
-      //   sender: "you",
-      //   time: new Date().toLocaleTimeString([], {
-      //     hour: "2-digit",
-      //     minute: "2-digit",
-      //   }),
-      // };
-
       setMessages((prev) => [...prev, newMessage]);
-
-      console.log(newMessage);
-
       setInput("");
     }
   };
 
   return (
     <div className="flex h-[80vh] bg-gray-100 justify-center">
-      {/* sidebar */}
       <div className="w-96 bg-white border-r flex flex-col h-[80vh]">
         <div className="p-4 border-b">
           <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-2">
@@ -222,22 +156,19 @@ const SupportChatDashboard = ({ token }) => {
         />
       </div>
 
-      {/* chat area */}
       <div className="flex-1 flex flex-col h-[80vh]">
         {selectedChat ? (
           <>
-            {/* chat header */}
             <div className="p-4 bg-white border-b flex justify-between items-center">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-gray-200 rounded-full" />
                 <h2 className="font-medium">{selectedChat.name}</h2>
               </div>
               <div className="flex items-end gap-2">
-                <Button>Create Ticket</Button>
+                <Button onClick={() => setShowModal(true)}>Create Ticket</Button>
               </div>
             </div>
 
-            {/* messages */}
             <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
               {messages
                 .filter((f) => f.chatId === selectedChat.chatId)
@@ -248,25 +179,15 @@ const SupportChatDashboard = ({ token }) => {
                   >
                     <div
                       className={`max-w-[70%] p-3 rounded-lg ${
-                        message.sender === "support"
+                        message.senderType === "support"
                           ? "bg-blue-500 text-white"
-                          : message.sender === "system"
+                          : message.senderType === "system"
                           ? "bg-gray-300 text-black"
                           : "bg-white text-black"
                       }`}
-                      style={{
-                        borderTopLeftRadius: "1.5rem",
-                        borderTopRightRadius: "1.5rem",
-                        borderBottomLeftRadius: message.senderType === "guest" ? "1.5rem" : "0",
-                        borderBottomRightRadius: message.senderType === "support" ? "1.5rem" : "0",
-                      }}
                     >
                       <p>{message.content}</p>
-                      <span
-                        className={`text-xs ${
-                          message.senderType === "support" ? "text-blue-100" : "text-gray-500"
-                        } mt-1 block`}
-                      >
+                      <span className={`text-xs ${message.senderType === "support" ? "text-blue-100" : "text-gray-500"} mt-1 block`}>
                         {message.timestamp}
                       </span>
                     </div>
@@ -274,7 +195,6 @@ const SupportChatDashboard = ({ token }) => {
                 ))}
             </div>
 
-            {/* message input */}
             <div className="p-4 bg-white border-t">
               <div className="flex items-center gap-2">
                 <input
@@ -296,7 +216,6 @@ const SupportChatDashboard = ({ token }) => {
         )}
       </div>
 
-      {/* success Message */}
       {successMessage && <div className="bg-green-100 text-green-700 p-4 rounded-lg">{successMessage}</div>}
 
       <div className="fixed bottom-8 right-8">
@@ -309,8 +228,7 @@ const SupportChatDashboard = ({ token }) => {
         </button>
       </div>
 
-      {/* ticket form modal */}
-      <TicketFormModal isOpen={showModal} onClose={() => setShowModal(false)} ticket={{}} onSubmit={{}} />
+      <TicketFormModal isOpen={showModal} onClose={() => setShowModal(false)} ticket={{}} onSubmit={handleModalSubmit} />
     </div>
   );
 };
