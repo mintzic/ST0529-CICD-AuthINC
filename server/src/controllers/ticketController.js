@@ -315,13 +315,17 @@ const getUniqueTicket = async (req, res) => {
 
 const createTicket = async (req, res) => {
   try {
-    if (!user_id || !support_id || !status_id) {
+    const { ticket_uuid, chat_id, email, title, description, priority, status_id } = req.body;
+
+    // validate that required fields are present
+    if (!ticket_uuid || !chat_id || !email || !title || !description || !priority || !status_id) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const newTicket = await model.createTicket(data);
+    const newTicket = await model.createTicket(req.body);  // pass all data directly to model
     res.status(201).json(newTicket);
   } catch (error) {
+    console.error('Error creating ticket:', error);
     res.status(500).json({ error: 'Failed to create ticket' });
   }
 };

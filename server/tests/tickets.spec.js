@@ -29,32 +29,37 @@ test('should get unique ticket', async ({ request }) => {
   console.log('Response body:', await response.text());
 
   // check if the response status is 200 OK or 404 if ticket is not found
-  expect(response.status()).toBe(404);
+  expect(response.status()).toBe(200);
 });
 
 test('should create a new ticket', async ({ request }) => {
-    console.log('Sending POST request to post a new ticket');
+  console.log('Sending POST request to post a new ticket');
 
-    // define ticket data
-    const data = {
-        user_id: 1,
-        support_id: 1,
-        status_id: 1,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-    };
+  // define ticket data
+  const data = {
+    ticket_uuid: '123e4567-e89b-12d3-a456-426614174005',
+    chat_id: 242,
+    email: 'user6@example.com',
+    title: 'Account Suspension Issue',
+    description: 'User reports that their account is suspended without notice.',
+    priority: 'MEDIUM',
+    status_id: 1,
+    created_at: new Date(),
+    updated_at: new Date(),
+    resolved_at: null,
+  };
 
-    const response = await request.post('http://localhost:3000/api/tk/', {
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        data: JSON.stringify(data),
-    });    
-    
-    console.log('Response status:', response.status());
-    console.log('Response body:', await response.text()); // or await response.json()
+  const response = await request.post('http://localhost:3000/api/tk/', {
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    data,
+  });
 
-    expect(response.status()).toBe(201); // continue with the expected behavior
+  console.log('Response status:', response.status());
+  console.log('Response body:', await response.text()); // or await response.json()
+
+  expect(response.status()).toBe(201); // continue with the expected behavior
 });
 
 // test('should update an existing ticket', async ({ request }) => {
