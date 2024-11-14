@@ -1,126 +1,153 @@
-import { useState, useEffect, useRef } from 'react';
-import { MessageCircle, Send, Paperclip, Volume2, X } from 'lucide-react';
+import { useState, useEffect, useRef } from "react";
+import { MessageCircle, Send, X } from "lucide-react";
+import { io } from "socket.io-client";
 
-const FloatingChat = () => {
+const ChatSupport = ({ token }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState('');
-  const [chatId, setChatId] = useState(null);
+  const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [notification, setNotification] = useState(null);
-  const messageSound = useRef(new Audio('/message-sound.mp3'));
-  const fileInputRef = useRef(null);
-  const ws = useRef(null);
+  const [sessionInfo, setSessionInfo] = useState(null);
+  const socketRef = useRef(null);
 
+  // Connect to socket when chat is opened
   useEffect(() => {
-    ws.current = new WebSocket('ws://localhost:3000');
+    if (isOpen && !socketRef.current) {
+      // Initialize Socket.IO with authentication
+      socketRef.current = io("http://localhost:3000", {
+        auth: {
+          token,
+        },
+      });
 
-    ws.current.onopen = () => {
-      ws.current.send(JSON.stringify({ type: 'join', chatId }));
-    };
+      // Handle connection
+      socketRef.current.on("connect", () => {
+        console.log("Connected to client Socket.IO server");
+      });
 
-    ws.current.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      if (data.type === 'message') {
-        setMessages(prev => [...prev, data.message]);
-        if (data.message.sender === 'admin') {
-          messageSound.current.play();
-        }
-      } else if (data.type === 'typing') {
-        setIsTyping(true);
-        setTimeout(() => setIsTyping(false), 3000);
+      // Handle incoming private messages
+      socketRef.current.on("chat_message", (message) => {
+        console.log("Received message:", message);
+        setSessionInfo((prev) => {
+          const chatId = message.chatId;
+          const newSessionInfo = !prev ? { chatId } : { ...prev, chatId };
+          console.log("Updating session info to:", newSessionInfo);
+          return newSessionInfo;
+        });
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            content: message.content,
+            senderType: message.senderType,
+            timestamp: message.timestamp,
+          },
+        ]);
+      });
+    }
+
+    // Cleanup socket connection when chat is closed
+    return () => {
+      if (!isOpen && socketRef.current) {
+        console.log("Disconnecting from Socket.IO server");
+        socketRef.current.disconnect();
+        socketRef.current = null;
       }
     };
-
-    return () => {
-      if (ws.current) ws.current.close();
-    };
-  }, [chatId]);
+  }, [isOpen, token]);
 
   const showNotification = (message) => {
     setNotification(message);
     setTimeout(() => setNotification(null), 3000);
   };
 
-  const sendMessage = async (content, fileInfo = null) => {
-    if (!content && !fileInfo) return;
-
-    const messageData = {
-      type: 'message',
-      chatId,
-      content: content || '',
-      sender: 'user',
-      ...fileInfo
-    };
-
-    ws.current.send(JSON.stringify(messageData));
-    setInput('');
-  };
-
-  const handleFileUpload = async (event) => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      showNotification("Please upload files smaller than 5MB");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append('file', file);
+  const sendMessage = async (content) => {
+    if (!content || !socketRef.current) return;
 
     try {
-      const response = await fetch('/api/upload', {
-        method: 'POST',
-        body: formData
-      });
-      const fileInfo = await response.json();
-      
-      sendMessage(`Sent file: ${fileInfo.fileName}`, fileInfo);
+      const msg_payload = {
+        chatId: sessionInfo?.chatId,
+        ticketId: null,
+        content: content,
+      };
+
+      socketRef.current.emit("chat_message", msg_payload);
+
+      // Add message to local state
+      setMessages((prev) => [
+        ...prev,
+        {
+          content: content,
+          senderType: "guest", // This will be overridden by server response
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+
+      setInput("");
     } catch (error) {
-      showNotification("Failed to upload file");
+      showNotification("Failed to send message");
+      console.error("Error sending message:", error);
     }
   };
 
+  // For all the chat bubbles
   const renderMessage = (msg) => {
-    const isUser = msg.sender === 'user';
+    // Determine message style based on sender type
+    const messageStyle = () => {
+      switch (msg.senderType) {
+        case "system":
+          return {
+            bubbleClass: "bg-gray-100 text-gray-600 mx-auto",
+            borderStyle: {
+              borderRadius: "1.5rem",
+            },
+          };
+        case "bot":
+          return {
+            bubbleClass: "bg-gray-200 text-black mr-auto",
+            borderStyle: {
+              borderBottomRightRadius: "1.5rem",
+              borderBottomLeftRadius: "0",
+            },
+          };
+        case "guest":
+        case "user":
+          return {
+            bubbleClass: "bg-blue-500 text-white ml-auto",
+            borderStyle: {
+              borderBottomRightRadius: "0",
+              borderBottomLeftRadius: "1.5rem",
+            },
+          };
+        default:
+          return {
+            bubbleClass: "bg-gray-200 text-black mr-auto",
+            borderStyle: {
+              borderRadius: "1.5rem",
+            },
+          };
+      }
+    };
+
+    const { bubbleClass, borderStyle } = messageStyle();
+
     return (
-      <div
-        className={`p-2 rounded-lg max-w-[80%] ${
-          isUser ? 'bg-blue-500 text-white ml-auto' : 'bg-gray-100'
-        }`}
-      >
-        {msg.fileUrl ? (
-          <div className="space-y-2">
-            <div>{msg.content}</div>
-            {msg.fileType?.startsWith('image/') ? (
-              <img 
-                src={msg.fileUrl} 
-                alt={msg.fileName}
-                className="max-w-full rounded"
-              />
-            ) : (
-              <a 
-                href={msg.fileUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-600 underline"
-              >
-                Download {msg.fileName}
-              </a>
-            )}
-          </div>
-        ) : (
-          msg.content
-        )}
+      <div className={`p-3 rounded-3xl max-w-[75%] shadow-sm ${bubbleClass}`} style={borderStyle}>
+        {msg.content}
       </div>
     );
+  };
+
+  const handleClose = () => {
+    setIsOpen(false);
+    // Socket disconnection will be handled by the useEffect cleanup
   };
 
   return (
     <div className="fixed bottom-4 right-4 z-50">
       {isOpen ? (
-        <div className="w-96 bg-white rounded-lg shadow-lg transform transition-transform duration-300 ease-in-out origin-bottom-right">
+        <div className="w-96 bg-white shadow-lg transform transition-transform duration-300 ease-in-out origin-bottom-right">
           <div className="p-4">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center space-x-2">
@@ -128,60 +155,30 @@ const FloatingChat = () => {
                 <h2 className="text-lg font-semibold">Chat Support</h2>
               </div>
               <div className="flex items-center space-x-2">
-                <Volume2 
-                  className="h-5 w-5 cursor-pointer" 
-                  onClick={() => messageSound.current.muted = !messageSound.current.muted}
-                />
-                <button 
-                  onClick={() => setIsOpen(false)}
-                  className="text-gray-500 hover:text-gray-700"
-                >
+                <button onClick={handleClose} className="text-gray-500 hover:text-gray-700">
                   <X className="h-5 w-5" />
                 </button>
               </div>
             </div>
-            
-            <div className="h-96 overflow-y-auto mb-4 space-y-2">
+
+            <div className="h-96 overflow-y-auto mb-4 space-y-2 p-3 bg-white rounded-xl shadow-md">
               {messages.map((msg, idx) => (
-                <div key={idx}>
-                  {renderMessage(msg)}
-                </div>
+                <div key={idx}>{renderMessage(msg)}</div>
               ))}
-              {isTyping && (
-                <div className="text-sm text-gray-500">Admin is typing...</div>
-              )}
+              {isTyping && <div className="text-sm text-gray-500">Admin is typing...</div>}
             </div>
 
             <div className="flex space-x-2">
               <input
                 type="text"
                 value={input}
-                onChange={(e) => {
-                  setInput(e.target.value);
-                  ws.current.send(JSON.stringify({
-                    type: 'typing',
-                    chatId,
-                    sender: 'user'
-                  }));
-                }}
-                className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                onChange={(e) => setInput(e.target.value)}
+                className="flex-1 px-3 py-2 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 placeholder="Type your message..."
-                onKeyPress={(e) => e.key === 'Enter' && sendMessage(input)}
-              />
-              <input
-                type="file"
-                ref={fileInputRef}
-                className="hidden"
-                onChange={handleFileUpload}
+                onKeyPress={(e) => e.key === "Enter" && sendMessage(input)}
               />
               <button
-                className="p-2 text-gray-600 hover:text-gray-800 border border-gray-300 rounded-md"
-                onClick={() => fileInputRef.current.click()}
-              >
-                <Paperclip className="h-4 w-4" />
-              </button>
-              <button 
-                className="p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600"
+                className="p-3 bg-blue-500 text-white hover:bg-blue-600 transition-colors duration-200"
                 onClick={() => sendMessage(input)}
               >
                 <Send className="h-4 w-4" />
@@ -199,12 +196,9 @@ const FloatingChat = () => {
       )}
 
       {notification && (
-        <div className="absolute bottom-20 right-0 bg-white shadow-lg rounded-lg p-4 flex items-center space-x-2">
+        <div className="absolute bottom-20 right-0 bg-white shadow-lg rounded-lg rounded-md p-4 flex items-center space-x-2">
           <span>{notification}</span>
-          <button 
-            onClick={() => setNotification(null)} 
-            className="text-gray-500 hover:text-gray-700"
-          >
+          <button onClick={() => setNotification(null)} className="text-gray-500 hover:text-gray-700">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -213,4 +207,4 @@ const FloatingChat = () => {
   );
 };
 
-export default FloatingChat;
+export default ChatSupport;

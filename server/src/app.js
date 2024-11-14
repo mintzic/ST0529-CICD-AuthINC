@@ -64,8 +64,8 @@ app.use(
     noSniff: true,
   })
 );
-app.use(express.json()); // to process JSON in request body
-app.use(express.static('public'));
+app.use(express.json({ limit: '25mb' })); // to process JSON in request body
+app.use(express.urlencoded({ limit: '25mb', extended: true }));
 
 // Middleware to attach log data and extract JWT information
 app.use((req, res, next) => {
