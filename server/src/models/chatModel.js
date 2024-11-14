@@ -103,17 +103,46 @@ module.exports.getTicketMsgHistory = async (chat_id, ticket_id) => {
   }
 };
 
-module.exports.getActiveSupportChats = async () => {
+module.exports.getActiveSupportChats = async (user_id) => {
   try {
     const status = await getOrCreateStatus('Pending');
+    let userChat = [];
 
-    const chats = await prisma.um_chat.findMany({
+    if (user_id) {
+      userChat = await prisma.um_chat.findMany({
+        where: {
+          user_id: user_id,
+        },
+        include: {
+          um_status: true,
+          um_chat_message: {
+            orderBy: {
+              created_at: 'desc',
+            },
+            take: 1,
+          },
+        },
+      });
+    }
+
+    const pendingChats = await prisma.um_chat.findMany({
       where: {
         status_id: status?.status_id,
       },
+      include: {
+        um_status: true,
+        um_chat_message: {
+          orderBy: {
+            created_at: 'desc',
+          },
+          take: 1,
+        },
+      },
     });
 
-    return chats;
+    console.log(`UserId: ${user_id}`);
+
+    return [...pendingChats, ...userChat];
   } catch (error) {
     console.error('Error fetching active support chats:', error);
     throw error;
@@ -187,17 +216,19 @@ module.exports.findMatchingFAQs = async (site_id, content) => {
 
     const status = await getOrCreateStatus('Active');
 
-    const faqs = await prisma.um_faq.findMany({
-      where: {
-        ...(site_id && { site_id: site_id }),
-        status_id: status?.status_id,
-      },
-      select: {
-        answer: true,
-        keywords: true,
-        question: true,
-      },
-    });
+    const faqs = [];
+
+    // const faqs = await prisma.um_faq.findMany({
+    //   where: {
+    //     ...(site_id && { site_id: site_id }),
+    //     status_id: status?.status_id,
+    //   },
+    //   select: {
+    //     answer: true,
+    //     keywords: true,
+    //     question: true,
+    //   },
+    // });
 
     if (faqs.length === 0) {
       console.log('No FAQs found');
