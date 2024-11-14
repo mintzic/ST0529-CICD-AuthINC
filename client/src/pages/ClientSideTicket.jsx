@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Search, Send } from "lucide-react";
+import { Search, Send, Paperclip, X } from "lucide-react";
 import Pagination from "../Common/Components/Pagination";
 import Navbar from "../Common/Navbar";
 
@@ -53,6 +53,7 @@ const ClientSupportDashboard = () => {
   const [input, setInput] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const chatsPerPage = 5;
+  const [attachments, setAttachments] = useState([]);
 
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -124,6 +125,19 @@ const ClientSupportDashboard = () => {
       );
       setChats(updatedChats);
     }
+  };
+
+  const handleFileUpload = (e) => {
+    const files = Array.from(e.target.files);
+    if (files.length + attachments.length <= 5) {
+      setAttachments((prev) => [...prev, ...files]);
+    } else {
+      console.error("Maximum of 5 attachments allowed");
+    }
+  };
+
+  const handleFileRemove = (index) => {
+    setAttachments((prev) => prev.filter((_, i) => i !== index));
   };
 
   return (
@@ -270,27 +284,53 @@ const ClientSupportDashboard = () => {
               </div>
 
               {/* message input */}
-              <div className="p-4 bg-white border-t">
-                <div className="flex items-center gap-2">
+              <div className="border-t border-gray-200 p-2 flex flex-col gap-2">
+                <div className="flex items-center space-x-2">
+                  <label className="flex items-center cursor-pointer">
+                    <Paperclip className="h-4 w-10 text-gray-500 hover:text-blue-500" />
+                    <input
+                      type="file"
+                      className="hidden"
+                      onChange={handleFileUpload}
+                    />
+                  </label>
+                  <div className="flex items-center space-x-2">
+                    {attachments.length > 0 ? (
+                      attachments.map((file, index) => (
+                        <div
+                          key={index}
+                          className="bg-gray-200 rounded-lg px-2 py-1 text-xs flex items-center"
+                        >
+                          {file.name}
+                          <button
+                            className="ml-2 text-gray-500 hover:text-gray-700"
+                            onClick={() => handleFileRemove(index)}
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-gray-500">
+                        No files currently attached
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center space-x-2">
                   <input
                     type="text"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    onKeyPress={(e) =>
-                      e.key === "Enter" &&
-                      selectedChat.status === "unresolved" &&
-                      sendMessage()
-                    }
-                    placeholder="Type a message"
-                    className="flex-1 p-2 rounded-lg border outline-none"
-                    disabled={selectedChat.status === "resolved"}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    placeholder="Type your message..."
+                    onKeyPress={(e) => e.key === "Enter" && sendMessage()}
                   />
                   <button
                     onClick={sendMessage}
-                    className="p-2 bg-blue-500 text-white rounded-lg"
-                    disabled={selectedChat.status === "resolved"}
+                    className="px-4 py-2 bg-blue-400 text-white rounded-lg hover:bg-blue-500 transition-colors duration-200"
                   >
-                    <Send size={20} />
+                    <Send className="h-5 w-5" />
                   </button>
                 </div>
               </div>
