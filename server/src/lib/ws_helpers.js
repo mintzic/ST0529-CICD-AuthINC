@@ -1,0 +1,44 @@
+function messagePlaceholder(message) {
+  return {
+    chatId: message.chat_id,
+    ticketId: message.ticket_id,
+    senderType: message.sender_type,
+    contentId: message.message_id,
+    content: message.content,
+    senderId: message.sender_id,
+    timestamp: new Date().toISOString(),
+  };
+}
+
+function chatPlaceholder(chat) {
+  return {
+    chatId: chat.chat_id,
+    userId: chat.user_id,
+    siteId: chat.site_id,
+    statusId: chat.status_id,
+    lastMessage: chat.um_chat_message[0]?.content,
+    status: chat.um_status?.status_name,
+    socketId: chat.socket_id,
+    createdAt: chat.created_at,
+    updatedAt: chat.updated_at,
+    deletedAt: chat.deleted_at,
+  };
+}
+
+function ticketPlaceholder(ticket) {
+  return {
+    ticketId: ticket.ticket_id,
+    chatId: ticket.chat_id,
+    title: ticket.title,
+    description: ticket.description,
+    email: ticket.email,
+    priority: ticket.priority,
+    status: ticket.status,
+    assignedTo: ticket.assigned_to,
+    createdAt: ticket.created_at,
+    updatedAt: ticket.updated_at,
+    resolvedAt: ticket.resolved_at,
+  };
+}
+
+module.exports = { messagePlaceholder, chatPlaceholder, ticketPlaceholder };
