@@ -2,6 +2,7 @@ const model = require('../models/ticketModel');
 const chatModel = require('../models/chatModel');
 const validator = require('validator');
 const { TICKET_STATUS, SOCKET_EVENTS } = require('../lib/ws_events');
+const { messagePlaceholder } = require('../lib/ws_helpers');
 
 const TICKET_CREATION_STEPS = {
   INIT: 'INIT',
@@ -279,14 +280,7 @@ const sendBotMessage = async (io, socket, chatId, content) => {
     senderType: 'bot',
   });
 
-  socket.emit('chat_message', {
-    chatId: botMessage.chat_id,
-    ticketId: botMessage.ticket_id,
-    senderType: botMessage.sender_type,
-    content: botMessage.content,
-    senderId: botMessage.sender_id,
-    timestamp: new Date().toISOString(),
-  });
+  socket.emit('chat_message', messagePlaceholder(botMessage));
 };
 
 module.exports.getAllTickets = async (req, res) => {
