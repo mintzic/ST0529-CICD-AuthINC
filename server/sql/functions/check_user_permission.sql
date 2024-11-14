@@ -1,18 +1,15 @@
 CREATE OR REPLACE FUNCTION check_user_permission(
     p_user_id INT,
     p_site_id INT,
-    p_permission_array TEXT[] DEFAULT ARRAY[]::TEXT[],  -- Empty array for role-only check
+    p_permission_array TEXT[] DEFAULT ARRAY[]::TEXT[],
     p_role_patterns TEXT[] DEFAULT ARRAY['superadmin', 'admin', 'manager'],
-    p_check_mode TEXT DEFAULT 'ALL'  -- 'ALL' or 'ANY'
+    p_check_mode TEXT DEFAULT 'ALL'
 )
 RETURNS BOOLEAN
 LANGUAGE plpgsql
 AS $$
 DECLARE
     v_permission TEXT;
-    v_role_pattern TEXT;
-    v_role_check TEXT := '';
-    v_permission_check TEXT;
     v_has_permission BOOLEAN;
 BEGIN
     -- Validate check mode
@@ -35,15 +32,6 @@ BEGIN
         END LOOP;
     END IF;
 
-    -- Build the role pattern check dynamically
-    FOREACH v_role_pattern IN ARRAY p_role_patterns
-    LOOP
-        IF v_role_check <> '' THEN
-            v_role_check := v_role_check || ' OR ';
-        END IF;
-        v_role_check := v_role_check || format('lower(r.role_name) LIKE ''%%%s%%''', lower(v_role_pattern));
-    END LOOP;
-
     -- If permission array is empty, just check for role
     IF array_length(p_permission_array, 1) IS NULL OR array_length(p_permission_array, 1) = 0 THEN
         RETURN EXISTS (
@@ -53,7 +41,11 @@ BEGIN
             JOIN um_role r ON rp.role_id = r.role_id
             WHERE usr.user_id = p_user_id 
             AND usr.site_id = p_site_id 
-            AND (' || v_role_check || ')
+            AND EXISTS (
+                SELECT 1 
+                FROM unnest(p_role_patterns) pattern 
+                WHERE lower(r.role_name) LIKE '%' || lower(pattern) || '%'
+            )
         );
     END IF;
 
@@ -63,9 +55,6 @@ BEGIN
     -- Check each permission in the array
     FOREACH v_permission IN ARRAY p_permission_array
     LOOP
-        -- Build the permission check based on the access type
-        v_permission_check := 'p.' || lower(v_permission) || '_access = true';
-
         IF EXISTS (
             SELECT 1
             FROM um_user_site_role_permission usr
@@ -74,8 +63,18 @@ BEGIN
             JOIN um_permission p ON rp.permission_id = p.permission_id
             WHERE usr.user_id = p_user_id 
             AND usr.site_id = p_site_id 
-            AND (' || v_role_check || ')
-            AND (' || v_permission_check || ')
+            AND EXISTS (
+                SELECT 1 
+                FROM unnest(p_role_patterns) pattern 
+                WHERE lower(r.role_name) LIKE '%' || lower(pattern) || '%'
+            )
+            AND CASE 
+                WHEN lower(v_permission) = 'read' THEN p.read_access
+                WHEN lower(v_permission) = 'create' THEN p.create_access
+                WHEN lower(v_permission) = 'update' THEN p.update_access
+                WHEN lower(v_permission) = 'delete' THEN p.delete_access
+                ELSE FALSE
+            END
         ) THEN
             -- If ANY mode and we found a permission, we can return true immediately
             IF upper(p_check_mode) = 'ANY' THEN

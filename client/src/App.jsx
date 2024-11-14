@@ -4,7 +4,7 @@ import Home from "./pages/Home.jsx";
 // import TicketingSupport from "./pages/TicketingSupport.jsx";
 import TicketDetails from "./pages/TicketDetails.jsx";
 import SupportDashboard from "./pages/SupportDashboard.jsx";
-import Notifications from "./Common/Components/Notifications.jsx";
+import ClientSideTicket from "./pages/ClientSideTicket.jsx";
 
 function App() {
   return (
@@ -14,7 +14,7 @@ function App() {
         <Route path="/home" element={<Home />} />
         <Route path="/sp" element={<SupportDashboard />} />
         <Route path="/td/:ticket_id" element={<TicketDetails />} />
-        <Route path="/notifications" element={<Notifications/>}/>
+        <Route path="t" element={<ClientSideTicket />} />
       </Routes>
     </Router>
   );

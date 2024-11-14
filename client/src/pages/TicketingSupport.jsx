@@ -1,156 +1,120 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import Pagination from "../Common/Components/Pagination";
+import TicketFormModal from "../Common/Components/TicketFormModal";
 import { io } from "socket.io-client";
-import {
-  Clock,
-  Filter,
-  CheckCircle2,
-  AlertCircle,
-  Clock4,
-  UserCircle2,
-  Inbox,
-  MessageSquare,
-  PlusCircle,
-} from "lucide-react";
+import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, PlusCircle } from "lucide-react";
 
-const TicketingSupport = () => {
+const TicketingSupport = ({ token }) => {
   // dummy data
   const [tickets, setTickets] = useState([
+    // {
+    //   id: 1,
+    //   title: "Cannot access chats",
+    //   status: "open",
+    //   priority: "high",
+    //   customer: "John Doe",
+    //   created: "2024-11-05",
+    //   lastUpdate: "2024-11-05",
+    //   category: "chats Access",
+    //   description: "User reported inability to log in despite correct credentials",
+    //   conversation: [
+    //     {
+    //       sender: "user",
+    //       message: "Hello, I can't log in to my chats.",
+    //       timestamp: "2024-11-05 10:00",
+    //     },
+    //     {
+    //       sender: "support",
+    //       message: "Could you try resetting your password?",
+    //       timestamp: "2024-11-05 10:05",
+    //     },
+    //     {
+    //       sender: "user",
+    //       message: "I tried, but it didn’t work.",
+    //       timestamp: "2024-11-05 10:10",
+    //     },
+    //   ],
+    // },
+    // {
+    //   ticketId: 1,
+    //   chatId: 1,
+    //   title: "dfasfda",
+    //   description: "sdfasfd",
+    //   email: "fdasfads",
+    //   priority: "fdadsf",
+    //   status: "sfdasdf",
+    //   assignedTo: 1,
+    //   createdAt: "dsaf",
+    //   updatedAt: "dsfasdf",
+    //   resolvedAt: "ffsda",
+    // },
+  ]);
+  const [messages, setMessages] = useState([
     {
-      id: 1,
-      title: "Cannot access chats",
-      status: "open",
-      priority: "high",
-      customer: "John Doe",
-      created: "2024-11-05",
-      lastUpdate: "2024-11-05",
-      category: "chats Access",
-      description: "User reported inability to log in despite correct credentials",
-      conversation: [
-        {
-          sender: "user",
-          message: "Hello, I can't log in to my chats.",
-          timestamp: "2024-11-05 10:00",
-        },
-        {
-          sender: "support",
-          message: "Could you try resetting your password?",
-          timestamp: "2024-11-05 10:05",
-        },
-        {
-          sender: "user",
-          message: "I tried, but it didn’t work.",
-          timestamp: "2024-11-05 10:10",
-        },
-      ],
-    },
-    {
-      id: 2,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-      conversation: [
-        {
-          sender: "user",
-          message: "Could you add a dark mode option?",
-          timestamp: "2024-11-04 15:30",
-        },
-        {
-          sender: "support",
-          message: "We’ll consider it for the next update.",
-          timestamp: "2024-11-04 15:35",
-        },
-      ],
-    },
-    {
-      id: 3,
-      title: "Payment failed",
-      status: "resolved",
-      priority: "high",
-      customer: "Bob Wilson",
-      created: "2024-11-03",
-      lastUpdate: "2024-11-05",
-      category: "Billing",
-      description: "Payment transaction failed multiple times",
-      conversation: [
-        {
-          sender: "user",
-          message: "My payment isn’t going through.",
-          timestamp: "2024-11-03 09:00",
-        },
-        {
-          sender: "support",
-          message: "Can you provide the error message?",
-          timestamp: "2024-11-03 09:05",
-        },
-        {
-          sender: "user",
-          message: "It says ‘transaction failed.’",
-          timestamp: "2024-11-03 09:10",
-        },
-        {
-          sender: "support",
-          message: "We’ll look into this issue.",
-          timestamp: "2024-11-03 09:15",
-        },
-      ],
+      // chatId: 1,
+      // ticketId: 2,
+      // contentId: 1,
+      // content: "dfas",
+      // senderType: "bot",
+      // senderId: 2,
+      // timestamp: "dfsafsa"
     },
   ]);
-
   const [selectedFilter, setSelectedFilter] = useState("all");
   const [showModal, setShowModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [newTicket, setNewTicket] = useState({
-    title: "",
-    status: "open",
-    priority: "low",
-    customer: "",
-    created: new Date().toISOString().split("T")[0],
-    category: "",
-    description: "",
+    // title: "",
+    // status: "open",
+    // priority: "low",
+    // customer: "",
+    // created: new Date().toISOString().split("T")[0],
+    // category: "",
+    // description: "",
   });
   const socketRef = useRef(null);
   const navigate = useNavigate();
+
+  const ticket = location.state;
+  const currentTicket = ticket || {};
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const ticketsPerPage = 5;
 
   useEffect(() => {
     // initialize Socket.IO with authentication
     socketRef.current = io("http://localhost:3000", {
       auth: {
-        token: "your_admin_token",
-        sessionId: localStorage.getItem("admin_sessionId"),
+        token,
       },
     });
 
     // handle connection
     socketRef.current.on("connect", () => {
-      console.log("Connected to Socket.IO server");
+      console.log("Connected to TicketSupport Socket.IO server");
     });
 
     // handle chat updates
-    socketRef.current.on("chat_updated", (updatedChat) => {
+    socketRef.current.on("active_tickets", (updatedTickets) => {
       // update the tickets state with the new chat data
       setTickets((prevTickets) => {
-        const updatedTickets = prevTickets.map((ticket) => {
-          if (ticket.id === updatedChat.id) {
-            return updatedChat;
+        const Tickets = prevTickets.map((ticket) => {
+          if (ticket.id === updatedTickets.id) {
+            return updatedTickets;
           }
           return ticket;
         });
-        return updatedTickets;
+        return Tickets;
       });
     });
 
-    // handle chat deletion
-    socketRef.current.on("chat_deleted", (chatId) => {
-      // remove the deleted chat from the tickets state
-      setTickets((prevTickets) => prevTickets.filter((ticket) => ticket.id !== chatId));
-    });
+    // // handle chat deletion
+    // socketRef.current.on("chat_deleted", (chatId) => {
+    //   // remove the deleted chat from the tickets state
+    //   setTickets((prevTickets) => prevTickets.filter((ticket) => ticket.id !== chatId));
+    // });
 
     // cleanup on unmount
     return () => {
@@ -158,52 +122,52 @@ const TicketingSupport = () => {
         socketRef.current.disconnect();
       }
     };
-  }, []);
+  }, [token]);
 
   // ticket creation
-  const handleCreateTicket = () => {
-    const { title, description, customer, category } = newTicket;
-    if (title && description && customer && category) {
-      // add the new ticket and reset the form
-      setTickets([...tickets, { ...newTicket, id: tickets.length + 1 }]);
-      setNewTicket({
-        title: "",
-        status: "open",
-        priority: "low",
-        customer: "",
-        created: new Date().toISOString().split("T")[0],
-        category: "",
-        description: "",
-      });
-      setSuccessMessage("Ticket created successfully!");
-      setErrorMessage("");
-      setShowModal(false);
+  // const handleCreateTicket = () => {
+  //   const { title, description, customer, category } = newTicket;
+  //   if (title && description && customer && category) {
+  //     // add the new ticket and reset the form
+  //     setTickets([...tickets, { ...newTicket, id: tickets.length + 1 }]);
+  //     setNewTicket({
+  //       title: "",
+  //       status: "open",
+  //       priority: "low",
+  //       customer: "",
+  //       created: new Date().toISOString().split("T")[0],
+  //       category: "",
+  //       description: "",
+  //     });
+  //     setSuccessMessage("Ticket created successfully!");
+  //     setErrorMessage("");
+  //     setShowModal(false);
 
-      // remove the success message after 30 seconds
-      setTimeout(() => setSuccessMessage(""), 30000);
-    } else {
-      setErrorMessage("Please fill in all required fields.");
-    }
-  };
+  //     // remove the success message after 30 seconds
+  //     setTimeout(() => setSuccessMessage(""), 30000);
+  //   } else {
+  //     setErrorMessage("Please fill in all required fields.");
+  //   }
+  // };
 
   // used for color
   const getStatusColor = (status) => {
     const colors = {
-      open: "bg-yellow-500",
-      "in-progress": "bg-blue-500",
-      resolved: "bg-green-500",
-      closed: "bg-gray-500",
+      open: "bg-orange-500",
+      "in-progress": "bg-blue-600",
+      resolved: "bg-teal-500",
+      closed: "bg-gray-600",
     };
-    return colors[status] || "bg-gray-500";
+    return colors[status] || "bg-gray-600";
   };
 
   const getPriorityColor = (priority) => {
     const colors = {
-      high: "bg-red-500",
-      medium: "bg-yellow-500",
-      low: "bg-green-500",
+      high: "bg-red-600",
+      medium: "bg-amber-500",
+      low: "bg-lime-500",
     };
-    return colors[priority] || "bg-gray-500";
+    return colors[priority] || "bg-gray-600";
   };
 
   const filteredTickets = tickets.filter((ticket) => {
@@ -211,11 +175,23 @@ const TicketingSupport = () => {
     return ticket.status === selectedFilter;
   });
 
+  const indexOfLastTicket = currentPage * ticketsPerPage;
+  const indexOfFirstTicket = indexOfLastTicket - ticketsPerPage;
+  const currentTickets = filteredTickets.slice(indexOfFirstTicket, indexOfLastTicket);
+
   const stats = {
     total: tickets.length,
     open: tickets.filter((t) => t.status === "open").length,
     inProgress: tickets.filter((t) => t.status === "in-progress").length,
     resolved: tickets.filter((t) => t.status === "resolved").length,
+  };
+
+  const handlePageChange = (pageNumber) => {
+    setCurrentPage(pageNumber);
+  };
+
+  const handleModalSubmit = (formData) => {
+    console.log("Form submitted:", formData);
   };
 
   return (
@@ -227,106 +203,19 @@ const TicketingSupport = () => {
         <button
           onClick={() => setShowModal(true)}
           className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
-          aria-label="Create new ticket"
+          aria-label="Create or Edit ticket"
         >
           <PlusCircle className="h-6 w-6" />
         </button>
       </div>
 
-      {showModal && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="relative bg-white rounded-lg shadow-lg p-6 max-w-md w-full space-y-4">
-            <button
-              onClick={() => setShowModal(false)}
-              className="absolute top-5 right-5 text-gray-600 hover:text-gray-800 text-2xl p-2"
-              aria-label="Close modal"
-            >
-              &times;
-            </button>
-
-            <h2 className="text-xl font-semibold">Create New Ticket</h2>
-
-            {/* error Message inside the Modal */}
-            {errorMessage && <div className="bg-red-100 text-red-700 p-4 rounded-lg mb-4">{errorMessage}</div>}
-
-            <div>
-              <label htmlFor="title" className="block text-sm font-medium text-gray-700">
-                Title
-              </label>
-              <input
-                id="title"
-                type="text"
-                placeholder="Title"
-                value={newTicket.title}
-                onChange={(e) => setNewTicket({ ...newTicket, title: e.target.value })}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="description" className="block text-sm font-medium text-gray-700">
-                Description
-              </label>
-              <textarea
-                id="description"
-                placeholder="Description"
-                value={newTicket.description}
-                onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="customer" className="block text-sm font-medium text-gray-700">
-                Customer
-              </label>
-              <input
-                id="customer"
-                type="text"
-                placeholder="Customer"
-                value={newTicket.customer}
-                onChange={(e) => setNewTicket({ ...newTicket, customer: e.target.value })}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="category" className="block text-sm font-medium text-gray-700">
-                Category
-              </label>
-              <input
-                id="category"
-                type="text"
-                placeholder="Category"
-                value={newTicket.category}
-                onChange={(e) => setNewTicket({ ...newTicket, category: e.target.value })}
-                className="w-full p-2 border rounded"
-              />
-            </div>
-            <div>
-              <label htmlFor="priority" className="block text-sm font-medium text-gray-700">
-                Priority
-              </label>
-              <select
-                value={newTicket.priority}
-                onChange={(e) => setNewTicket({ ...newTicket, priority: e.target.value })}
-                className="w-full p-2 border rounded"
-              >
-                <option value="high">High</option>
-                <option value="medium">Medium</option>
-                <option value="low">Low</option>
-                <option value="urgent">Urgent</option>
-              </select>
-            </div>
-            <button
-              onClick={handleCreateTicket}
-              className="w-full bg-blue-500 hover:bg-blue-600 text-white rounded p-2"
-            >
-              Submit
-            </button>
-          </div>
-        </div>
-      )}
+      {/* ticket form modal */}
+      <TicketFormModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        ticket={currentTicket} // Pass the ticket data for editing (or empty data for new)
+        onSubmit={handleModalSubmit}
+      />
 
       {/* stats overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -398,49 +287,42 @@ const TicketingSupport = () => {
         </div>
         <div className="p-4">
           <div className="space-y-4">
-            {filteredTickets.map((ticket) => (
+            {currentTickets.map((ticket) => (
               <div key={ticket.id} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
-                <div className="flex justify-between items-start">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-medium">{ticket.title}</h3>
-                      <span className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(ticket.status)}`}>
-                        {ticket.status}
-                      </span>
-                      <span
-                        className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(ticket.priority)}`}
-                      >
-                        {ticket.priority}
-                      </span>
-                    </div>
-                    <p className="text-sm text-gray-500">{ticket.description}</p>
-                    <div className="flex items-center gap-4 text-sm text-gray-500">
-                      <span className="flex items-center gap-1">
-                        <UserCircle2 className="h-4 w-4" />
-                        {ticket.customer}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MessageSquare className="h-4 w-4" />
-                        {ticket.category}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-4 w-4" />
-                        {ticket.created}
-                      </span>
-                    </div>
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-medium">{ticket.title}</h3>
+                    <span className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(ticket.status)}`}>
+                      {ticket.status}
+                    </span>
+                    <span className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(ticket.priority)}`}>
+                      {ticket.priority}
+                    </span>
                   </div>
+
                   <button
-                    className="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
                     onClick={() => navigate(`/td/${ticket.id}`, { state: ticket })}
+                    className="bg-blue-500 hover:bg-blue-600 text-white rounded-full px-3 py-1"
                   >
-                    View Ticket Details
+                    View Details
                   </button>
                 </div>
+                <p className="text-gray-600">{ticket.description}</p>
+                <p className="text-sm text-gray-500">Customer: {ticket.customer}</p>
+                <p className="text-sm text-gray-500">Last Updated: {ticket.lastUpdate}</p>
               </div>
             ))}
           </div>
         </div>
       </div>
+
+      {/* pagination */}
+      {/* <Pagination
+        currentPage={currentPage}
+        totalItems={filteredTickets.length}
+        itemsPerPage={ticketsPerPage}
+        onPageChange={handlePageChange}
+      /> */}
     </div>
   );
 };

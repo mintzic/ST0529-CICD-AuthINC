@@ -63,51 +63,53 @@ model um_chat {
 }
 
 model um_chat_message {
-  message_id  Int      @id @default(autoincrement())
-  chat_id     Int
-  sender_type String   @db.VarChar(20)
-  sender_id   Int?
-  content     String
-  created_at  DateTime @default(now())
-  socket_id   String?
-  um_chat     um_chat  @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
-  um_user     um_user? @relation(fields: [sender_id], references: [user_id])
-  ticketAsset um_ticket_asset?
+  message_id     Int              @id @default(autoincrement())
+  chat_id        Int
+  ticket_id      Int?
+  sender_type    String           @db.VarChar(20)
+  sender_id      Int?
+  content        String
+  created_at     DateTime         @default(now())
+  socket_id      String?
+  um_chat        um_chat          @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
+  um_user        um_user?         @relation(fields: [sender_id], references: [user_id])
+  um_chat_ticket um_chat_ticket?  @relation(fields: [ticket_id], references: [ticket_id])
+  ticketAsset    um_ticket_asset?
 
   @@index([chat_id])
   @@index([sender_id])
 }
 
 model um_chat_ticket {
-  ticket_id   Int             @id @default(autoincrement())
-  ticket_uuid String @unique
-  chat_id     Int
-  title       String          @db.VarChar(200)
-  description String
-  priority    ticket_priority @default(MEDIUM)
-  status_id   Int
-  assigned_to Int?
-  created_at  DateTime        @default(now())
-  updated_at  DateTime
-  resolved_at DateTime?
-  um_user     um_user?        @relation(fields: [assigned_to], references: [user_id])
-  um_chat     um_chat         @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
-  um_status   um_status       @relation(fields: [status_id], references: [status_id])
+  ticket_id       Int               @id @default(autoincrement())
+  ticket_uuid     String            @unique
+  chat_id         Int
+  email           String
+  title           String            @db.VarChar(200)
+  description     String
+  priority        ticket_priority   @default(MEDIUM)
+  status_id       Int
+  assigned_to     Int?
+  created_at      DateTime          @default(now())
+  updated_at      DateTime          @updatedAt
+  resolved_at     DateTime?
+  um_chat_message um_chat_message[]
+  um_user         um_user?          @relation(fields: [assigned_to], references: [user_id])
+  um_chat         um_chat           @relation(fields: [chat_id], references: [chat_id], onDelete: Cascade)
+  um_status       um_status         @relation(fields: [status_id], references: [status_id])
 
   @@index([assigned_to])
   @@index([status_id])
 }
 
 model um_ticket_asset {
-  asset_id Int @id @default(autoincrement())
-  message_id Int @unique
-  file_name String
-  file_type String
-  file_size Int
-  data Bytes
-  uploaded_at DateTime @default(now())
-
-  message um_chat_message @relation(fields: [message_id], references: [message_id], onDelete: Cascade)
+  asset_id    Int             @id @default(autoincrement())
+  message_id  Int             @unique
+  file_name   String
+  file_type   String
+  file_size   Int
+  uploaded_at DateTime        @default(now())
+  message     um_chat_message @relation(fields: [message_id], references: [message_id], onDelete: Cascade)
 
   @@index([message_id])
 }
@@ -710,12 +712,12 @@ model um_user_site_role_permission {
 }
 
 model um_email_tracking {
-  tracking_id    String   @id
-  email_address  String?
-  message_id     String
-  sent_at        DateTime
-  opened_at      DateTime?
-  
+  tracking_id   String    @id
+  email_address String?
+  message_id    String
+  sent_at       DateTime
+  opened_at     DateTime?
+
   @@index([email_address])
   @@index([message_id])
 }

@@ -1,81 +1,12 @@
-const multer = require('multer');
 const model = require('../models/ticketModel');
 const chatModel = require('../models/chatModel');
+const validator = require('validator');
 const { TICKET_STATUS, SOCKET_EVENTS } = require('../lib/ws_events');
-
-const storage = multer.memoryStorage();
-const upload = multer({
-  storage,
-  fileFilter: (req, file, cb) => {
-    const allowedTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/gif',
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'text/plain',
-      'application/zip',
-    ];
-
-    if (allowedTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid file type'), false);
-    }
-  },
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-}).array('files', 5); // Max 5 files
-
-const handleUpload = async (req, res) => {
-  try {
-    // Use multer upload middleware
-    const uploadMiddleware = upload.array('files', 5); // Max 5 files
-
-    uploadMiddleware(req, res, async (err) => {
-      if (err instanceof multer.MulterError) {
-        return res.status(400).json({
-          error: true,
-          message: 'File upload error',
-          details: err.message,
-        });
-      } else if (err) {
-        return res.status(400).json({
-          error: true,
-          message: err.message,
-        });
-      }
-
-      // Process each file and save to the database
-      const fileDataPromises = req.files.map((file) =>
-        model.createTicketAsset({
-          message_id: req.params.msgId,
-          name: file.originalname,
-          type: file.mimetype,
-          size: file.size,
-          data: file.buffer,
-        })
-      );
-
-      const savedFiles = await Promise.all(fileDataPromises);
-
-      res.json({
-        error: false,
-        message: 'Files uploaded and saved successfully',
-        files: savedFiles,
-      });
-    });
-  } catch (error) {
-    console.error('Upload error:', error);
-    res.status(500).json({
-      error: true,
-      message: 'Server error during upload',
-    });
-  }
-};
+const { messagePlaceholder } = require('../lib/ws_helpers');
 
 const TICKET_CREATION_STEPS = {
   INIT: 'INIT',
+  EMAIL: 'EMAIL',
   TITLE: 'TITLE',
   DESCRIPTION: 'DESCRIPTION',
   PRIORITY: 'PRIORITY',
@@ -92,6 +23,7 @@ class TicketCreationSession {
     this.siteId = siteId;
     this.currentStep = TICKET_CREATION_STEPS.INIT;
     this.ticketData = {
+      email: '',
       title: '',
       description: '',
       priority: '',
@@ -101,9 +33,15 @@ class TicketCreationSession {
     };
   }
 
+  getCurrentStep() {
+    return this.currentStep;
+  }
+
   getCurrentPrompt() {
     switch (this.currentStep) {
       case TICKET_CREATION_STEPS.INIT:
+        return 'Please provide your email address so we can follow up on your request:';
+      case TICKET_CREATION_STEPS.EMAIL:
         return "I'll help you create a support ticket. What would you like to set as the ticket title?";
       case TICKET_CREATION_STEPS.TITLE:
         return 'Please provide a detailed description of the issue:';
@@ -119,6 +57,14 @@ class TicketCreationSession {
   setResponse(response) {
     switch (this.currentStep) {
       case TICKET_CREATION_STEPS.INIT:
+        const email = response.trim();
+        if (!validator.isEmail(email)) {
+          return { error: 'Please provide a valid email address to continue' };
+        }
+        this.ticketData.email = email;
+        this.currentStep = TICKET_CREATION_STEPS.EMAIL;
+        break;
+      case TICKET_CREATION_STEPS.EMAIL:
         this.ticketData.title = response;
         this.currentStep = TICKET_CREATION_STEPS.TITLE;
         break;
@@ -168,6 +114,7 @@ const handleTicketCreation = async (io, socket, message) => {
     if (!session) {
       session = new TicketCreationSession(chatId, socket.userId, socket.siteId);
       activeSessions.set(chatId, session);
+      console.log('Creating new TicketCreationSession', activeSessions.size, session.getCurrentStep());
 
       // Send initial prompt
       const initialPrompt = session.getCurrentPrompt();
@@ -175,8 +122,23 @@ const handleTicketCreation = async (io, socket, message) => {
       return;
     }
 
+    if (session.getCurrentStep() === TICKET_CREATION_STEPS.INIT && ['yes', 'no'].includes(message.content)) {
+      console.log('Skipped');
+      return;
+    }
+
+    // Get user email from chat if user_id is available
+    if (!isNaN(socket.userId)) {
+      const userData = await chatModel.getUserData(parseInt(socket.userId));
+      if (userData && userData.email) {
+        session.ticketData.email = userData.email;
+        session.currentStep = TICKET_CREATION_STEPS.EMAIL;
+      }
+    }
+
     // Process user response
     const result = session.setResponse(message.content);
+    console.log('handleTicketCreation', result, message);
 
     // Handle errors
     if (result.error) {
@@ -196,11 +158,17 @@ const handleTicketCreation = async (io, socket, message) => {
       const ticketData = session.getTicketData();
       const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
 
+      console.log(ticketData);
+
       // Create ticket with attached files if any
       const ticket = await model.createTicket({
         ticket_uuid: uniqueIdentifier,
-        ...ticketData,
-        status_id: TICKET_STATUS.OPEN,
+        chat_id: ticketData.chatId,
+        email: ticketData.email,
+        title: ticketData.title,
+        description: ticketData.description,
+        priority: ticketData.priority.toUpperCase(),
+        status_name: TICKET_STATUS.OPEN,
       });
 
       // Process any attached files in the message
@@ -211,7 +179,6 @@ const handleTicketCreation = async (io, socket, message) => {
             file_name: file.name,
             file_type: file.type,
             file_size: file.size,
-            data: file.data,
           })
         );
         await Promise.all(filePromises);
@@ -313,25 +280,27 @@ const sendBotMessage = async (io, socket, chatId, content) => {
     senderType: 'bot',
   });
 
-  socket.emit('chat_message', {
-    ...botMessage,
-    timestamp: new Date().toISOString(),
-  });
+  socket.emit('chat_message', messagePlaceholder(botMessage));
 };
 
-module.exports.getAllTickets = async (req, res) => {
+const getAllTickets = async (req, res) => {
   try {
-    const tickets = await ticketModel.getAllTickets();
+    const tickets = await model.getAllTickets();
+
+    if (!tickets || tickets.length === 0) {
+      return res.status(200).json({ message: 'No tickets found', tickets: [] });
+    }
+
     res.status(200).json(tickets);
   } catch (error) {
     res.status(500).json({ error: 'Failed to retrieve tickets' });
   }
 };
 
-module.exports.getUniqueTicket = async (req, res) => {
+const getUniqueTicket = async (req, res) => {
   const { ticket_id } = req.params;
   try {
-    const ticket = await ticketModel.getUniqueTicket(ticket_id);
+    const ticket = await model.getUniqueTicket(ticket_id);
     if (ticket) {
       res.status(200).json(ticket);
     } else {
@@ -342,31 +311,42 @@ module.exports.getUniqueTicket = async (req, res) => {
   }
 };
 
-module.exports.createTicket = async (req, res) => {
-  const data = req.body;
+const createTicket = async (req, res) => {
   try {
-    const newTicket = await ticketModel.createTicket(data);
+    const { ticket_uuid, chat_id, email, title, description, priority, status_id } = req.body;
+
+    // validate that required fields are present
+    if (!ticket_uuid || !chat_id || !email || !title || !description || !priority || !status_id) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    const newTicket = await model.createTicket(req.body);  // pass all data directly to model
     res.status(201).json(newTicket);
   } catch (error) {
+    console.error('Error creating ticket:', error);
     res.status(500).json({ error: 'Failed to create ticket' });
   }
 };
 
-module.exports.updateTicket = async (req, res) => {
+const updateTicket = async (req, res) => {
   const { ticket_id } = req.params;
-  const data = req.body;
+  const { user_id, support_id, status_id, updated_at } = req.body;
   try {
-    const updatedTicket = await ticketModel.updateTicket(ticket_id, data);
+    if (!ticket_id) {
+      return res.status(404).json({ error: 'Ticket not found' });
+    }
+
+    const updatedTicket = await model.updateTicket(ticket_id, data);
     res.status(200).json(updatedTicket);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update ticket' });
   }
 };
 
-module.exports.deleteTicket = async (req, res) => {
+const deleteTicket = async (req, res) => {
   const { ticket_id } = req.params;
   try {
-    await ticketModel.deleteTicket(ticket_id);
+    await model.deleteTicket(ticket_id);
     res.status(200).json({ message: 'Ticket deleted successfully' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete ticket' });
@@ -374,9 +354,13 @@ module.exports.deleteTicket = async (req, res) => {
 };
 
 module.exports = {
-  handleUpload,
   handleTicketCreation,
   handleTicketStatusUpdate,
   handleTicketAssignment,
   isInTicketCreation,
+  getAllTickets,
+  getUniqueTicket,
+  createTicket,
+  updateTicket,
+  deleteTicket,
 };

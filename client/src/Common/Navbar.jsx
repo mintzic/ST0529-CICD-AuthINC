@@ -73,14 +73,53 @@ export default function Navbar() {
               )}
             </button>
 
-            <div className="absolute inset-y-0 right-0 flex items-center pr-2 sm:static sm:inset-auto sm:ml-6 sm:pr-0">
-              <button
-                type="button"
-                className="relative rounded-full bg-gray-800 p-1 text-gray-400 hover:text-white focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-gray-800"
-              >
-                <span className="sr-only">View notifications</span>
-                <BellIcon aria-hidden="true" className="h-6 w-6" />
-              </button>
+      <Offcanvas show={show} onHide={handleClose} className="bg-dark text-white">
+        <Offcanvas.Header closeButton>
+          <Offcanvas.Title className="text-2xl text-white font-mono border-r-2 border-white whitespace-nowrap m-0 tracking-wide overflow-hidden animate-typing animate-blink-caret">
+            Auth INC
+          </Offcanvas.Title>
+        </Offcanvas.Header>
+        <Offcanvas.Body>
+          <ul className="nav flex flex-col space-y-1">
+            <li className="nav-item">
+              <Link className="nav-link text-white hover:bg-gray-700 p-2 text-base" to="/" onClick={handleClose}>Home</Link>
+            </li>
+            <li className="nav-item">
+              <Link className="nav-link text-white hover:bg-gray-700 p-2 text-base" to="/st" onClick={handleClose}>Statistics</Link>
+            </li>
+            <li className="nav-item relative group">
+              <Link className="nav-link text-white hover:bg-gray-700 p-2 text-base" to="/s" onClick={handleClose}>
+                Site
+              </Link>
+              <div className="subnav-content absolute hidden group-hover:flex flex-col bg-gray-800 text-white z-10 mt-0 w-full left-0 top-full">
+                <ul className="sub-navbar nav flex flex-col space-y-1">
+                  <li className="nav-item">
+                    <Link className="nav-link text-white hover:bg-gray-400 p-2" to="/s/u" onClick={handleClose}>User</Link>
+                  </li>
+                  <li className="nav-item">
+                    <Link className="nav-link text-white hover:bg-gray-400 p-2" to="/fmbd" onClick={handleClose}>Form Builder</Link>
+                  </li>
+                  <li className="nav-item">
+                    <Link className="nav-link text-white hover:bg-gray-400 p-2" to="/s/grp" onClick={handleClose}>Group</Link>
+                  </li>
+                  <li className="nav-item">
+                    <Link className="nav-link text-white hover:bg-gray-400 p-2" to="/s/r" onClick={handleClose}>Role</Link>
+                  </li>
+                  <li className="nav-item">
+                    <Link className="nav-link text-white hover:bg-gray-400 p-2" to="/s/lp" onClick={handleClose}>Profile</Link>
+                  </li>
+                  <li className="nav-item">
+                    <Link className="nav-link text-white hover:bg-gray-400 p-2" to="/t" onClick={handleClose}>Ticket</Link>
+                  </li>
+                </ul>
+              </div>
+            </li>
+          </ul>
+        </Offcanvas.Body>
+      </Offcanvas>
+    </div>
+  );
+}
 
               <button
                 onClick={toggleRightSidebar}

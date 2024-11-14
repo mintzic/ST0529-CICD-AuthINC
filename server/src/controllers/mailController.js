@@ -103,6 +103,40 @@ module.exports.sendVerification = async (email, payload, callback) => {
   transporter.sendMail(mailOptions, callback);
 };
 
+module.exports.sendRecoveryEmail = async (email, payload, callback) => {
+  const htmlContent = templates.verification
+    .replace('{{header}}', payload.html.header)
+    .replace('{{greeting}}', payload.html.greeting)
+    .replace('{{body}}', payload.html.body)
+    .replace('{{token}}', payload.html.URL)
+    .replace('{{footer}}', payload.html.footer)
+    .replace('{{credits}}', payload.html.credits);
+
+  const mailOptions = {
+    from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
+    to: email,
+    subject: payload.subject,
+    text: payload.text,
+    html: payload.template || htmlContent,
+    attachments: !payload.template
+      ? [
+          {
+            filename: 'image-1.png',
+            path: path.join(__dirname, '../templates/verificationTemplate/images/image-1.png'),
+            cid: 'image-1',
+          },
+          {
+            filename: 'image-2.png',
+            path: path.join(__dirname, '../templates/verificationTemplate/images/image-2.png'),
+            cid: 'image-2',
+          },
+        ]
+      : null,
+  };
+
+  transporter.sendMail(mailOptions, callback);
+};
+
 module.exports.sendResetPassword = async (email, payload, callback) => {
   const htmlContent = templates.reset
     .replace('{{header}}', payload.html.header)

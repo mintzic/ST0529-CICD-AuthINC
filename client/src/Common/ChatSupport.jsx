@@ -11,43 +11,51 @@ const ChatSupport = ({ token }) => {
   const [sessionInfo, setSessionInfo] = useState(null);
   const socketRef = useRef(null);
 
+  // Connect to socket when chat is opened
   useEffect(() => {
-    // initialize Socket.IO with authentication
-    socketRef.current = io("http://localhost:3000", {
-      auth: {
-        token,
-      },
-    });
-
-    // handle connection
-    socketRef.current.on("connect", () => {
-      console.log("Connected to Socket.IO server");
-    });
-
-    // handle incoming private messages
-    socketRef.current.on("chat_message", (message) => {
-      setSessionInfo((prev) => {
-        if (!prev) {
-          return { chatId: message.chatId };
-        }
-        return prev;
-      });
-      setMessages((prev) => [
-        ...prev,
-        {
-          content: message.content,
-          senderType: message.senderType,
+    if (isOpen && !socketRef.current) {
+      // Initialize Socket.IO with authentication
+      socketRef.current = io("http://localhost:3000", {
+        auth: {
+          token,
         },
-      ]);
-    });
+      });
 
-    // cleanup on unmount
+      // Handle connection
+      socketRef.current.on("connect", () => {
+        console.log("Connected to client Socket.IO server");
+      });
+
+      // Handle incoming private messages
+      socketRef.current.on("chat_message", (message) => {
+        console.log("Received message:", message);
+        setSessionInfo((prev) => {
+          const chatId = message.chatId;
+          const newSessionInfo = !prev ? { chatId } : { ...prev, chatId };
+          console.log("Updating session info to:", newSessionInfo);
+          return newSessionInfo;
+        });
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            content: message.content,
+            senderType: message.senderType,
+            timestamp: message.timestamp,
+          },
+        ]);
+      });
+    }
+
+    // Cleanup socket connection when chat is closed
     return () => {
-      if (socketRef.current) {
+      if (!isOpen && socketRef.current) {
+        console.log("Disconnecting from Socket.IO server");
         socketRef.current.disconnect();
+        socketRef.current = null;
       }
     };
-  }, [token]);
+  }, [isOpen, token]);
 
   const showNotification = (message) => {
     setNotification(message);
@@ -55,20 +63,24 @@ const ChatSupport = ({ token }) => {
   };
 
   const sendMessage = async (content) => {
-    if (!content) return;
+    if (!content || !socketRef.current) return;
 
     try {
-      socketRef.current.emit("chat_message", {
-        chatId: sessionInfo.chatId,
-        content,
-      });
+      const msg_payload = {
+        chatId: sessionInfo?.chatId,
+        ticketId: null,
+        content: content,
+      };
 
-      // add message to local state
+      socketRef.current.emit("chat_message", msg_payload);
+
+      // Add message to local state
       setMessages((prev) => [
         ...prev,
         {
           content: content,
-          senderType: "user",
+          senderType: "guest", // This will be overridden by server response
+          timestamp: new Date().toISOString(),
         },
       ]);
 
@@ -79,42 +91,58 @@ const ChatSupport = ({ token }) => {
     }
   };
 
-  // for all the chat bubbles
+  // For all the chat bubbles
   const renderMessage = (msg) => {
-    const isUser = msg.senderType === "user";
+    // Determine message style based on sender type
+    const messageStyle = () => {
+      switch (msg.senderType) {
+        case "system":
+          return {
+            bubbleClass: "bg-gray-100 text-gray-600 mx-auto",
+            borderStyle: {
+              borderRadius: "1.5rem",
+            },
+          };
+        case "bot":
+          return {
+            bubbleClass: "bg-gray-200 text-black mr-auto",
+            borderStyle: {
+              borderBottomRightRadius: "1.5rem",
+              borderBottomLeftRadius: "0",
+            },
+          };
+        case "guest":
+        case "user":
+          return {
+            bubbleClass: "bg-blue-500 text-white ml-auto",
+            borderStyle: {
+              borderBottomRightRadius: "0",
+              borderBottomLeftRadius: "1.5rem",
+            },
+          };
+        default:
+          return {
+            bubbleClass: "bg-gray-200 text-black mr-auto",
+            borderStyle: {
+              borderRadius: "1.5rem",
+            },
+          };
+      }
+    };
+
+    const { bubbleClass, borderStyle } = messageStyle();
+
     return (
-      <div
-        className={`p-3 rounded-3xl max-w-[75%] ${
-          isUser ? "bg-blue-500 text-white ml-auto" : "bg-gray-200 text-black mr-auto"
-        } shadow-sm`}
-        style={{
-          borderBottomRightRadius: isUser ? "0" : "1.5rem",
-          borderBottomLeftRadius: isUser ? "1.5rem" : "0",
-          marginLeft: isUser ? "auto" : "0",
-          marginRight: isUser ? "0" : "auto",
-        }}
-      >
+      <div className={`p-3 rounded-3xl max-w-[75%] shadow-sm ${bubbleClass}`} style={borderStyle}>
         {msg.content}
       </div>
     );
   };
 
-  useEffect(() => {
-    // send a welcome message and prompt the user when the chat window is opened
-    // if (isOpen) {
-    //   sendAdminMessage("Welcome to our support chat! How can I assist you today?");
-    // }
-  }, [isOpen]);
-
-  // const sendAdminMessage = (content) => {
-  //   setMessages((prev) => [
-  //     ...prev,
-  //     {
-  //       content,
-  //       sender: "admin",
-  //     },
-  //   ]);
-  // };
+  const handleClose = () => {
+    setIsOpen(false);
+    // Socket disconnection will be handled by the useEffect cleanup
+  };
 
   return (
     <div className="fixed bottom-4 right-4 z-50">
@@ -127,7 +155,7 @@ const ChatSupport = ({ token }) => {
                 <h2 className="text-lg font-semibold">Chat Support</h2>
               </div>
               <div className="flex items-center space-x-2">
-                <button onClick={() => setIsOpen(false)} className="text-gray-500 hover:text-gray-700">
+                <button onClick={handleClose} className="text-gray-500 hover:text-gray-700">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -137,7 +165,7 @@ const ChatSupport = ({ token }) => {
               {messages.map((msg, idx) => (
                 <div key={idx}>{renderMessage(msg)}</div>
               ))}
-              {/* {isTyping && <div className="text-sm text-gray-500">Admin is typing...</div>} */}
+              {isTyping && <div className="text-sm text-gray-500">Admin is typing...</div>}
             </div>
 
             <div className="flex space-x-2">

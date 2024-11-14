@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teams Notification</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 20px;
+            color: #252424;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .header {
+            background-color: #8B7355; /* Lighter brown */
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 500;
+        }
+        .header-icon {
+            width: 24px;
+            height: 24px;
+            filter: brightness(0) invert(1);
+            vertical-align: middle;
+        }
+        .banner-image {
+            width: 100%;
+            height: auto;
+            display: block;
+            background-color: #d8d0bf;
+        }
+        .content {
+            padding: 20px;
+            line-height: 1.5;
+        }
+        .message-container {
+            background-color: #f8f8f8;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            margin-right: 10px;
+            vertical-align: middle;
+        }
+        .timestamp {
+            color: #666;
+            font-size: 12px;
+            margin-left: 42px;
+        }
+        .button.outline:hover {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .buttons {
+            margin: 20px 0;
+            text-align: left; /* Aligns with your example */
+        }
+        .button {
+            display: inline-block;
+            padding: 8px 16px;
+            margin-right: 10px;
+            background-color: #8B7355; /* Lighter brown */
+            color: white;
+            text-decoration: none;
+            border-radius: 3px;
+            font-size: 14px;
+        }
+        .button.outline {
+            background-color: white;
+            border: 1px solid #8B7355;
+            color: #8B7355;
+            transition: all 0.3s ease;
+            width: auto;
+            text-align: center;
+            font-weight: normal;
+        }
+        .button.outline:hover {
+            background-color: #8B7355;
+            color: white;
+            border-color: #8B7355;
+            font-weight: bold;
+        }
+        .footer {
+            padding: 20px;
+            color: #666;
+            font-size: 12px;
+            border-top: 1px solid #e0e0e0;
+            margin-top: 20px;
+        }
+        .company-logo {
+            width: 108px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{{NAME}}</h1>
+            <div>
+                <img src="images/image-1.png" alt="Icon" class="header-icon">
+            </div>
+        </div>
+
+        <div class="illustration-area">
+            <img src="images/authinc.png" alt="email-banner" class="banner-image">
+        </div>
+
+        <div class="content">
+            <h2>Hi, {{USERNAME}}</h2>
+            <p>The Support Agent has sent a message through the ticket</p>
+            
+            <div class="message-container">
+                <img src="images/profile.jpg" alt="User Avatar" class="user-avatar" />
+                <strong>{{USERNAME}}</strong>
+                <div class="timestamp">{{TIME}}</div>
+                <p>{{MESSAGE}}</p>
+            </div>
+
+            <div class="buttons">
+                <a href="{{URL}}" class="button outline">Go To Ticket</a>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>This email was sent from an unmonitored mailbox. Please do not reply to this email</p>
+            <p>© 2024 {{company_name}}, {{company_address}}</p>
+        </div>
+    </div>
+</body>
+</html>
