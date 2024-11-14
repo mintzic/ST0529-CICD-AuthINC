@@ -41,8 +41,14 @@ const SupportChatDashboard = ({ token }) => {
       setMessages((prev) => [...prev, message]);
     });
 
+    socketRef.current.on("chat_history", (message) => {
+      console.log("Received message history", message);
+      setMessages(message);
+    });
+
     return () => {
-      console.log("Disconnecting from Socket.IO server");
+      console.log("Disconnecting from ChatDashBoard Socket.IO server");
+      // socketRef.current.emit("disconnect");
       socketRef.current.disconnect();
       socketRef.current = null;
     };
@@ -73,6 +79,8 @@ const SupportChatDashboard = ({ token }) => {
     setSelectedChat(chat);
     if (chat.unread) {
       socketRef.current.emit("pick_chat", chat.chatId);
+    } else {
+      socketRef.current.emit("chat_history", chat.chatId);
     }
   };
 
@@ -187,7 +195,11 @@ const SupportChatDashboard = ({ token }) => {
                       }`}
                     >
                       <p>{message.content}</p>
-                      <span className={`text-xs ${message.senderType === "support" ? "text-blue-100" : "text-gray-500"} mt-1 block`}>
+                      <span
+                        className={`text-xs ${
+                          message.senderType === "support" ? "text-blue-100" : "text-gray-500"
+                        } mt-1 block`}
+                      >
                         {message.timestamp}
                       </span>
                     </div>
@@ -218,7 +230,7 @@ const SupportChatDashboard = ({ token }) => {
 
       {successMessage && <div className="bg-green-100 text-green-700 p-4 rounded-lg">{successMessage}</div>}
 
-      <div className="fixed bottom-8 right-8">
+      {/* <div className="fixed bottom-8 right-8">
         <button
           onClick={() => setShowModal(true)}
           className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
@@ -226,9 +238,14 @@ const SupportChatDashboard = ({ token }) => {
         >
           <PlusCircle className="h-6 w-6" />
         </button>
-      </div>
+      </div> */}
 
-      <TicketFormModal isOpen={showModal} onClose={() => setShowModal(false)} ticket={{}} onSubmit={handleModalSubmit} />
+      <TicketFormModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        ticket={selectedChat}
+        onSubmit={handleModalSubmit}
+      />
     </div>
   );
 };
