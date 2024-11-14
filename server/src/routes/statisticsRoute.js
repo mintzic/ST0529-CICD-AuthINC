@@ -19,4 +19,12 @@ router.get(
     statisticsController.getUserActivityByDateRange
 );
 
+router.get(
+    '/t',
+    //jwtMiddleware.verifyToken,
+    //siteMiddleware.getSiteIdBySiteApiKey,
+    statisticsController.getAllTickets
+);
+
+
 module.exports = router;

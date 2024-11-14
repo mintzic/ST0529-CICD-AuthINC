@@ -1,3 +1,4 @@
+const { stat } = require('fs');
 const statisticsModel  = require('../models/statisticsModel');
 
 
@@ -52,3 +53,22 @@ module.exports.getUserActivityByDateRange = async (req, res) => {
         return res.status(500).json({ error: error.message });
     }
 };
+
+module.exports.getAllTickets = async (req, res) => {
+    const user_id = 3;
+    const site_id = 1;
+    
+    console.log('Controller: Getting tickets for user_id:', user_id, 'site_id:', site_id);
+    
+    try {
+        const result = await statisticsModel.getAllTickets(user_id, site_id);
+        console.log('Controller: Successfully retrieved ticket count:', result);
+        return res.json({ count: result });
+    } catch(error) {
+        console.error('Controller Error getting All Tickets:', error);
+        return res.status(500).json({ error: error.message });
+    }
+};
+module.exports.getAllEmailTask = async (req,res)=>{
+    
+}

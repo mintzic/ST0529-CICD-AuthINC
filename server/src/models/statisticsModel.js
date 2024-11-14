@@ -1,4 +1,5 @@
-const prisma = require('./prisma');
+const { PrismaClient, Prisma } = require('@prisma/client');
+const prisma = new PrismaClient();
 
 module.exports.getAllUserActivityByDate = async (user_id, site_id, date) => {
     try {
@@ -16,13 +17,13 @@ module.exports.getAllUserActivityByDate = async (user_id, site_id, date) => {
             endDate: endDate.toISOString()
         });
 
-        // Get the most recent chat
-        const userChat = await prisma.um_chat.findFirst({
+        // Get all user chats
+        const userChats = await prisma.um_chat.findMany({
             where: {
                 user_id: parseInt(user_id),
                 site_id: parseInt(site_id)
             },
-            select: {
+            select: {   
                 chat_id: true
             },
             orderBy: {
@@ -30,9 +31,9 @@ module.exports.getAllUserActivityByDate = async (user_id, site_id, date) => {
             }
         });
 
-        console.log('Found user chat:', userChat);
+        console.log('Found user chats:', userChats);
 
-        if (!userChat) {
+        if (!userChats.length) {
             return Array.from({ length: 24 }, (_, hour) => ({
                 date: date,
                 hour: `${String(hour).padStart(2, '0')}:00`,
@@ -40,12 +41,14 @@ module.exports.getAllUserActivityByDate = async (user_id, site_id, date) => {
             }));
         }
 
+        // Extract all chat IDs
+        const chatIds = userChats.map(chat => chat.chat_id);
+
         // Query with raw SQL to handle timezone properly
         const allMessages = await prisma.$queryRaw`
             SELECT *
             FROM um_chat_message
-            WHERE sender_id = ${parseInt(user_id)}
-            AND chat_id = ${userChat.chat_id}
+            WHERE chat_id IN (${Prisma.join(chatIds)})
             AND created_at >= ${startDate}
             AND created_at <= ${endDate}
             ORDER BY created_at ASC
@@ -77,7 +80,6 @@ module.exports.getAllUserActivityByDate = async (user_id, site_id, date) => {
         throw new Error(`Failed to fetch user activity data: ${error.message}`);
     }
 };
-
 module.exports.getUserActivityByDateRange = async (user_id, site_id, startDate, endDate) => {
     try {
         console.log('Getting activity range for:', { user_id, site_id, startDate, endDate });
@@ -168,3 +170,41 @@ module.exports.getUserActivityByDateRange = async (user_id, site_id, startDate, 
         throw new Error(`Failed to fetch date range activity data: ${error.message}`);
     }
 };
+
+module.exports.getAllTickets = async (user_id, site_id) => {
+    console.log('Model: Starting getAllTickets query with user_id:', user_id, 'site_id:', site_id);
+    
+    try {
+        const userChat = await prisma.um_chat.findMany({
+            where: {
+                user_id: parseInt(user_id),
+                site_id: parseInt(site_id),
+            },
+            select: {
+                chat_id: true,
+            },
+            orderBy: {
+                created_at: 'desc',
+            },
+        });
+        
+        console.log('Model: Found user chats:', userChat);
+        
+        const chatIds = userChat.map((chat) => chat.chat_id);
+        console.log('Model: Extracted chat IDs:', chatIds);
+        
+        const count = await prisma.um_chat_ticket.count({
+            where: {
+                chat_id: { in: chatIds },
+            },
+        });
+        
+        console.log('Model: Total tickets count:', count);
+        return count;
+        
+    } catch (error) {
+        console.error('Model Error in getAllTickets:', error);
+        throw new Error(`Failed to Fetch tickets: ${error.message}`);
+    }
+};
+  

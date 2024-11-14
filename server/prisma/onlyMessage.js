@@ -2,51 +2,35 @@ require('dotenv').config();
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
-
-async function createChatMessages() {
-    const messages = await prisma.um_chat_message.createMany({
-      data: [
-        {
-            message_id: 24,
-          chat_id: 1,
-          sender_type: 'user',
-          sender_id: 3,
-          content: 'Hi, I need help with my account1111',
-          created_at: new Date()
-        },
-        {
-            message_id: 25,
-          chat_id: 1,
-          sender_type: 'user',
-          sender_id: 3,
-          content: 'Hello?111',
-          created_at: new Date()
-        },
-        {
-            message_id: 26,
-          chat_id: 1,
-          sender_type: 'user',
-          sender_id: 3,
-          content: 'Having issues with logi111n',
-          created_at: new Date()
-        },
-        {
-            message_id: 27,
-          chat_id: 1,
-          sender_type: 'user',
-          sender_id: 3,
-          content: 'Let me che1111ck ',
-          created_at: new Date()
-        }
-      ]
+async function createManyTasks() {
+  const taskNames = ["sendEmail", "sendInvite", "sendVerification", "sendResetPassword", "sendAlert", "sendNotify"];
+  const priorities = ["High", "Medium", "Low"];
+  
+  const tasksArray = [];
+  for (let i = 0; i < 100; i++) {
+    tasksArray.push({
+      table_name: "um_email", 
+      pk_name: "user_id", 
+      priority: priorities[Math.floor(Math.random() * priorities.length)], // Random priority
+      task_by_user: 1, 
+      created_at: new Date(),
+      task_name: taskNames[Math.floor(Math.random() * taskNames.length)] // Random task name
     });
-    console.log("Chat messages added successfully", messages);
   }
+
+  const tasks = await prisma.um_task.createMany({
+    data: tasksArray, 
+    skipDuplicates: true, // Prevent duplicate entries
+  });
+
+  console.log("Tasks added successfully", tasks);
+}
+
   async function main() {
     try {
 
       // 6. Chat related (optional)      // Depends on users, sites, status
-      await createChatMessages();   // Depends on chats, users
+      await createManyTasks();   // Depends on chats, users
 
   
       console.log('All data seeded successfully');
