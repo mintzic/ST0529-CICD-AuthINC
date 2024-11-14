@@ -1,91 +1,103 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Search, Send, Paperclip, X } from "lucide-react";
 import Pagination from "../Common/Components/Pagination";
 import Navbar from "../Common/Navbar";
+import { io } from "socket.io-client";
 
-const ClientSupportDashboard = () => {
+const ClientSupportDashboard = ({ token }) => {
   const [activeFilter, setActiveFilter] = useState("unresolved");
   const [selectedChat, setSelectedChat] = useState(null);
   const [chats, setChats] = useState([
-    {
-      id: 1,
-      name: "Alex Kim",
-      status: "resolved",
-      lastMessage: "Got it, see you soon!",
-      time: "3:25 pm",
-      unread: false,
-    },
-    {
-      id: 2,
-      name: "Project Team",
-      status: "unresolved",
-      lastMessage: "You: Please review the document",
-      time: "2:15 pm",
-      unread: true,
-    },
-    {
-      id: 3,
-      name: "Charlie",
-      status: "unresolved",
-      lastMessage: "Haha! No way!",
-      time: "12:45 pm",
-      unread: false,
-    },
-    {
-      id: 4,
-      name: "Mom",
-      status: "resolved",
-      lastMessage: "Call me when you're free",
-      time: "11:20 am",
-      unread: false,
-    },
-    {
-      id: 5,
-      name: "Book Club",
-      status: "resolved",
-      lastMessage: "You: Finished the first chapter",
-      time: "9:35 am",
-      unread: false,
-    },
+    // {
+    //   id: 1,
+    //   name: "Alex Kim",
+    //   status: "resolved",
+    //   lastMessage: "Got it, see you soon!",
+    //   time: "3:25 pm",
+    //   unread: false,
+    // },
+    // {
+    //   chatId: 2,
+    //   createdAt: 1,
+    //   deletedAt: 1,
+    //   lastMessage: "fdasfd",
+    //   siteId: "dfsaf",
+    //   socketId: "fdsaf",
+    //   status: "fsaasf",
+    //   statusId: 1,
+    //   updatedAt: "sfafds",
+    //   userId: 3,
+    // },
   ]);
 
-  const [messages, setMessages] = useState({});
+  const [messages, setMessages] = useState([
+    // {
+    //     chatId: 1,
+    //     ticketId: 2,
+    //     contentId: 1,
+    //     content: "dfas",
+    //     senderType: "bot",
+    //     senderId: 2,
+    //     timestamp: "dfsafsa"
+    //   },
+  ]);
   const [input, setInput] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const chatsPerPage = 5;
   const [attachments, setAttachments] = useState([]);
-
+  const socketRef = useRef(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   const filteredChats = chats
-    .filter((chat) =>
-      activeFilter === "resolved"
-        ? chat.status === "resolved"
-        : chat.status === "unresolved"
-    )
+    .filter((chat) => (activeFilter === "resolved" ? chat.status === "resolved" : chat.status === "unresolved"))
     .filter((chat) => (activeFilter === "unread" ? chat.unread : true))
-    .filter((chat) =>
-      chat.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    .filter((chat) => chat.name.toLowerCase().includes(searchQuery.toLowerCase()));
 
-  // initialize messages for each chat
+  // Connect to the socket
   useEffect(() => {
-    const initialMessages = {};
-    chats.forEach((chat) => {
-      initialMessages[chat.id] = [
-        {
-          id: 1,
-          text: `This is the beginning of your conversation with the ${chat.status} ticket.`,
-          sender: "system",
-          time: new Date().toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          }),
-        },
-      ];
+    socketRef.current = io("http://localhost:3000", {
+      auth: {
+        token,
+      },
     });
-    setMessages(initialMessages);
-  }, []);
+
+    // Handle connection
+    socketRef.current.on("connect", () => {
+      console.log("Connected to ClientSideTicket Socket.IO server");
+    });
+
+    socketRef.current.on("chat_message", (message) => {
+      console.log("Received message:", message);
+      if (message.ticketId === selectedChat?.ticketId) {
+        setMessages((prev) => [...prev, message]);
+      }
+    });
+
+    socketRef.current.on("chat_history", (messageArray) => {
+      console.log("Received message history", messageArray);
+      const filteredMessages = messageArray.filter((message) => message.ticketId === selectedChat.ticketId);
+      setMessages(filteredMessages);
+    });
+
+    return () => {
+      socketRef.current.disconnect();
+    };
+    // const initialMessages = {};
+    // chats.forEach((chat) => {
+    //   initialMessages[chat.id] = [
+    //     {
+    //       id: 1,
+    //       text: `This is the beginning of your conversation with the ${chat.status} ticket.`,
+    //       sender: "system",
+    //       time: new Date().toLocaleTimeString([], {
+    //         hour: "2-digit",
+    //         minute: "2-digit",
+    //       }),
+    //     },
+    //   ];
+    // });
+    // setMessages(initialMessages);
+  }, [token]);
 
   // calculate pagination
   const indexOfLastChat = currentPage * chatsPerPage;
@@ -99,19 +111,14 @@ const ClientSupportDashboard = () => {
   const sendMessage = () => {
     if (input.trim() && selectedChat && selectedChat.status === "unresolved") {
       const newMessage = {
-        id: messages[selectedChat.id].length + 1,
-        text: input,
-        sender: "you",
-        time: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
+        chatId: selectedChat.chatId,
+        ticketId: selectedChat.ticketId,
+        content: input,
+        timestamp: new Date().toISOString(),
       };
 
-      setMessages((prev) => ({
-        ...prev,
-        [selectedChat.id]: [...prev[selectedChat.id], newMessage],
-      }));
+      socketRef.current.emit("chat_message", newMessage);
+      setMessages((prev) => [...prev, newMessage]);
       setInput("");
     }
   };
@@ -120,11 +127,10 @@ const ClientSupportDashboard = () => {
     setSelectedChat(chat);
     // mark chat as read when selected
     if (chat.unread) {
-      const updatedChats = chats.map((c) =>
-        c.id === chat.id ? { ...c, unread: false } : c
-      );
+      const updatedChats = chats.map((c) => (c.chatId === chat.chatId ? { ...c, unread: false } : c));
       setChats(updatedChats);
     }
+    socketRef.current.emit("chat_history", chat.chatId);
   };
 
   const handleFileUpload = (e) => {
@@ -146,7 +152,7 @@ const ClientSupportDashboard = () => {
         <Navbar />
         <h1 className="text-2xl font-bold">Client Support Dashboard</h1>
       </div>
-      
+
       <div className="flex h-[75vh] justify-center">
         {/* sidebar */}
         <div className="w-96 bg-white border-r flex flex-col h-[75vh] overflow-y-auto">
@@ -166,9 +172,7 @@ const ClientSupportDashboard = () => {
           <div className="flex gap-2 p-2 border-b">
             <button
               className={`px-4 py-1 rounded-full text-sm ${
-                activeFilter === "all"
-                  ? "bg-green-100 text-green-800"
-                  : "text-gray-600 hover:bg-gray-100"
+                activeFilter === "all" ? "bg-green-100 text-green-800" : "text-gray-600 hover:bg-gray-100"
               }`}
               onClick={() => setActiveFilter("all")}
             >
@@ -176,9 +180,7 @@ const ClientSupportDashboard = () => {
             </button>
             <button
               className={`px-4 py-1 rounded-full text-sm ${
-                activeFilter === "unread"
-                  ? "bg-green-100 text-green-800"
-                  : "text-gray-600 hover:bg-gray-100"
+                activeFilter === "unread" ? "bg-green-100 text-green-800" : "text-gray-600 hover:bg-gray-100"
               }`}
               onClick={() => setActiveFilter("unread")}
             >
@@ -186,9 +188,7 @@ const ClientSupportDashboard = () => {
             </button>
             <button
               className={`px-4 py-1 rounded-full text-sm ${
-                activeFilter === "resolved"
-                  ? "bg-green-100 text-green-800"
-                  : "text-gray-600 hover:bg-gray-100"
+                activeFilter === "resolved" ? "bg-green-100 text-green-800" : "text-gray-600 hover:bg-gray-100"
               }`}
               onClick={() => setActiveFilter("resolved")}
             >
@@ -199,25 +199,21 @@ const ClientSupportDashboard = () => {
           <div className="flex-1 overflow-y-auto">
             {currentChats.map((chat) => (
               <div
-                key={chat.id}
+                key={chat.chatId}
                 className={`flex items-center gap-3 p-3 hover:bg-gray-100 cursor-pointer ${
-                  selectedChat?.id === chat.id ? "bg-gray-100" : ""
+                  selectedChat?.chatId === chat.chatId ? "bg-gray-100" : ""
                 } ${chat.status === "resolved" ? "opacity-50" : ""}`}
                 onClick={() => handleChatSelect(chat)}
               >
                 <div className="w-12 h-12 bg-gray-200 rounded-full" />
                 <div className="flex-1">
                   <div className="flex justify-between">
-                    <h3 className="font-medium">{chat.name}</h3>
-                    <span className="text-sm text-gray-500">{chat.time}</span>
+                    <h3 className="font-medium">{chat.socketId || chat.userId}</h3>
+                    <span className="text-sm text-gray-500">{chat.timestamp}</span>
                   </div>
-                  <p className="text-sm text-gray-500 truncate">
-                    {chat.lastMessage}
-                  </p>
+                  <p className="text-sm text-gray-500 truncate">{chat.lastMessage}</p>
                 </div>
-                {chat.unread && (
-                  <div className="w-2 h-2 bg-green-500 rounded-full" />
-                )}
+                {chat.unread && <div className="w-2 h-2 bg-green-500 rounded-full" />}
               </div>
             ))}
           </div>
@@ -238,49 +234,45 @@ const ClientSupportDashboard = () => {
               <div className="p-4 bg-white border-b flex justify-between items-center">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-gray-200 rounded-full" />
-                  <h2 className="font-medium">{selectedChat.name}</h2>
+                  <h2 className="font-medium">{selectedChat.socketId || selectedChat.userId}</h2>
                 </div>
               </div>
 
               {/* messages */}
               <div className="flex-1 overflow-y-auto p-4 bg-gray-50">
-                {messages[selectedChat.id]?.map((message) => (
-                  <div
-                    key={message.id}
-                    className={`flex mb-4 ${
-                      message.sender === "you" ? "justify-end" : "justify-start"
-                    }`}
-                  >
+                {messages
+                  .filter((f) => f.chatId === selectedChat.chatId)
+                  .map((message) => (
                     <div
-                      className={`max-w-[70%] p-3 rounded-lg ${
-                        message.sender === "you"
-                          ? "bg-blue-500 text-white"
-                          : message.sender === "system"
-                          ? "bg-gray-300 text-black"
-                          : "bg-white text-black"
-                      }`}
-                      style={{
-                        borderTopLeftRadius: "1.5rem",
-                        borderTopRightRadius: "1.5rem",
-                        borderBottomLeftRadius:
-                          message.sender === "you" ? "1.5rem" : "0",
-                        borderBottomRightRadius:
-                          message.sender === "system" ? "1.5rem" : "0",
-                      }}
+                      key={message.contentId}
+                      className={`flex mb-4 ${message.senderType !== "support" ? "justify-end" : "justify-start"}`}
                     >
-                      <p>{message.text}</p>
-                      <span
-                        className={`text-xs ${
-                          message.sender === "you"
-                            ? "text-blue-100"
-                            : "text-gray-500"
-                        } mt-1 block`}
+                      <div
+                        className={`max-w-[70%] p-3 rounded-lg ${
+                          message.senderType !== "support"
+                            ? "bg-blue-500 text-white"
+                            : message.sender === "system"
+                            ? "bg-gray-300 text-black"
+                            : "bg-white text-black"
+                        }`}
+                        style={{
+                          borderTopLeftRadius: "1.5rem",
+                          borderTopRightRadius: "1.5rem",
+                          borderBottomLeftRadius: message.senderType === "you" ? "1.5rem" : "0",
+                          borderBottomRightRadius: message.senderType === "system" ? "1.5rem" : "0",
+                        }}
                       >
-                        {message.time}
-                      </span>
+                        <p>{message.text}</p>
+                        <span
+                          className={`text-xs ${
+                            message.senderType === "you" ? "text-blue-100" : "text-gray-500"
+                          } mt-1 block`}
+                        >
+                          {message.time}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
               </div>
 
               {/* message input */}
@@ -288,19 +280,12 @@ const ClientSupportDashboard = () => {
                 <div className="flex items-center space-x-2">
                   <label className="flex items-center cursor-pointer">
                     <Paperclip className="h-4 w-10 text-gray-500 hover:text-blue-500" />
-                    <input
-                      type="file"
-                      className="hidden"
-                      onChange={handleFileUpload}
-                    />
+                    <input type="file" className="hidden" onChange={handleFileUpload} />
                   </label>
                   <div className="flex items-center space-x-2">
                     {attachments.length > 0 ? (
                       attachments.map((file, index) => (
-                        <div
-                          key={index}
-                          className="bg-gray-200 rounded-lg px-2 py-1 text-xs flex items-center"
-                        >
+                        <div key={index} className="bg-gray-200 rounded-lg px-2 py-1 text-xs flex items-center">
                           {file.name}
                           <button
                             className="ml-2 text-gray-500 hover:text-gray-700"
@@ -311,9 +296,7 @@ const ClientSupportDashboard = () => {
                         </div>
                       ))
                     ) : (
-                      <div className="text-gray-500">
-                        No files currently attached
-                      </div>
+                      <div className="text-gray-500">No files currently attached</div>
                     )}
                   </div>
                 </div>
