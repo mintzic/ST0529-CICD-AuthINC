@@ -51,6 +51,9 @@ const Navbar = () => {
                   <li className="nav-item">
                     <Link className="nav-link text-white hover:bg-gray-400 p-2" to="/s/lp" onClick={handleClose}>Profile</Link>
                   </li>
+                  <li className="nav-item">
+                    <Link className="nav-link text-white hover:bg-gray-400 p-2" to="/t" onClick={handleClose}>Ticket</Link>
+                  </li>
                 </ul>
               </div>
             </li>

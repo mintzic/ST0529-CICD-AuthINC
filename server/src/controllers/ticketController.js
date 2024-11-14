@@ -283,19 +283,24 @@ const sendBotMessage = async (io, socket, chatId, content) => {
   socket.emit('chat_message', messagePlaceholder(botMessage));
 };
 
-module.exports.getAllTickets = async (req, res) => {
+const getAllTickets = async (req, res) => {
   try {
-    const tickets = await ticketModel.getAllTickets();
+    const tickets = await model.getAllTickets();
+
+    if (!tickets || tickets.length === 0) {
+      return res.status(200).json({ message: 'No tickets found', tickets: [] });
+    }
+
     res.status(200).json(tickets);
   } catch (error) {
     res.status(500).json({ error: 'Failed to retrieve tickets' });
   }
 };
 
-module.exports.getUniqueTicket = async (req, res) => {
+const getUniqueTicket = async (req, res) => {
   const { ticket_id } = req.params;
   try {
-    const ticket = await ticketModel.getUniqueTicket(ticket_id);
+    const ticket = await model.getUniqueTicket(ticket_id);
     if (ticket) {
       res.status(200).json(ticket);
     } else {
@@ -306,31 +311,42 @@ module.exports.getUniqueTicket = async (req, res) => {
   }
 };
 
-module.exports.createTicket = async (req, res) => {
-  const data = req.body;
+const createTicket = async (req, res) => {
   try {
-    const newTicket = await ticketModel.createTicket(data);
+    const { ticket_uuid, chat_id, email, title, description, priority, status_id } = req.body;
+
+    // validate that required fields are present
+    if (!ticket_uuid || !chat_id || !email || !title || !description || !priority || !status_id) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+
+    const newTicket = await model.createTicket(req.body);  // pass all data directly to model
     res.status(201).json(newTicket);
   } catch (error) {
+    console.error('Error creating ticket:', error);
     res.status(500).json({ error: 'Failed to create ticket' });
   }
 };
 
-module.exports.updateTicket = async (req, res) => {
+const updateTicket = async (req, res) => {
   const { ticket_id } = req.params;
-  const data = req.body;
+  const { user_id, support_id, status_id, updated_at } = req.body;
   try {
-    const updatedTicket = await ticketModel.updateTicket(ticket_id, data);
+    if (!ticket_id) {
+      return res.status(404).json({ error: 'Ticket not found' });
+    }
+
+    const updatedTicket = await model.updateTicket(ticket_id, data);
     res.status(200).json(updatedTicket);
   } catch (error) {
     res.status(500).json({ error: 'Failed to update ticket' });
   }
 };
 
-module.exports.deleteTicket = async (req, res) => {
+const deleteTicket = async (req, res) => {
   const { ticket_id } = req.params;
   try {
-    await ticketModel.deleteTicket(ticket_id);
+    await model.deleteTicket(ticket_id);
     res.status(200).json({ message: 'Ticket deleted successfully' });
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete ticket' });
@@ -342,4 +358,9 @@ module.exports = {
   handleTicketStatusUpdate,
   handleTicketAssignment,
   isInTicketCreation,
+  getAllTickets,
+  getUniqueTicket,
+  createTicket,
+  updateTicket,
+  deleteTicket,
 };

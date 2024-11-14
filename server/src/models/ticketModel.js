@@ -12,8 +12,8 @@ module.exports.getAllTickets = async () => {
       },
     });
   } catch (error) {
-    console.error(`Error in retrieving all tickets: ${error}`);
-    throw new Error(`Failed to retrieve all tickets`);
+    console.error(error);
+    throw new Error('Error retrieving tickets');
   }
 };
 
@@ -57,26 +57,24 @@ module.exports.getActiveTickets = async () => {
 
 module.exports.createTicket = async ({ ticket_uuid, chat_id, email, title, description, priority, status_name }) => {
   try {
-    const status = await getOrCreateStatus(status_name);
-
     const ticket = await prisma.um_chat_ticket.create({
       data: {
-        ticket_uuid: ticket_uuid,
-        chat_id: chat_id,
-        email: email,
-        title: title,
-        description: description,
-        priority: priority,
-        status_id: status?.status_id,
+        ticket_uuid,
+        chat_id,
+        email,
+        title,
+        description,
+        priority,
+        status_id,
       },
     });
-
     return ticket;
   } catch (error) {
-    console.error(`Error in creating ticket: ${error}`);
-    throw new Error(`Failed to create ticket`);
+    console.error('Detailed error in creating ticket:', error); 
+    throw new Error('Failed to create ticket');
   }
 };
+
 
 module.exports.updateTicket = async (ticket_id, data) => {
   try {
