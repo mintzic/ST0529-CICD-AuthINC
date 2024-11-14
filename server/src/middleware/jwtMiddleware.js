@@ -349,7 +349,7 @@ module.exports.verifyRecoveryEmailVerificationToken = (req, res, next) => {
   }
 };
 
-module.exports.verifyTokenUserIdSiteId = (req, res, next) {
+module.exports.verifyTokenUserIdSiteId = (req, res, next) => { // Added '=' here
   console.log('Verify Token Middleware User Id Site Id');
   let refresh_token;
 
@@ -368,4 +368,4 @@ module.exports.verifyTokenUserIdSiteId = (req, res, next) {
   } catch (error) {
     return res.status(403).json({ message: 'Invalid token' });
   }
-}
+};
