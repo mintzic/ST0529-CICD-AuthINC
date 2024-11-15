@@ -75,11 +75,9 @@ module.exports.getAllTickets = async (req, res) => {
 
 
 
-module.exports.getAllEmailTask = async (req,res)=>{
-    const user_id = 1;
-    const site_id = 1;
+module.exports.getAllStatTask = async (req,res)=>{
     try{
-        const result = await statisticsModel.getAllEmailTask(user_id, site_id);
+        const result = await statisticsModel.getAllStatTask();
         return res.json({ count: result });
     }catch(error){
         console.error('Controller Error getting AllEmailTask ', error);
@@ -96,6 +94,20 @@ module.exports.getAllTaskQueue = async (req, res) => {
         }
 
         const result = await statisticsModel.getAllTasksQueue(startDate, endDate);
+        return res.json(result);
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+module.exports.getSingleDayTasks = async (req, res) => {
+    try {
+        const { date } = req.query; 
+        if (!date) {
+            return res.status(400).json({ error: 'Date is required' });
+        }
+        const result = await statisticsModel.getDailyTask(date);
         return res.json(result);
     } catch (error) {
         console.error(error);

@@ -272,6 +272,7 @@ module.exports.getAllTasksQueue = async (startDate, endDate) => {
     }
 };
 
+
 // Helper function to get all dates in a range
 function getDatesInRange(startDate, endDate) {
     const dates = [];
@@ -284,3 +285,110 @@ function getDatesInRange(startDate, endDate) {
     
     return dates;
 }
+
+
+ module.exports.getAllStatTask= async()=> {
+        try {
+            const taskCounts = await prisma.um_task.groupBy({
+                by: ['task_name', 'priority'],
+                _count: {
+                    task_name: true
+                }
+            });
+
+            // Transform the data into a format suitable for the chart
+            const formattedData = taskCounts.map(task => ({
+                taskName: task.task_name,
+                priority: task.priority,
+                count: task._count.task_name
+            }));
+
+            return formattedData;
+        } catch (error) {
+            console.error('Model Error getting AllTask:', error);
+            throw new Error('Failed to get  task statistics');
+        }
+    }
+    module.exports.getDailyTask = async (date) => {
+        try {
+            console.log('Getting daily task stats for:', date);
+    
+            // Create start and end date in UTC
+            const startDate = new Date(date);
+            startDate.setUTCHours(0, 0, 0, 0);
+            
+            const endDate = new Date(date);
+            endDate.setUTCHours(23, 59, 59, 999);
+    
+            console.log('Query date range:', {
+                startDate: startDate.toISOString(),
+                endDate: endDate.toISOString()
+            });
+    
+            // Query to get task counts by status
+            const taskStats = await prisma.um_task_queue.groupBy({
+                by: ['status_id'],
+                where: {
+                    updated_at: {
+                        gte: startDate,
+                        lte: endDate
+                    }
+                },
+                _count: true
+            });
+    
+            console.log('Raw task stats:', taskStats);
+    
+            // Define status mappings
+            const statusMap = {
+                6: {
+                    name: "Processing",
+                    fill: "hsl(var(--chart-1))"
+                },
+                7: {
+                    name: "Completed",
+                    fill: "hsl(var(--chart-2))"
+                },
+                8: {
+                    name: "Failed",
+                    fill: "hsl(var(--chart-3))"
+                }
+            };
+    
+            // Transform the data for the pie chart
+            const formattedData = taskStats.map(stat => ({
+                status: statusMap[stat.status_id].name,
+                count: stat._count,
+                fill: statusMap[stat.status_id].fill
+            }));
+    
+            // If no data found for any status, return zero counts
+            if (!formattedData.length) {
+                return Object.entries(statusMap).map(([_, value]) => ({
+                    status: value.name,
+                    count: 0,
+                    fill: value.fill
+                }));
+            }
+    
+            // Add missing statuses with zero count
+            Object.entries(statusMap).forEach(([status_id, value]) => {
+                if (!formattedData.find(item => item.status === value.name)) {
+                    formattedData.push({
+                        status: value.name,
+                        count: 0,
+                        fill: value.fill
+                    });
+                }
+            });
+    
+            console.log('Final formatted data:', formattedData);
+            return formattedData;
+    
+        } catch (error) {
+            console.error('Model Error in getDailyTask:', error);
+            throw new Error(`Failed to get daily task statistics: ${error.message}`);
+        }
+    };
+    
+

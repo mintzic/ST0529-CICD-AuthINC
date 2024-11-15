@@ -31,6 +31,18 @@ router.get(
     //siteMiddleware.getSiteIdBySiteApiKey,
     statisticsController.getAllTaskQueue
 )
+router.get(
+    '/n',
+    //jwtMiddleware.verifyToken,
+    //siteMiddleware.getSiteIdBySiteApiKey,
+    statisticsController.getAllStatTask
+)
+router.get(
+    '/d',
+        //jwtMiddleware.verifyToken,
+    //siteMiddleware.getSiteIdBySiteApiKey,
+    statisticsController.getSingleDayTasks
+)
 
 
 
