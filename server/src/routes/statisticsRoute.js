@@ -25,6 +25,14 @@ router.get(
     //siteMiddleware.getSiteIdBySiteApiKey,
     statisticsController.getAllTickets
 );
+router.get(
+    '/q',
+        //jwtMiddleware.verifyToken,
+    //siteMiddleware.getSiteIdBySiteApiKey,
+    statisticsController.getAllTaskQueue
+)
+
+
 
 
 module.exports = router;

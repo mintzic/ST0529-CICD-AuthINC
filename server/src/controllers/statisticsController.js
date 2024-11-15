@@ -1,5 +1,8 @@
 const { stat } = require('fs');
 const statisticsModel  = require('../models/statisticsModel');
+const decryptData = require('../lib/decryptData');
+const e = require('express');
+require('dotenv').config();
 
 
 module.exports.getAllUserActivityByDate = async (req, res) => {
@@ -72,8 +75,25 @@ module.exports.getAllTickets = async (req, res) => {
 
 
 
-// module.exports.getAllEmailTask = async (req,res)=>{
-//     const user_id = 1;
-//     const site_id = 1;
+module.exports.getAllEmailTask = async (req,res)=>{
+    const user_id = 1;
+    const site_id = 1;
+    try{
+        const result = await statisticsModel.getAllEmailTask(user_id, site_id);
+        return res.json({ count: result });
+    }catch(error){
+        console.error('Controller Error getting AllEmailTask ', error);
+        return res.status(500).json({ error: error.message });
+    }
+}
 
-// }
+
+module.exports.getAllTaskQueue = async (req,res)=>{
+    try{
+        const result = await statisticsModel.getAllTasksQueue();
+        console.log(result);
+        return res.json( result );
+    }catch(error){
+        console.error(error);
+    }
+}

@@ -80,11 +80,12 @@ module.exports.getAllUserActivityByDate = async (user_id, site_id, date) => {
         throw new Error(`Failed to fetch user activity data: ${error.message}`);
     }
 };
+
+
 module.exports.getUserActivityByDateRange = async (user_id, site_id, startDate, endDate) => {
     try {
         console.log('Getting activity range for:', { user_id, site_id, startDate, endDate });
 
-        // Create start and end date in UTC
         const start = new Date(startDate);
         start.setUTCHours(0, 0, 0, 0);
         
@@ -96,42 +97,38 @@ module.exports.getUserActivityByDateRange = async (user_id, site_id, startDate, 
             end: end.toISOString()
         });
 
-        // Get the most recent chat
-        const userChat = await prisma.um_chat.findFirst({
+        // Get all user chats
+        const userChats = await prisma.um_chat.findMany({
             where: {
                 user_id: parseInt(user_id),
                 site_id: parseInt(site_id)
             },
             select: {
                 chat_id: true
-            },
-            orderBy: {
-                created_at: 'desc'
             }
         });
 
-        console.log('Found user chat:', userChat);
+        console.log('Found user chats:', userChats);
 
-        if (!userChat) {
-            console.log('No chat found for user');
+        if (!userChats.length) {
+            console.log('No chats found for user');
             return [];
         }
 
-        // Query with raw SQL to handle timezone properly
+        const chatIds = userChats.map(chat => chat.chat_id);
+
+        // Query messages across all chats
         const allMessages = await prisma.$queryRaw`
-            SELECT *
-            FROM um_chat_message
-            WHERE sender_id = ${parseInt(user_id)}
-            AND chat_id = ${userChat.chat_id}
-            AND created_at >= ${start}
-            AND created_at <= ${end}
-            ORDER BY created_at ASC
-        `;
+        SELECT *
+        FROM um_chat_message
+        WHERE chat_id IN (${Prisma.join(chatIds)})
+        AND created_at >= ${start}
+        AND created_at <= ${end}
+        ORDER BY created_at ASC
+    `;
 
-        console.log(`Found ${allMessages.length} total messages with timestamps:`, 
-            allMessages.map(msg => msg.created_at));
+        console.log(`Found ${allMessages.length} total messages across ${chatIds.length} chats`);
 
-        // Generate all dates in range
         const dates = [];
         const currentDate = new Date(start);
         while (currentDate <= end) {
@@ -139,28 +136,22 @@ module.exports.getUserActivityByDateRange = async (user_id, site_id, startDate, 
             currentDate.setDate(currentDate.getDate() + 1);
         }
 
-        // Create daily map
         const dailyMap = new Map();
         allMessages.forEach(message => {
-            const messageDate = new Date(message.created_at);
-            const dateStr = messageDate.toISOString().split('T')[0];
+            const dateStr = message.created_at.toISOString().split('T')[0];
             dailyMap.set(dateStr, (dailyMap.get(dateStr) || 0) + 1);
         });
 
-        // Create final formatted data
-        const formattedData = dates.map(date => {
-            const dateStr = date.toISOString().split('T')[0];
-            return {
-                date: dateStr,
-                messages: dailyMap.get(dateStr) || 0,
-                displayDate: date.toLocaleDateString('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                    timeZone: 'UTC'
-                })
-            };
-        });
+        const formattedData = dates.map(date => ({
+            date: date.toISOString().split('T')[0],
+            messages: dailyMap.get(date.toISOString().split('T')[0]) || 0,
+            displayDate: date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                timeZone: 'UTC'
+            })
+        }));
 
         console.log('Final formatted daily data:', formattedData);
         return formattedData;
@@ -170,6 +161,9 @@ module.exports.getUserActivityByDateRange = async (user_id, site_id, startDate, 
         throw new Error(`Failed to fetch date range activity data: ${error.message}`);
     }
 };
+
+
+
 
 module.exports.getAllTickets = async (user_id, site_id) => {
     console.log('Model: Starting getAllTickets query with user_id:', user_id, 'site_id:', site_id);
@@ -208,3 +202,30 @@ module.exports.getAllTickets = async (user_id, site_id) => {
     }
 };
   
+module.exports.getAllTasksQueue = async () => {
+    try {
+        const result = await prisma.um_status.findMany({
+            where: {
+                status_name: {
+                    in: ['Processing', 'Completed', 'Failed']
+                }
+            },
+            select: {
+                status_name: true,
+                _count: {
+                    select: {
+                        um_task_queue: true
+                    }
+                }
+            }
+        });
+ 
+        return result.map(item => ({
+            status_name: item.status_name,
+            count: item._count.um_task_queue
+        }));
+    } catch (error) {
+        console.error(error);
+        throw error;
+    }
+ };
