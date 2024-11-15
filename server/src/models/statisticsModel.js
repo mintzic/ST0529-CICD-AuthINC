@@ -202,30 +202,85 @@ module.exports.getAllTickets = async (user_id, site_id) => {
     }
 };
   
-module.exports.getAllTasksQueue = async () => {
+
+module.exports.getAllTasksQueue = async (startDate, endDate) => {
     try {
         const result = await prisma.um_status.findMany({
             where: {
                 status_name: {
                     in: ['Processing', 'Completed', 'Failed']
+                },
+                um_task_queue: {
+                    some: {
+                        updated_at: {
+                            gte: new Date(startDate),
+                            lte: new Date(endDate)
+                        }
+                    }
                 }
             },
             select: {
                 status_name: true,
-                _count: {
+                um_task_queue: {
+                    where: {
+                        updated_at: {
+                            gte: new Date(startDate),
+                            lte: new Date(endDate)
+                        }
+                    },
                     select: {
-                        um_task_queue: true
+                        updated_at: true
                     }
                 }
             }
         });
- 
-        return result.map(item => ({
-            status_name: item.status_name,
-            count: item._count.um_task_queue
-        }));
+
+        // Group by date
+        const dateMap = new Map();
+        result.forEach(status => {
+            status.um_task_queue.forEach(task => {
+                const date = task.updated_at.toISOString().split('T')[0];
+                if (!dateMap.has(date)) {
+                    dateMap.set(date, {
+                        date,
+                        Processing: 0,
+                        Completed: 0,
+                        Failed: 0
+                    });
+                }
+                dateMap.get(date)[status.status_name]++;
+            });
+        });
+
+        // Convert to array and sort by date
+        const sortedData = Array.from(dateMap.values())
+            .sort((a, b) => a.date.localeCompare(b.date));
+
+        // If there's no data for certain dates, fill with zeros
+        const allDates = getDatesInRange(new Date(startDate), new Date(endDate));
+        return allDates.map(date => {
+            return dateMap.get(date) || {
+                date,
+                Processing: 0,
+                Completed: 0,
+                Failed: 0
+            };
+        });
     } catch (error) {
         console.error(error);
         throw error;
     }
- };
+};
+
+// Helper function to get all dates in a range
+function getDatesInRange(startDate, endDate) {
+    const dates = [];
+    let currentDate = new Date(startDate);
+    
+    while (currentDate <= endDate) {
+        dates.push(currentDate.toISOString().split('T')[0]);
+        currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    return dates;
+}

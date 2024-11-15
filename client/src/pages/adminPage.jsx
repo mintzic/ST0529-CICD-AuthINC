@@ -1,5 +1,5 @@
 import React from 'react';
-import TaskQueueChart from '../components/ui/TaskQueueChart';
+import TaskQueueComponent from '../components/ui/TaskQueueComponent';
 
 
 const AdminPage = () => {
@@ -9,7 +9,7 @@ const AdminPage = () => {
         Admin Dashboard
       </h1>
       <div className="space-y-6">
-        <TaskQueueChart />
+        <TaskQueueComponent />
       </div>
     </div>
   );

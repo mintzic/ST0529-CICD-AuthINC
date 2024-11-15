@@ -88,12 +88,17 @@ module.exports.getAllEmailTask = async (req,res)=>{
 }
 
 
-module.exports.getAllTaskQueue = async (req,res)=>{
-    try{
-        const result = await statisticsModel.getAllTasksQueue();
-        console.log(result);
-        return res.json( result );
-    }catch(error){
+module.exports.getAllTaskQueue = async (req, res) => {
+    try {
+        const { startDate, endDate } = req.query;
+        if (!startDate || !endDate) {
+            return res.status(400).json({ error: 'Start date and end date are required' });
+        }
+
+        const result = await statisticsModel.getAllTasksQueue(startDate, endDate);
+        return res.json(result);
+    } catch (error) {
         console.error(error);
+        return res.status(500).json({ error: 'Internal server error' });
     }
-}
+};
