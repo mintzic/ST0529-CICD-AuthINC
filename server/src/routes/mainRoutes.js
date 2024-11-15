@@ -8,7 +8,12 @@ const debugRoutes = require('./debugRoutes');
 const statisticsRoute = require('./statisticsRoute')
 // const fileRoutes = require('./fileRoutes');
 // const ticketRoutes = require('./ticketRoutes');
+
+
 router.use('/s', statisticsRoute);
+
+
+
 router.use('/d', debugRoutes);
 router.use('/n', notificationRoutes);
 router.use('/m', mailRoutes);
