@@ -313,14 +313,23 @@ const getUniqueTicket = async (req, res) => {
 
 const createTicket = async (req, res) => {
   try {
-    const { ticket_uuid, chat_id, email, title, description, priority, status_id } = req.body;
+    const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
+    const { chat_id, email, title, description, priority, status_name } = req.body;
 
     // validate that required fields are present
-    if (!ticket_uuid || !chat_id || !email || !title || !description || !priority || !status_id) {
+    if (!chat_id || !email || !title || !description || !priority || !status_name) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const newTicket = await model.createTicket(req.body);  // pass all data directly to model
+    const newTicket = await model.createTicket({
+      ticket_uuid: uniqueIdentifier,
+      chat_id: chat_id,
+      email: email,
+      title: title,
+      description: description,
+      priority: priority.toUpperCase(),
+      status_name: status_name,
+    }); // pass all data directly to model
     res.status(201).json(newTicket);
   } catch (error) {
     console.error('Error creating ticket:', error);

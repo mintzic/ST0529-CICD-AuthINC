@@ -5,6 +5,7 @@ import Pagination from "../Common/Components/Pagination";
 import TicketFormModal from "../Common/Components/TicketFormModal";
 import { Button } from "../components/ui/button";
 import { io } from "socket.io-client";
+import { api } from "../interceptors/axios";
 
 const SupportChatDashboard = ({ token }) => {
   const [activeFilter, setActiveFilter] = useState("all");
@@ -56,6 +57,8 @@ const SupportChatDashboard = ({ token }) => {
 
   const handleModalSubmit = (formData) => {
     console.log("Form submitted:", formData);
+
+    api.post("/tk/", formData);
     // Here you can handle the form submission, e.g., send the data to the server
     setSuccessMessage("Ticket created successfully!"); // Example success message
     setShowModal(false); // Close the modal after submission
@@ -243,7 +246,7 @@ const SupportChatDashboard = ({ token }) => {
       <TicketFormModal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
-        ticket={selectedChat}
+        ticket={selectedChat ? { chatId: selectedChat.chatId } : {}}
         onSubmit={handleModalSubmit}
       />
     </div>

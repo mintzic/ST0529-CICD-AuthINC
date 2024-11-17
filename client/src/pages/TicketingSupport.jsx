@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Pagination from "../Common/Components/Pagination";
-import TicketFormModal from "../Common/Components/TicketFormModal";
 import { io } from "socket.io-client";
 import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, PlusCircle } from "lucide-react";
 
@@ -50,35 +49,35 @@ const TicketingSupport = ({ token }) => {
     //   resolvedAt: "ffsda",
     // },
   ]);
-  const [messages, setMessages] = useState([
-    {
-      // chatId: 1,
-      // ticketId: 2,
-      // contentId: 1,
-      // content: "dfas",
-      // senderType: "bot",
-      // senderId: 2,
-      // timestamp: "dfsafsa"
-    },
-  ]);
+  // const [ticketMessage, setTicketMessage] = useState([
+  //   {
+  //     chatId: 1,
+  //     ticketId: 2,
+  //     contentId: 1,
+  //     content: "dfas",
+  //     senderType: "bot",
+  //     senderId: 2,
+  //     timestamp: "dfsafsa"
+  //   },
+  // ]);
   const [selectedFilter, setSelectedFilter] = useState("all");
-  const [showModal, setShowModal] = useState(false);
+  // const [showModal, setShowModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [newTicket, setNewTicket] = useState({
-    // title: "",
-    // status: "open",
-    // priority: "low",
-    // customer: "",
-    // created: new Date().toISOString().split("T")[0],
-    // category: "",
-    // description: "",
-  });
+  // const [newTicket, setNewTicket] = useState({
+  //   title: "",
+  //   status: "open",
+  //   priority: "low",
+  //   customer: "",
+  //   created: new Date().toISOString().split("T")[0],
+  //   category: "",
+  //   description: "",
+  // });
   const socketRef = useRef(null);
   const navigate = useNavigate();
 
-  const ticket = location.state;
-  const currentTicket = ticket || {};
+  // const ticket = location.state;
+  // const currentTicket = ticket || {};
 
   const [currentPage, setCurrentPage] = useState(1);
   const ticketsPerPage = 5;
@@ -97,29 +96,22 @@ const TicketingSupport = ({ token }) => {
     });
 
     // handle chat updates
-    socketRef.current.on("active_tickets", (updatedTickets) => {
-      // update the tickets state with the new chat data
-      setTickets((prevTickets) => {
-        const Tickets = prevTickets.map((ticket) => {
-          if (ticket.id === updatedTickets.id) {
-            return updatedTickets;
-          }
-          return ticket;
-        });
-        return Tickets;
-      });
+    socketRef.current.on("all_tickets", (tickets) => {
+      console.log("Received All Tickets", tickets);
+      setTickets(tickets);
     });
 
-    // // handle chat deletion
-    // socketRef.current.on("chat_deleted", (chatId) => {
-    //   // remove the deleted chat from the tickets state
-    //   setTickets((prevTickets) => prevTickets.filter((ticket) => ticket.id !== chatId));
+    // socketRef.current.on("chat_message", (message) => {
+    //   console.log("Received message: ", message);
+    //   setTicketMessage((prev) => [...prev, message]);
     // });
 
     // cleanup on unmount
     return () => {
       if (socketRef.current) {
+        console.log("Disconnecting from TicketingSupport Socket.IO server");
         socketRef.current.disconnect();
+        socketRef.current = null;
       }
     };
   }, [token]);
@@ -181,25 +173,25 @@ const TicketingSupport = ({ token }) => {
 
   const stats = {
     total: tickets.length,
-    open: tickets.filter((t) => t.status === "open").length,
-    inProgress: tickets.filter((t) => t.status === "in-progress").length,
-    resolved: tickets.filter((t) => t.status === "resolved").length,
+    open: tickets.filter((t) => t.status === "TICKET_OPEN").length,
+    inProgress: tickets.filter((t) => t.status === "TICKET_IN_PROGRESS").length,
+    resolved: tickets.filter((t) => t.status === "TICKET_RESOLVED").length,
   };
 
   const handlePageChange = (pageNumber) => {
     setCurrentPage(pageNumber);
   };
 
-  const handleModalSubmit = (formData) => {
-    console.log("Form submitted:", formData);
-  };
+  // const handleModalSubmit = (formData) => {
+  //   console.log("Form submitted:", formData);
+  // };
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {/* success Message */}
       {successMessage && <div className="bg-green-100 text-green-700 p-4 rounded-lg">{successMessage}</div>}
 
-      <div className="fixed bottom-8 right-8">
+      {/* <div className="fixed bottom-8 right-8">
         <button
           onClick={() => setShowModal(true)}
           className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
@@ -207,15 +199,15 @@ const TicketingSupport = ({ token }) => {
         >
           <PlusCircle className="h-6 w-6" />
         </button>
-      </div>
+      </div> */}
 
       {/* ticket form modal */}
-      <TicketFormModal
+      {/* <TicketFormModal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
         ticket={currentTicket} // Pass the ticket data for editing (or empty data for new)
         onSubmit={handleModalSubmit}
-      />
+      /> */}
 
       {/* stats overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -288,7 +280,7 @@ const TicketingSupport = ({ token }) => {
         <div className="p-4">
           <div className="space-y-4">
             {currentTickets.map((ticket) => (
-              <div key={ticket.id} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
+              <div key={ticket.ticketId} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-2">
                     <h3 className="font-medium">{ticket.title}</h3>
@@ -301,15 +293,16 @@ const TicketingSupport = ({ token }) => {
                   </div>
 
                   <button
-                    onClick={() => navigate(`/td/${ticket.id}`, { state: ticket })}
+                    onClick={() => navigate(`/td/${ticket.ticketId}`, { state: ticket, token: token })}
                     className="bg-blue-500 hover:bg-blue-600 text-white rounded-full px-3 py-1"
                   >
                     View Details
                   </button>
                 </div>
                 <p className="text-gray-600">{ticket.description}</p>
-                <p className="text-sm text-gray-500">Customer: {ticket.customer}</p>
-                <p className="text-sm text-gray-500">Last Updated: {ticket.lastUpdate}</p>
+                <p className="text-sm text-gray-500">CustomerId: {ticket.chatId}</p>
+                <p className="text-sm text-gray-500">TicketId: {ticket.ticketId}</p>
+                <p className="text-sm text-gray-500">Last Updated: {ticket.updatedAt}</p>
               </div>
             ))}
           </div>
@@ -317,12 +310,12 @@ const TicketingSupport = ({ token }) => {
       </div>
 
       {/* pagination */}
-      {/* <Pagination
+      <Pagination
         currentPage={currentPage}
         totalItems={filteredTickets.length}
         itemsPerPage={ticketsPerPage}
         onPageChange={handlePageChange}
-      /> */}
+      />
     </div>
   );
 };
