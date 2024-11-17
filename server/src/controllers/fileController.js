@@ -1,7 +1,7 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const prisma = require('../models/prisma');
+// const prisma = require('../models/prisma');
 const { generateUUID } = require('../lib/uuidGen');
 
 // Upload configuration

@@ -19,7 +19,25 @@ module.exports.getUserData = async (user_id) => {
     });
     return userData;
   } catch (error) {
-    console.error('');
+    throw error;
+  }
+};
+
+module.exports.disconnectSupport = async (user_id) => {
+  try {
+    const status = await getOrCreateStatus('Pending');
+
+    await prisma.um_chat.updateMany({
+      where: {
+        support_id: user_id,
+      },
+      data: {
+        support_id: null,
+        status_id: status?.status_id,
+      },
+    });
+  } catch (error) {
+    throw error;
   }
 };
 
@@ -45,12 +63,15 @@ module.exports.updateChatStatus = async (chat_id, status_name) => {
 
 module.exports.assignSupportToChat = async (chat_id, support_id) => {
   try {
+    const status = await getOrCreateStatus('InProgress');
+
     const chat = await prisma.um_chat.update({
       where: {
         chat_id: chat_id,
       },
       data: {
         support_id: support_id,
+        status_id: status?.status_id,
       },
     });
 
@@ -103,17 +124,48 @@ module.exports.getTicketMsgHistory = async (chat_id, ticket_id) => {
   }
 };
 
-module.exports.getActiveSupportChats = async () => {
+module.exports.getActiveSupportChats = async (user_id) => {
   try {
     const status = await getOrCreateStatus('Pending');
+    let userChat = [];
 
-    const chats = await prisma.um_chat.findMany({
+    if (user_id) {
+      userChat = await prisma.um_chat.findMany({
+        where: {
+          support_id: user_id,
+        },
+        include: {
+          um_status: true,
+          um_chat_message: {
+            orderBy: {
+              created_at: 'desc',
+            },
+            take: 1,
+          },
+        },
+      });
+    }
+
+    const pendingChats = await prisma.um_chat.findMany({
       where: {
         status_id: status?.status_id,
       },
+      include: {
+        um_status: true,
+        um_chat_message: {
+          orderBy: {
+            created_at: 'desc',
+          },
+          take: 1,
+        },
+      },
     });
 
-    return chats;
+    // userChat.forEach((c) => console.log(c));
+    // console.log();
+    // pendingChats.forEach((c) => console.log(c));
+
+    return [...pendingChats, ...userChat];
   } catch (error) {
     console.error('Error fetching active support chats:', error);
     throw error;
@@ -145,7 +197,7 @@ module.exports.createChat = async (user_id, site_id, socket_id) => {
   }
 };
 
-module.exports.addMessage = async ({ chatId, senderId, content, senderType }) => {
+module.exports.addMessage = async ({ chatId, senderId, ticketId, content, senderType }) => {
   try {
     const sender = !isNaN(senderId) ? parseInt(senderId) : null;
     const socket = typeof senderId === 'string' ? senderId : null;
@@ -159,6 +211,7 @@ module.exports.addMessage = async ({ chatId, senderId, content, senderType }) =>
         chat_id: chatId,
         sender_id: sender,
         socket_id: socket,
+        ticket_id: ticketId,
         content: content,
         sender_type: senderType,
         created_at: new Date().toISOString(),
@@ -183,56 +236,91 @@ module.exports.getChatById = async (chat_id) => {
 
 module.exports.findMatchingFAQs = async (site_id, content) => {
   try {
-    const messageLower = content.toLowerCase();
+    // Input validation
+    if (!content || typeof content !== 'string') {
+      console.log('Invalid content provided');
+      return null;
+    }
 
+    const messageLower = content.toLowerCase().trim();
+
+    // Get active status
     const status = await getOrCreateStatus('Active');
+    if (!status) {
+      console.log('Could not determine active status');
+      return null;
+    }
 
+    // Fetch FAQs
     const faqs = await prisma.um_faq.findMany({
       where: {
-        ...(site_id && { site_id: site_id }),
-        status_id: status?.status_id,
+        AND: [{ status_id: status.status_id }, site_id ? { site_id: parseInt(site_id) } : {}],
       },
       select: {
         answer: true,
         keywords: true,
         question: true,
+        category: true,
       },
     });
 
-    if (faqs.length === 0) {
-      console.log('No FAQs found');
+    if (!faqs || faqs.length === 0) {
+      console.log('No FAQs found in database');
       return null;
     }
 
+    // Process and match FAQs
     const matchedFaqs = faqs
       .map((faq) => {
-        const keywordArray = faq.keywords
-          .replace(/[{\}]/g, '')
-          .split(',')
-          .map((k) => k.trim().toLowerCase());
+        // Ensure keywords is an array and properly formatted
+        const keywordArray = Array.isArray(faq.keywords) ? faq.keywords : [];
 
-        const matchCount = keywordArray.filter((keyword) => messageLower.includes(keyword)).length;
+        // Calculate match score based on keywords and content
+        const matchCount = keywordArray.reduce((count, keyword) => {
+          if (typeof keyword === 'string' && messageLower.includes(keyword.toLowerCase())) {
+            return count + 1;
+          }
+          return count;
+        }, 0);
+
+        const questionWords = faq.question.toLowerCase().split(/\s+/);
+        const contentWords = messageLower.split(/\s+/);
+
+        const questionMatchCount = contentWords.reduce((count, word) => {
+          if (questionWords.includes(word)) {
+            return count + 0.5;
+          }
+          return count;
+        }, 0);
+
+        const totalMatchScore = matchCount + questionMatchCount;
 
         return {
           ...faq,
-          matchCount,
+          matchScore: totalMatchScore,
         };
       })
-      .filter((faq) => faq.matchCount > 0);
+      .filter((faq) => faq.matchScore > 0);
 
     if (matchedFaqs.length === 0) {
+      console.log('No matching FAQs found');
       return null;
     }
 
-    const highestMatchCount = Math.max(...matchedFaqs.map((faq) => faq.matchCount));
+    const sortedMatches = matchedFaqs.sort((a, b) => b.matchScore - a.matchScore);
+    const highestScore = sortedMatches[0].matchScore;
+    const threshold = highestScore * 0.7; // Consider matches within 70% of best match
 
-    const bestMatches = matchedFaqs.filter((faq) => faq.matchCount === highestMatchCount);
+    const bestMatches = sortedMatches.filter((faq) => faq.matchScore >= threshold).slice(0, 3); // Limit to top 3 matches
 
     return {
       matches: bestMatches.map((match) => ({
         question: match.question,
         answer: match.answer,
+        category: match.category,
+        relevanceScore: ((match.matchScore / highestScore) * 100).toFixed(1) + '%',
       })),
+      totalMatches: matchedFaqs.length,
     };
   } catch (error) {
     console.error('Error finding matching FAQs:', error);

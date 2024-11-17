@@ -1,6 +1,8 @@
 const model = require('../models/chatModel');
+const ticketModel = require('../models/ticketModel');
 const ticketController = require('./ticketController');
 const { CHAT_STATUS } = require('../lib/ws_events');
+const { messagePlaceholder, chatPlaceholder, ticketPlaceholder } = require('../lib/ws_helpers');
 
 async function handleConnection(io, socket) {
   try {
@@ -10,8 +12,18 @@ async function handleConnection(io, socket) {
       socket.join(`support:${socket.userId}`);
 
       // Send active chats list
-      const activeChats = await model.getActiveSupportChats();
-      socket.emit('active_chats', activeChats);
+      const activeChats = await model.getActiveSupportChats(parseInt(socket.userId));
+      socket.emit(
+        'active_chats',
+        activeChats.map((c) => chatPlaceholder(c))
+      );
+
+      // Send all tickets list
+      const allTickets = await ticketModel.getAllTickets();
+      socket.emit(
+        'all_tickets',
+        allTickets.map((t) => ticketPlaceholder(t))
+      );
     } else {
       // Find or create chat for user
       const userId = !isNaN() ? socket.userId : null;
@@ -29,18 +41,25 @@ async function handleConnection(io, socket) {
         senderType: 'bot',
       });
 
-      socket.emit('chat_message', {
-        chatId: welcomeMsg.chat_id,
-        ticketId: welcomeMsg.ticket_id,
-        senderType: 'bot',
-        content: welcomeMsg.content,
-        senderId: welcomeMsg.sender_id,
-        timestamp: new Date().toISOString(),
-      });
+      socket.emit('chat_message', messagePlaceholder(welcomeMsg));
 
       // Send active chats list to support room
       const activeChats = await model.getActiveSupportChats();
-      io.to('support').emit('active_chats', activeChats);
+      io.to('support').emit(
+        'active_chats',
+        activeChats.map((c) => chatPlaceholder(c))
+      );
+
+      // Send all tickets list to support room
+      const allTickets = await ticketModel.getAllTickets();
+      io.to('support').emit(
+        'all_tickets',
+        allTickets.map((t) => ticketPlaceholder(t))
+      );
+
+      // Send active ticket list to support room
+      // const activeTickets = await ticketModel.getActiveTickets();
+      // io.to('support').emit('active_tickets', activeTickets);
     }
   } catch (error) {
     throw new Error('Connection handler failed: ' + error.message);
@@ -54,7 +73,7 @@ async function handleMessage(io, socket, message) {
     }
 
     // Save message (users)
-    await model.addMessage({
+    const newMessage = await model.addMessage({
       chatId: message.chatId,
       ticketId: message.ticketId,
       senderId: socket.userId, // This senderId can be String or Integer
@@ -66,14 +85,7 @@ async function handleMessage(io, socket, message) {
 
     // If chat has support assigned
     if (chat.support_id) {
-      socket.broadcast.to(`chat:${message.chatId}`).emit('chat_message', {
-        chatId: message.chatId,
-        ticketId: message.ticketId,
-        senderId: socket.userId, // This senderId can be String or Integer
-        content: message.content,
-        senderType: socket.userType,
-        timestamp: new Date().toISOString(),
-      });
+      socket.to(`chat:${message.chatId}`).emit('chat_message', messagePlaceholder(newMessage));
       return;
     }
 
@@ -102,24 +114,31 @@ async function handleMessage(io, socket, message) {
     const faqMatches = await model.findMatchingFAQs(socket.siteId, message.content);
 
     if (faqMatches && faqMatches.matches.length > 0) {
-      let content =
-        faqMatches.matches.length > 1 ? 'I found multiple answers that might help:\n\n' : 'Here is a solution\n\n';
+      let content = []; // Using array to build content
 
-      content += faqMatches.matches.map((match, index) => `${index + 1}. ${match.answer}`).join('\n\n');
+      // Add header
+      if (faqMatches.matches.length > 1) {
+        content.push(`I found ${faqMatches.matches.length} relevant answers that might help:`);
+      } else {
+        content.push('I found this answer that might help:');
+      }
 
+      // Add each FAQ match
+      faqMatches.matches.forEach((match, index) => {
+        const relevanceIndicator = match.relevanceScore ? ` (Relevance: ${match.relevanceScore})` : '';
+        content.push(`${index + 1}. **Q: ${match.question}**${relevanceIndicator}`);
+        content.push(`${match.answer}`);
+      });
+
+      content.push("If you need more specific help, please let me know and I'll connect you with a support agent.");
       const botMessage = await model.addMessage({
         chatId: message.chatId,
-        content: content,
+        content: content.join('\n\n'),
         senderType: 'bot',
       });
 
-      socket.emit('chat_message', {
-        chatId: botMessage.chat_id,
-        ticketId: botMessage.ticket_id,
-        senderType: botMessage.sender_type,
-        content: botMessage.content,
-        senderId: botMessage.sender_id,
-        timestamp: new Date().toISOString(),
+      content.forEach((c) => {
+        socket.emit('chat_message', messagePlaceholder({ ...botMessage, content: c }));
       });
     } else {
       await suggestTicketCreation(io, socket, message);
@@ -140,10 +159,7 @@ async function notifySupportMember(io, socket, message) {
       senderType: 'bot',
     });
 
-    socket.emit('chat_message', {
-      ...systemMessage,
-      timestamp: new Date().toISOString(),
-    });
+    socket.emit('chat_message', messagePlaceholder(systemMessage));
 
     // Notify support about new chat
     io.to('support').emit('new_chat', {
@@ -167,14 +183,7 @@ async function suggestTicketCreation(io, socket, message) {
       senderType: 'bot',
     });
 
-    socket.emit('chat_message', {
-      chatId: suggestTicket.chat_id,
-      ticketId: suggestTicket.ticket_id,
-      senderType: suggestTicket.sender_type,
-      content: suggestTicket.content,
-      senderId: suggestTicket.sender_id,
-      timestamp: new Date().toISOString(),
-    });
+    socket.emit('chat_message', messagePlaceholder(suggestTicket));
 
     // Listen for user's response to ticket suggestion
     const handleTicketResponse = async (response) => {
@@ -221,7 +230,10 @@ async function handlePickChat(io, socket, chatId) {
 
     // Get chat history
     const chatMsgHistory = await model.getChatMsgHistory(chat_id);
-    socket.emit('chat_history', chatMsgHistory);
+    socket.emit(
+      'chat_history',
+      chatMsgHistory.map((msg) => messagePlaceholder(msg))
+    );
 
     // System message about support joining
     const systemMessage = await model.addMessage({
@@ -231,22 +243,37 @@ async function handlePickChat(io, socket, chatId) {
     });
 
     // Broadcast system message
-    io.to(`chat:${chatId}`).emit('chat_message', {
-      ...systemMessage,
-      timestamp: new Date().toISOString(),
-    });
+    io.to(`chat:${chatId}`).emit('chat_message', messagePlaceholder(systemMessage));
 
     // Update other support members
-    const activeChats = await model.getActiveSupportChats();
+    const activeChats = await model.getActiveSupportChats(parseInt(socket.userId));
+    socket.emit(
+      'active_chats',
+      activeChats.map((c) => chatPlaceholder(c))
+    );
     socket.broadcast.to('support').emit(
       'active_chats',
-      activeChats.filter((c) => c.chat_id !== chat_id)
+      activeChats.map((c) => chatPlaceholder(c))
     );
 
     // Update chat status
     await model.updateChatStatus(chat_id, CHAT_STATUS.IN_PROGRESS);
   } catch (error) {
     throw new Error('Pick chat handler failed: ' + error.message);
+  }
+}
+
+async function handleChatHistory(io, socket, chatId) {
+  try {
+    const chat_id = parseInt(chatId);
+    // Get chat history
+    const chatMsgHistory = await model.getChatMsgHistory(chat_id);
+    socket.emit(
+      'chat_history',
+      chatMsgHistory.map((msg) => messagePlaceholder(msg))
+    );
+  } catch (error) {
+    throw new Error('Chat history handler failed: ' + error.message);
   }
 }
 
@@ -266,10 +293,7 @@ async function handleChatClosed(io, socket, chatId) {
     });
 
     // Broadcast closing message
-    io.to(`chat:${chatId}`).emit('chat_message', {
-      ...systemMessage,
-      timestamp: new Date().toISOString(),
-    });
+    io.to(`chat:${chatId}`).emit('chat_message', messagePlaceholder(systemMessage));
 
     // Update chat status
     await model.updateChatStatus(chatId, CHAT_STATUS.CLOSED);
@@ -279,18 +303,32 @@ async function handleChatClosed(io, socket, chatId) {
 
     // Update support's active chats list
     const activeChats = await model.getActiveSupportChats();
-    io.to('support').emit('active_chats', activeChats);
+    io.to('support').emit(
+      'active_chats',
+      activeChats.map((c) => chatPlaceholder(c))
+    );
   } catch (error) {
     throw new Error('Close chat handler failed: ' + error.message);
   }
 }
 
-async function handleDisconnection(io, socket) {}
+async function handleDisconnection(io, socket) {
+  try {
+    if (socket.userType === 'support') {
+      const user_id = parseInt(socket.userId);
+      await model.disconnectSupport(user_id);
+    } else {
+    }
+  } catch (error) {
+    throw new Error('Disconnect handler failed: ' + error.message);
+  }
+}
 
 module.exports = {
   handleConnection,
   handleMessage,
   handlePickChat,
+  handleChatHistory,
   handleChatClosed,
   handleDisconnection,
 };

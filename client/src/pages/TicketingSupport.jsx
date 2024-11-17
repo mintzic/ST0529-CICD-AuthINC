@@ -1,290 +1,83 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Pagination from "../Common/Components/Pagination";
-import TicketFormModal from "../Common/Components/TicketFormModal";
-
 import { io } from "socket.io-client";
-import {
-  Clock,
-  Filter,
-  CheckCircle2,
-  AlertCircle,
-  Clock4,
-  UserCircle2,
-  Inbox,
-  MessageSquare,
-  PlusCircle,
-} from "lucide-react";
+import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, PlusCircle } from "lucide-react";
 
-const TicketingSupport = () => {
+const TicketingSupport = ({ token }) => {
   // dummy data
   const [tickets, setTickets] = useState([
-    {
-      id: 1,
-      title: "Cannot access chats",
-      status: "open",
-      priority: "high",
-      customer: "John Doe",
-      created: "2024-11-05",
-      lastUpdate: "2024-11-05",
-      category: "chats Access",
-      description:
-        "User reported inability to log in despite correct credentials",
-      conversation: [
-        {
-          sender: "user",
-          message: "Hello, I can't log in to my chats.",
-          timestamp: "2024-11-05 10:00",
-        },
-        {
-          sender: "support",
-          message: "Could you try resetting your password?",
-          timestamp: "2024-11-05 10:05",
-        },
-        {
-          sender: "user",
-          message: "I tried, but it didn’t work.",
-          timestamp: "2024-11-05 10:10",
-        },
-      ],
-    },
-    {
-      id: 2,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-      conversation: [
-        {
-          sender: "user",
-          message: "Could you add a dark mode option?",
-          timestamp: "2024-11-04 15:30",
-        },
-        {
-          sender: "support",
-          message: "We’ll consider it for the next update.",
-          timestamp: "2024-11-04 15:35",
-        },
-      ],
-    },
-    {
-      id: 3,
-      title: "Payment failed",
-      status: "resolved",
-      priority: "high",
-      customer: "Bob Wilson",
-      created: "2024-11-03",
-      lastUpdate: "2024-11-05",
-      category: "Billing",
-      description: "Payment transaction failed multiple times",
-      conversation: [
-        {
-          sender: "user",
-          message: "My payment isn’t going through.",
-          timestamp: "2024-11-03 09:00",
-        },
-        {
-          sender: "support",
-          message: "Can you provide the error message?",
-          timestamp: "2024-11-03 09:05",
-        },
-        {
-          sender: "user",
-          message: "It says ‘transaction failed.’",
-          timestamp: "2024-11-03 09:10",
-        },
-        {
-          sender: "support",
-          message: "We’ll look into this issue.",
-          timestamp: "2024-11-03 09:15",
-        },
-      ],
-    },
-    {
-      id: 4,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-      conversation: [
-        {
-          sender: "user",
-          message: "Could you add a dark mode option?",
-          timestamp: "2024-11-04 15:30",
-        },
-        {
-          sender: "support",
-          message: "We’ll consider it for the next update.",
-          timestamp: "2024-11-04 15:35",
-        },
-      ],
-    },
-    {
-      id: 5,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-      conversation: [
-        {
-          sender: "user",
-          message: "Could you add a dark mode option?",
-          timestamp: "2024-11-04 15:30",
-        },
-        {
-          sender: "support",
-          message: "We’ll consider it for the next update.",
-          timestamp: "2024-11-04 15:35",
-        },
-      ],
-    },
-    {
-      id: 6,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-      conversation: [
-        {
-          sender: "user",
-          message: "Could you add a dark mode option?",
-          timestamp: "2024-11-04 15:30",
-        },
-        {
-          sender: "support",
-          message: "We’ll consider it for the next update.",
-          timestamp: "2024-11-04 15:35",
-        },
-      ],
-    },
-    {
-      id: 7,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-      conversation: [
-        {
-          sender: "user",
-          message: "Could you add a dark mode option?",
-          timestamp: "2024-11-04 15:30",
-        },
-        {
-          sender: "support",
-          message: "We’ll consider it for the next update.",
-          timestamp: "2024-11-04 15:35",
-        },
-      ],
-    },
-    {
-      id: 8,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-      conversation: [
-        {
-          sender: "user",
-          message: "Could you add a dark mode option?",
-          timestamp: "2024-11-04 15:30",
-        },
-        {
-          sender: "support",
-          message: "We’ll consider it for the next update.",
-          timestamp: "2024-11-04 15:35",
-        },
-      ],
-    },
-    {
-      id: 9,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-      conversation: [
-        {
-          sender: "user",
-          message: "Could you add a dark mode option?",
-          timestamp: "2024-11-04 15:30",
-        },
-        {
-          sender: "support",
-          message: "We’ll consider it for the next update.",
-          timestamp: "2024-11-04 15:35",
-        },
-      ],
-    },
-    {
-      id: 10,
-      title: "Feature request: Dark mode",
-      status: "in-progress",
-      priority: "medium",
-      customer: "Jane Smith",
-      created: "2024-11-04",
-      lastUpdate: "2024-11-05",
-      category: "Feature Request",
-      description: "Customer requesting dark mode implementation",
-      conversation: [
-        {
-          sender: "user",
-          message: "Could you add a dark mode option?",
-          timestamp: "2024-11-04 15:30",
-        },
-        {
-          sender: "support",
-          message: "We’ll consider it for the next update.",
-          timestamp: "2024-11-04 15:35",
-        },
-      ],
-    },
+    // {
+    //   id: 1,
+    //   title: "Cannot access chats",
+    //   status: "open",
+    //   priority: "high",
+    //   customer: "John Doe",
+    //   created: "2024-11-05",
+    //   lastUpdate: "2024-11-05",
+    //   category: "chats Access",
+    //   description: "User reported inability to log in despite correct credentials",
+    //   conversation: [
+    //     {
+    //       sender: "user",
+    //       message: "Hello, I can't log in to my chats.",
+    //       timestamp: "2024-11-05 10:00",
+    //     },
+    //     {
+    //       sender: "support",
+    //       message: "Could you try resetting your password?",
+    //       timestamp: "2024-11-05 10:05",
+    //     },
+    //     {
+    //       sender: "user",
+    //       message: "I tried, but it didn’t work.",
+    //       timestamp: "2024-11-05 10:10",
+    //     },
+    //   ],
+    // },
+    // {
+    //   ticketId: 1,
+    //   chatId: 1,
+    //   title: "dfasfda",
+    //   description: "sdfasfd",
+    //   email: "fdasfads",
+    //   priority: "fdadsf",
+    //   status: "sfdasdf",
+    //   assignedTo: 1,
+    //   createdAt: "dsaf",
+    //   updatedAt: "dsfasdf",
+    //   resolvedAt: "ffsda",
+    // },
   ]);
-
+  // const [ticketMessage, setTicketMessage] = useState([
+  //   {
+  //     chatId: 1,
+  //     ticketId: 2,
+  //     contentId: 1,
+  //     content: "dfas",
+  //     senderType: "bot",
+  //     senderId: 2,
+  //     timestamp: "dfsafsa"
+  //   },
+  // ]);
   const [selectedFilter, setSelectedFilter] = useState("all");
-  const [showModal, setShowModal] = useState(false);
+  // const [showModal, setShowModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-  const [newTicket, setNewTicket] = useState({
-    title: "",
-    status: "open",
-    priority: "low",
-    customer: "",
-    created: new Date().toISOString().split("T")[0],
-    category: "",
-    description: "",
-  });
+  // const [newTicket, setNewTicket] = useState({
+  //   title: "",
+  //   status: "open",
+  //   priority: "low",
+  //   customer: "",
+  //   created: new Date().toISOString().split("T")[0],
+  //   category: "",
+  //   description: "",
+  // });
   const socketRef = useRef(null);
   const navigate = useNavigate();
 
-  const ticket = location.state;
-  const currentTicket = ticket || {};
+  // const ticket = location.state;
+  // const currentTicket = ticket || {};
 
   const [currentPage, setCurrentPage] = useState(1);
   const ticketsPerPage = 5;
@@ -293,71 +86,61 @@ const TicketingSupport = () => {
     // initialize Socket.IO with authentication
     socketRef.current = io("http://localhost:3000", {
       auth: {
-        token: "your_admin_token",
-        sessionId: localStorage.getItem("admin_sessionId"),
+        token,
       },
     });
 
     // handle connection
     socketRef.current.on("connect", () => {
-      console.log("Connected to Socket.IO server");
+      console.log("Connected to TicketSupport Socket.IO server");
     });
 
     // handle chat updates
-    socketRef.current.on("chat_updated", (updatedChat) => {
-      // update the tickets state with the new chat data
-      setTickets((prevTickets) => {
-        const updatedTickets = prevTickets.map((ticket) => {
-          if (ticket.id === updatedChat.id) {
-            return updatedChat;
-          }
-          return ticket;
-        });
-        return updatedTickets;
-      });
+    socketRef.current.on("all_tickets", (tickets) => {
+      console.log("Received All Tickets", tickets);
+      setTickets(tickets);
     });
 
-    // handle chat deletion
-    socketRef.current.on("chat_deleted", (chatId) => {
-      // remove the deleted chat from the tickets state
-      setTickets((prevTickets) =>
-        prevTickets.filter((ticket) => ticket.id !== chatId)
-      );
-    });
+    // socketRef.current.on("chat_message", (message) => {
+    //   console.log("Received message: ", message);
+    //   setTicketMessage((prev) => [...prev, message]);
+    // });
 
     // cleanup on unmount
     return () => {
       if (socketRef.current) {
+        console.log("Disconnecting from TicketingSupport Socket.IO server");
         socketRef.current.disconnect();
+        socketRef.current = null;
       }
     };
-  }, []);
+  }, [token]);
 
   // ticket creation
-  const handleCreateTicket = () => {
-    const { title, description, customer, category } = newTicket;
-    if (title && description && customer && category) {
-      // add the new ticket and reset the form
-      setTickets([...tickets, { ...newTicket, id: tickets.length + 1 }]);
-      setNewTicket({
-        title: "",
-        status: "open",
-        priority: "low",
-        customer: "",
-        created: new Date().toISOString().split("T")[0],
-        category: "",
-        description: "",
-      });
-      setSuccessMessage("Ticket created successfully!");
-      setErrorMessage("");
-      setShowModal(false);
+  // const handleCreateTicket = () => {
+  //   const { title, description, customer, category } = newTicket;
+  //   if (title && description && customer && category) {
+  //     // add the new ticket and reset the form
+  //     setTickets([...tickets, { ...newTicket, id: tickets.length + 1 }]);
+  //     setNewTicket({
+  //       title: "",
+  //       status: "open",
+  //       priority: "low",
+  //       customer: "",
+  //       created: new Date().toISOString().split("T")[0],
+  //       category: "",
+  //       description: "",
+  //     });
+  //     setSuccessMessage("Ticket created successfully!");
+  //     setErrorMessage("");
+  //     setShowModal(false);
 
-      // remove the success message after 30 seconds
-      setTimeout(() => setSuccessMessage(""), 30000);
-    } else {
-      setErrorMessage("Please fill in all required fields.");
-    }
-  };
+  //     // remove the success message after 30 seconds
+  //     setTimeout(() => setSuccessMessage(""), 30000);
+  //   } else {
+  //     setErrorMessage("Please fill in all required fields.");
+  //   }
+  // };
 
   // used for color
   const getStatusColor = (status) => {
@@ -386,36 +169,29 @@ const TicketingSupport = () => {
 
   const indexOfLastTicket = currentPage * ticketsPerPage;
   const indexOfFirstTicket = indexOfLastTicket - ticketsPerPage;
-  const currentTickets = filteredTickets.slice(
-    indexOfFirstTicket,
-    indexOfLastTicket
-  );
+  const currentTickets = filteredTickets.slice(indexOfFirstTicket, indexOfLastTicket);
 
   const stats = {
     total: tickets.length,
-    open: tickets.filter((t) => t.status === "open").length,
-    inProgress: tickets.filter((t) => t.status === "in-progress").length,
-    resolved: tickets.filter((t) => t.status === "resolved").length,
+    open: tickets.filter((t) => t.status === "TICKET_OPEN").length,
+    inProgress: tickets.filter((t) => t.status === "TICKET_IN_PROGRESS").length,
+    resolved: tickets.filter((t) => t.status === "TICKET_RESOLVED").length,
   };
 
   const handlePageChange = (pageNumber) => {
     setCurrentPage(pageNumber);
   };
 
-  const handleModalSubmit = (formData) => {
-    console.log("Form submitted:", formData);
-  };
+  // const handleModalSubmit = (formData) => {
+  //   console.log("Form submitted:", formData);
+  // };
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {/* success Message */}
-      {successMessage && (
-        <div className="bg-green-100 text-green-700 p-4 rounded-lg">
-          {successMessage}
-        </div>
-      )}
+      {successMessage && <div className="bg-green-100 text-green-700 p-4 rounded-lg">{successMessage}</div>}
 
-      <div className="fixed bottom-8 right-8">
+      {/* <div className="fixed bottom-8 right-8">
         <button
           onClick={() => setShowModal(true)}
           className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
@@ -423,15 +199,15 @@ const TicketingSupport = () => {
         >
           <PlusCircle className="h-6 w-6" />
         </button>
-      </div>
+      </div> */}
 
       {/* ticket form modal */}
-      <TicketFormModal
+      {/* <TicketFormModal
         isOpen={showModal}
         onClose={() => setShowModal(false)}
         ticket={currentTicket} // Pass the ticket data for editing (or empty data for new)
         onSubmit={handleModalSubmit}
-      />
+      /> */}
 
       {/* stats overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -504,45 +280,29 @@ const TicketingSupport = () => {
         <div className="p-4">
           <div className="space-y-4">
             {currentTickets.map((ticket) => (
-              <div
-                key={ticket.id}
-                className="border rounded-lg p-4 hover:bg-gray-50 transition-colors"
-              >
+              <div key={ticket.ticketId} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
                 <div className="flex justify-between items-center">
                   <div className="flex items-center gap-2">
                     <h3 className="font-medium">{ticket.title}</h3>
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(
-                        ticket.status
-                      )}`}
-                    >
+                    <span className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(ticket.status)}`}>
                       {ticket.status}
                     </span>
-                    <span
-                      className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(
-                        ticket.priority
-                      )}`}
-                    >
+                    <span className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(ticket.priority)}`}>
                       {ticket.priority}
                     </span>
                   </div>
 
                   <button
-                    onClick={() =>
-                      navigate(`/td/${ticket.id}`, { state: ticket })
-                    }
+                    onClick={() => navigate(`/td/${ticket.ticketId}`, { state: ticket, token: token })}
                     className="bg-blue-500 hover:bg-blue-600 text-white rounded-full px-3 py-1"
                   >
                     View Details
                   </button>
                 </div>
                 <p className="text-gray-600">{ticket.description}</p>
-                <p className="text-sm text-gray-500">
-                  Customer: {ticket.customer}
-                </p>
-                <p className="text-sm text-gray-500">
-                  Last Updated: {ticket.lastUpdate}
-                </p>
+                <p className="text-sm text-gray-500">CustomerId: {ticket.chatId}</p>
+                <p className="text-sm text-gray-500">TicketId: {ticket.ticketId}</p>
+                <p className="text-sm text-gray-500">Last Updated: {ticket.updatedAt}</p>
               </div>
             ))}
           </div>

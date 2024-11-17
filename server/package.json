@@ -3,9 +3,8 @@
   "version": "1.0.0",
   "main": "server.js",
   "scripts": {
+    "start": "node server.js",
     "dev": "nodemon server.js",
-    "start": "npm run test && node server.js",
-    "test": "playwright test",
     "build": "prisma generate",
     "eslint": "eslint .",
     "format": "prettier --write .",
@@ -46,6 +45,7 @@
     "cross-env": "^7.0.3",
     "eslint": "^9.14.0",
     "globals": "^15.11.0",
+    "jest": "^29.7.0",
     "nodemon": "^3.1.7",
     "prettier": "^3.3.3",
     "prisma": "^5.22.0"
