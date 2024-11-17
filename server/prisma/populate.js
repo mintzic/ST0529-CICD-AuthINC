@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const { PrismaClient } = require("@prisma/client");
 const prisma = new PrismaClient();
 
@@ -163,83 +165,80 @@ async function createManyTasks() {
 }
 
 async function createChats() {
-  const chats = await prisma.um_chat.createMany({
-    data: [
-      {
-        chat_id: 1,
-        user_id: 3,
-        site_id: 1,
-        support_id: 1,
-        status_id: 2,
-        socket_id: 'socket123',
-        created_at: new Date(),
-        updated_at: new Date()
-      },
-      {
-        chat_id: 2,
-        user_id: 3,
-        site_id: 2,
-        support_id: 1,
-        status_id: 3,
-        socket_id: 'socket124',
-        created_at: new Date(),
-        updated_at: new Date()
-      },
-      {
-        chat_id: 3,
-        user_id: 5,
-        site_id: 1,
-        status_id: 1,
-        created_at: new Date(),
-        updated_at: new Date()
-      }
-    ]
-  });
-  console.log("Chats added successfully", chats);
+    const chats = await prisma.um_chat.createMany({
+      data: [
+        {
+          user_id: 3,
+          site_id: 1,
+          support_id: 1,
+          status_id: 2,
+          socket_id: 'socket123',
+          created_at: new Date(),
+          updated_at: new Date()
+        },
+        {
+          user_id: 3,
+          site_id: 2,
+          support_id: 1,
+          status_id: 3,
+          socket_id: 'socket124',
+          created_at: new Date(),
+          updated_at: new Date()
+        },
+        {
+          user_id: 3,
+          site_id: 1,
+          status_id: 1,
+          created_at: new Date(),
+          updated_at: new Date()
+        }
+      ]
+    });
+    console.log("Chats added successfully", chats);
 }
 
 async function createChatMessages() {
-  const messages = await prisma.um_chat_message.createMany({
-    data: [
-      {
-        chat_id: 1,
-        sender_type: 'user',
-        sender_id: 3,
-        content: 'Hi, I need help with my account',
-        created_at: new Date()
-      },
-      {
-        chat_id: 1,
-        sender_type: 'support',
-        sender_id: 1,
-        content: 'Hello! How can I assist you today?',
-        created_at: new Date()
-      },
-      {
-        chat_id: 2,
-        sender_type: 'user',
-        sender_id: 4,
-        content: 'Having issues with login',
-        created_at: new Date()
-      },
-      {
-        chat_id: 2,
-        sender_type: 'support',
-        sender_id: 2,
-        content: 'Let me check that for you',
-        created_at: new Date()
-      }
-    ]
-  });
-  console.log("Chat messages added successfully", messages);
-}
+    const messages = await prisma.um_chat_message.createMany({
+      data: [
+        {
+          chat_id: 7,
+          sender_type: 'user',
+          sender_id: 3,
+          content: 'Hi, I need help with my account',
+          created_at: new Date()
+        },
+        {
+          chat_id: 7,
+          sender_type: 'support',
+          sender_id: 1,
+          content: 'Hello! How can I assist you today?',
+          created_at: new Date()
+        },
+        {
+          chat_id: 7,
+          sender_type: 'user',
+          sender_id: 3,
+          content: 'Having issues with login',
+          created_at: new Date()
+        },
+        {
+          chat_id: 8,
+          sender_type: 'support',
+          sender_id: 2,
+          content: 'Let me check that for you',
+          created_at: new Date()
+        }
+      ]
+    });
+    console.log("Chat messages added successfully", messages);
+  }
 
 async function createChatTickets() {
   const tickets = await prisma.um_chat_ticket.createMany({
     data: [
       {
         ticket_uuid: "TICKET-" + Math.random().toString(36).substring(2, 10), 
-        chat_id: 1,
+        chat_id: 7,
         email: "user1@example.com", 
         title: 'Account Access Issue',
         description: 'Customer unable to access account settings',
@@ -251,7 +250,7 @@ async function createChatTickets() {
       },
       {
         ticket_uuid: "TICKET-" + Math.random().toString(36).substring(2, 10), 
-        chat_id: 2,
+        chat_id: 8,
         email: "user2@example.com", 
         title: 'Login Problem',
         description: 'Customer reporting login failures',
@@ -269,7 +268,7 @@ async function createFaqs() {
   const faqs = await prisma.um_faq.createMany({
     data: [
       {
-        site_id: 1,
+        site_id: 4,
         question: 'How do I reset my password?',
         answer: 'Click on the "Forgot Password" link on the login page...',
         keywords: ['password', 'reset', 'login'],
@@ -279,7 +278,7 @@ async function createFaqs() {
         updated_at: new Date()
       },
       {
-        site_id: 1,
+        site_id: 4,
         question: 'Where can I find my order history?',
         answer: 'You can find your order history in your account dashboard...',
         keywords: ['order', 'history', 'purchase'],
@@ -293,62 +292,120 @@ async function createFaqs() {
   console.log("FAQs added successfully", faqs);
 }
 async function createTicketAssets() {
+   
+    const existingMessageIds = await prisma.um_chat_message.findMany({
+        select: { 
+            message_id: true 
+        }
+    });
+
+    const messageIdSet = new Set(existingMessageIds.map(msg => msg.message_id)); 
+
+
     const assets = await prisma.um_ticket_asset.createMany({
       data: [
         {
-          message_id: 1,
+          message_id: messageIdSet.has(1) ? 1 : null, 
+
           file_name: "screenshot.png",
           file_type: "image/png",
           file_size: 256000,
           uploaded_at: new Date()
         },
         {
-          message_id: 2,
+          message_id: messageIdSet.has(2) ? 2 : null, 
+
           file_name: "error_log.txt",
           file_type: "text/plain",
           file_size: 1024,
           uploaded_at: new Date()
         },
         {
-          message_id: 3,
+          message_id: messageIdSet.has(3) ? 3 : null, 
+
           file_name: "system_report.pdf",
           file_type: "application/pdf",
           file_size: 512000,
           uploaded_at: new Date()
         }
-      ]
+      ].filter(asset => asset.message_id !== null) 
+
     });
     console.log("Ticket assets added successfully", assets);
-  }
+}
 
+async function addTasksToQueue() {
+    // Retrieve the status IDs for 'completed' and 'failed' statuses
+    const completedStatus = await prisma.um_status.findUnique({
+      where: { status_name: "Completed" },
+    });
+  
+    const failedStatus = await prisma.um_status.findUnique({
+      where: { status_name: "Failed" },
+    });
+  
+    const tasks = [
+      {
+        task_id: 1, 
+
+        user_id: null, 
+
+        record_id: null, 
+
+        status_id: completedStatus.status_id,
+        payload: { message: "Task completed successfully" }, 
+
+      },
+      {
+        task_id: 2, 
+
+        user_id: null, 
+
+        record_id: null, 
+
+        status_id: failedStatus.status_id,
+        payload: { message: "Task failed" }, 
+
+      },
+    ];
+  
+    
+
+    const taskQueueEntries = await prisma.um_task_queue.createMany({
+      data: tasks,
+    });
+  
+    console.log("Tasks added to queue successfully", taskQueueEntries);
+  }
 
 async function main() {
   try {
     // 1. Basic setup - no dependencies
-    await addStatus();  // Creates statuses first as many tables depend on status_id
+    // await addStatus();  // Creates statuses first as many tables depend on status_id
     
-    // 2. Core entities
-    await addUsers();   // Depends on status
-    await createManySites();  // Depends on status
+    // // 2. Core entities
+    // await addUsers();   // Depends on status
+    // await createManySites();  // Depends on status
     
-    // 3. Role and Permission setup
-    await createManyRoles();        // Independent
-    await createManyPermissions();   // Independent
-    await createManyRolePermissions(); // Depends on roles and permissions
+    // // 3. Role and Permission setup
+    // await createManyRoles();        // Independent
+    // await createManyPermissions();   // Independent
+    // await createManyRolePermissions(); // Depends on roles and permissions
     
-    // 4. Complex relationships
-    await createManySiteRolePermissions(); // Depends on users, sites, and role_permissions
+    // // 4. Complex relationships
+    // await createManySiteRolePermissions(); // Depends on users, sites, and role_permissions
     
-    // 5. Additional features
-    await createManyTasks();  // Depends on users
+    // // 5. Additional features
+    // await createManyTasks();  // Depends on users
     
     // 6. Chat related (optional)
     await createChats();          // Depends on users, sites, status
     await createChatMessages();   // Depends on chats, users
     await createChatTickets();    // Depends on chats, users, status
-     await createTicketAssets();
+    //  await createTicketAssets();
     // 7. Other features
     await createFaqs();  // Depends on sites, status
+    // await addTasksToQueue();
 
     console.log('All data seeded successfully');
   } catch (error) {
