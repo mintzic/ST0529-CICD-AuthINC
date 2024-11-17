@@ -1,14 +1,16 @@
 {
   "name": "authinc-group2",
   "version": "1.0.0",
-  "description": "[![Open in Codespaces](https://classroom.github.com/assets/launch-codespace-2972f46106e565e64193e422d61a12cf1da4916b45550586e14ef0a7c637dd04.svg)](https://classroom.github.com/open-in-codespaces?assignment_repo_id=15359563)",
-  "main": "index.js",
-  "scripts": {},
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:client && npm run test:server && npm run test:report",
+    "test:client": "cd client && npm run test",
+    "test:server": "cd server && npm run test",
+    "test:report": "node scripts/merge-reports.js",
+    "test:view-report": "npx http-server test-reports/combined -o"
+  },
   "devDependencies": {
-    "@playwright/test": "^1.48.2",
-    "@types/node": "^22.9.0"
+    "http-server": "^14.1.1",
+    "playwright-merge-html-reports": "^0.2.8"
   }
 }

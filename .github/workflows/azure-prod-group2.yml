@@ -7,7 +7,6 @@ on:
 
 env:
   AZURE_WEBAPP_NAME: authinc-group2
-  AZURE_WEBAPP_PACKAGE_PATH: "server"
   NODE_VERSION: "20.x"
 
 permissions:
@@ -16,9 +15,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
 
     steps:
       - uses: actions/checkout@v4
@@ -28,19 +24,22 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: "npm"
-          cache-dependency-path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}/package-lock.json
+          cache-dependency-path: server/package-lock.json
 
       - name: npm install, build, and test
+        working-directory: server
         run: |
           npm ci
           npm run build --if-present
           npm run test --if-present
 
       - name: Upload artifact for deployment job
-        uses: actions/upload-artifact@v4 # Updated to v4
+        uses: actions/upload-artifact@v4
         with:
-          name: node-app
-          path: ${{ env.AZURE_WEBAPP_PACKAGE_PATH }}
+          name: server-app
+          path: |
+            server/*
+            !server/node_modules/
           if-no-files-found: error
 
   deploy-production:
@@ -54,9 +53,9 @@ jobs:
 
     steps:
       - name: Download artifact from build job
-        uses: actions/download-artifact@v4 # Updated to v4
+        uses: actions/download-artifact@v4
         with:
-          name: node-app
+          name: server-app
           path: .
 
       - name: "Deploy to Azure WebApp (Production)"

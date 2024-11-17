@@ -1,0 +1,31 @@
+# Test files
+**/tests/**
+**/*.spec.js
+**/*.spec.ts
+**/*.spec.jsx
+**/*.spec.tsx
+**/*.test.js
+**/*.test.ts
+**/*.test.jsx
+**/*.test.tsx
+**/test/**
+**/tests/**
+**/e2e/**
+**/__tests__/**
+
+# Test setup files
+**/test-setup.js
+**/setup-tests.js
+**/jest.setup.js
+**/playwright.config.ts
+**/playwright.config.js
+**/*.config.test.js
+
+# Test reports and coverage
+**/coverage/**
+**/test-reports/**
+**/playwright-report/**
+**/test-results/**
+
+# Node modules
+node_modules/
