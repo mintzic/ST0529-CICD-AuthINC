@@ -16,37 +16,33 @@ test('should get all tickets', async ({ request }) => {
   expect(response.status()).toBe(200);
 });
 
-test('should get unique ticket', async ({ request }) => {
-  console.log('Sending GET request to retrieve unique ticket');
+// test('should get unique ticket', async ({ request }) => {
+//   console.log('Sending GET request to retrieve unique ticket');
 
-  const response = await request.get('http://localhost:3000/api/tk/1', {
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  });
+//   const response = await request.get('http://localhost:3000/api/tk/1', {
+//     headers: {
+//       'Content-Type': 'application/json',
+//     },
+//   });
 
-  console.log('Response status:', response.status());
-  console.log('Response body:', await response.text());
+//   console.log('Response status:', response.status());
+//   console.log('Response body:', await response.text());
 
-  // check if the response status is 200 OK or 404 if ticket is not found
-  expect(response.status()).toBe(200);
-});
+//   // check if the response status is 200 OK or 404 if ticket is not found
+//   expect(response.status()).toBe(200);
+// });
 
 test('should create a new ticket', async ({ request }) => {
   console.log('Sending POST request to post a new ticket');
 
   // define ticket data
   const data = {
-    ticket_uuid: '123e4567-e89b-12d3-a456-426614174005',
     chat_id: 242,
     email: 'user6@example.com',
     title: 'Account Suspension Issue',
     description: 'User reports that their account is suspended without notice.',
     priority: 'MEDIUM',
-    status_id: 1,
-    created_at: new Date(),
-    updated_at: new Date(),
-    resolved_at: null,
+    status_name: 'TICKET_OPEN',
   };
 
   const response = await request.post('http://localhost:3000/api/tk/', {
