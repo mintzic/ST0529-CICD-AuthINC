@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  AZURE_WEBAPP_NAME: authinc-fork-prod
+  AZURE_WEBAPP_NAME: authinc-fork-dev
   NODE_VERSION: '20.x'
 
 permissions:
