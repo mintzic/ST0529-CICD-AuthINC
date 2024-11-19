@@ -10,6 +10,7 @@ const ChatSupport = ({ token }) => {
   const [notification, setNotification] = useState(null);
   const [sessionInfo, setSessionInfo] = useState(null);
   const socketRef = useRef(null);
+  const messagesEndRef = useRef(null);
 
   // Connect to socket when chat is opened
   useEffect(() => {
@@ -56,6 +57,13 @@ const ChatSupport = ({ token }) => {
       }
     };
   }, [isOpen, token]);
+
+  useEffect(() => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages]);
+
 
   const showNotification = (message) => {
     setNotification(message);
@@ -135,6 +143,7 @@ const ChatSupport = ({ token }) => {
     return (
       <div className={`p-3 rounded-3xl max-w-[75%] shadow-sm ${bubbleClass}`} style={borderStyle}>
         {msg.content}
+        <div ref={messagesEndRef} />
       </div>
     );
   };
