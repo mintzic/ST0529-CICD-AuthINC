@@ -6,6 +6,7 @@ module.exports.deleteChat = async (chat_id) => {
     const chat = await prisma.um_support_chat.delete({ where: { chat_id } });
     return chat;
   } catch (error) {
+    console.error('Error deleteChat: ', error);
     throw error;
   }
 };
@@ -19,6 +20,7 @@ module.exports.getUserData = async (user_id) => {
     });
     return userData;
   } catch (error) {
+    console.error('Error getUserData: ', error);
     throw error;
   }
 };
@@ -37,11 +39,12 @@ module.exports.disconnectSupport = async (user_id) => {
       },
     });
   } catch (error) {
+    console.error('Error disconnectSupport: ', error);
     throw error;
   }
 };
 
-module.exports.updateChatStatus = async (chat_id, status_name) => {
+module.exports.updateChatStatus = async (chat_id, user_id, status_name) => {
   try {
     const status = await getOrCreateStatus(status_name);
 
@@ -224,12 +227,33 @@ module.exports.addMessage = async ({ chatId, senderId, ticketId, content, sender
     throw error;
   }
 };
+
 module.exports.getChatById = async (chat_id) => {
   try {
     const chat = await prisma.um_chat.findFirst({ where: { chat_id } });
     return chat;
   } catch (error) {
     console.error('Error getChatByID: ', error);
+    throw error;
+  }
+};
+
+// For client
+module.exports.getChatByUserId = async (user_id) => {
+  try {
+    const user = !isNaN(user_id) ? parseInt(user_id) : null;
+    const socket = typeof user_id === 'string' ? user_id : null;
+
+    const chat = await prisma.um_chat.findFirst({
+      where: {
+        ...(user && { user_id: user }),
+        ...(socket && { socket_id: socket }),
+      },
+    });
+
+    return chat;
+  } catch (error) {
+    console.error('Error getChatByUserId', error);
     throw error;
   }
 };
@@ -272,10 +296,8 @@ module.exports.findMatchingFAQs = async (site_id, content) => {
     // Process and match FAQs
     const matchedFaqs = faqs
       .map((faq) => {
-        // Ensure keywords is an array and properly formatted
         const keywordArray = Array.isArray(faq.keywords) ? faq.keywords : [];
 
-        // Calculate match score based on keywords and content
         const matchCount = keywordArray.reduce((count, keyword) => {
           if (typeof keyword === 'string' && messageLower.includes(keyword.toLowerCase())) {
             return count + 1;
@@ -309,7 +331,7 @@ module.exports.findMatchingFAQs = async (site_id, content) => {
 
     const sortedMatches = matchedFaqs.sort((a, b) => b.matchScore - a.matchScore);
     const highestScore = sortedMatches[0].matchScore;
-    const threshold = highestScore * 0.7; // Consider matches within 70% of best match
+    const threshold = highestScore * 0.7;
 
     const bestMatches = sortedMatches.filter((faq) => faq.matchScore >= threshold).slice(0, 3); // Limit to top 3 matches
 

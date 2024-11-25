@@ -1,7 +1,7 @@
 function messagePlaceholder(message) {
   return {
-    chatId: message.chat_id,
-    ticketId: message.ticket_id,
+    ...(message.ticket_id && { ticketId: message.ticket_id }),
+    ...(message.chat_id && { chatId: message.chat_id }),
     senderType: message.sender_type,
     contentId: message.message_id,
     content: message.content,
