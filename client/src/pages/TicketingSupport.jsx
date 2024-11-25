@@ -2,111 +2,118 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import Pagination from "../Common/Components/Pagination";
 import { io } from "socket.io-client";
-import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, PlusCircle } from "lucide-react";
+import { 
+  Filter, 
+  CheckCircle2, 
+  AlertCircle, 
+  Clock4, 
+  Inbox 
+} from "lucide-react";
+
+const SOCKET_URL = "http://localhost:3000";
+const TICKETS_PER_PAGE = 5;
+
+const TICKET_STATUS = {
+  OPEN: "TICKET_OPEN",
+  IN_PROGRESS: "TICKET_IN_PROGRESS",
+  RESOLVED: "TICKET_RESOLVED"
+};
+
+const StatusCard = ({ title, count, icon: Icon, iconColor }) => (
+  <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-200">
+    <div className="flex items-center justify-between">
+      <div>
+        <p className="text-sm text-gray-600">{title}</p>
+        <p className="text-2xl font-semibold text-gray-800">{count}</p>
+      </div>
+      <Icon className={`h-8 w-8 ${iconColor}`} />
+    </div>
+  </div>
+);
+
+const FilterButton = ({ filter, selectedFilter, onClick }) => (
+  <button
+    onClick={() => onClick(filter)}
+    className={`px-3 py-1.5 rounded-md capitalize transition-colors ${
+      selectedFilter === filter
+        ? "bg-blue-50 text-blue-600 border border-blue-100"
+        : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
+    }`}
+  >
+    {filter}
+  </button>
+);
+
+const TicketCard = ({ ticket, onViewDetails }) => {
+  const getStatusColor = (status) => {
+    const colors = {
+      [TICKET_STATUS.OPEN]: "bg-amber-50 text-amber-600 border border-amber-100",
+      [TICKET_STATUS.IN_PROGRESS]: "bg-blue-50 text-blue-600 border border-blue-100",
+      [TICKET_STATUS.RESOLVED]: "bg-emerald-50 text-emerald-600 border border-emerald-100"
+    };
+    return colors[status] || "bg-gray-50 text-gray-600 border border-gray-200";
+  };
+
+  const getPriorityColor = (priority) => {
+    const colors = {
+      high: "bg-rose-50 text-rose-600 border border-rose-100",
+      medium: "bg-orange-50 text-orange-600 border border-orange-100",
+      low: "bg-teal-50 text-teal-600 border border-teal-100"
+    };
+    return colors[priority] || "bg-gray-50 text-gray-600 border border-gray-200";
+  };
+
+  return (
+    <div className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors">
+      <div className="flex justify-between items-center">
+        <div className="flex items-center gap-2">
+          <h3 className="font-medium text-gray-800">{ticket.title}</h3>
+          <span className={`px-2 py-1 rounded-md text-xs ${getStatusColor(ticket.status)}`}>
+            {ticket.status}
+          </span>
+          <span className={`px-2 py-1 rounded-md text-xs ${getPriorityColor(ticket.priority)}`}>
+            {ticket.priority}
+          </span>
+        </div>
+        <button
+          onClick={() => onViewDetails(ticket)}
+          className="bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-md px-4 py-1.5 
+                   border border-blue-100 transition-colors text-sm font-medium"
+        >
+          View Details
+        </button>
+      </div>
+      <p className="text-gray-600 mt-2">{ticket.description}</p>
+      <div className="mt-3 space-y-1">
+        <p className="text-sm text-gray-500">CustomerId: {ticket.chatId}</p>
+        <p className="text-sm text-gray-500">TicketId: {ticket.ticketId}</p>
+        <p className="text-sm text-gray-500">Last Updated: {ticket.updatedAt}</p>
+      </div>
+    </div>
+  );
+};
 
 const TicketingSupport = ({ token }) => {
-  // dummy data
-  const [tickets, setTickets] = useState([
-    // {
-    //   id: 1,
-    //   title: "Cannot access chats",
-    //   status: "open",
-    //   priority: "high",
-    //   customer: "John Doe",
-    //   created: "2024-11-05",
-    //   lastUpdate: "2024-11-05",
-    //   category: "chats Access",
-    //   description: "User reported inability to log in despite correct credentials",
-    //   conversation: [
-    //     {
-    //       sender: "user",
-    //       message: "Hello, I can't log in to my chats.",
-    //       timestamp: "2024-11-05 10:00",
-    //     },
-    //     {
-    //       sender: "support",
-    //       message: "Could you try resetting your password?",
-    //       timestamp: "2024-11-05 10:05",
-    //     },
-    //     {
-    //       sender: "user",
-    //       message: "I tried, but it didn’t work.",
-    //       timestamp: "2024-11-05 10:10",
-    //     },
-    //   ],
-    // },
-    // {
-    //   ticketId: 1,
-    //   chatId: 1,
-    //   title: "dfasfda",
-    //   description: "sdfasfd",
-    //   email: "fdasfads",
-    //   priority: "fdadsf",
-    //   status: "sfdasdf",
-    //   assignedTo: 1,
-    //   createdAt: "dsaf",
-    //   updatedAt: "dsfasdf",
-    //   resolvedAt: "ffsda",
-    // },
-  ]);
-  // const [ticketMessage, setTicketMessage] = useState([
-  //   {
-  //     chatId: 1,
-  //     ticketId: 2,
-  //     contentId: 1,
-  //     content: "dfas",
-  //     senderType: "bot",
-  //     senderId: 2,
-  //     timestamp: "dfsafsa"
-  //   },
-  // ]);
+  const [tickets, setTickets] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState("all");
-  // const [showModal, setShowModal] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  // const [newTicket, setNewTicket] = useState({
-  //   title: "",
-  //   status: "open",
-  //   priority: "low",
-  //   customer: "",
-  //   created: new Date().toISOString().split("T")[0],
-  //   category: "",
-  //   description: "",
-  // });
+  const [currentPage, setCurrentPage] = useState(1);
   const socketRef = useRef(null);
   const navigate = useNavigate();
 
-  // const ticket = location.state;
-  // const currentTicket = ticket || {};
-
-  const [currentPage, setCurrentPage] = useState(1);
-  const ticketsPerPage = 5;
-
   useEffect(() => {
-    // initialize Socket.IO with authentication
-    socketRef.current = io("http://localhost:3000", {
-      auth: {
-        token,
-      },
+    socketRef.current = io(SOCKET_URL, {
+      auth: { token }
     });
 
-    // handle connection
     socketRef.current.on("connect", () => {
       console.log("Connected to TicketSupport Socket.IO server");
     });
 
-    // handle chat updates
     socketRef.current.on("all_tickets", (tickets) => {
       console.log("Received All Tickets", tickets);
       setTickets(tickets);
     });
 
-    // socketRef.current.on("chat_message", (message) => {
-    //   console.log("Received message: ", message);
-    //   setTicketMessage((prev) => [...prev, message]);
-    // });
-
-    // cleanup on unmount
     return () => {
       if (socketRef.current) {
         console.log("Disconnecting from TicketingSupport Socket.IO server");
@@ -116,205 +123,98 @@ const TicketingSupport = ({ token }) => {
     };
   }, [token]);
 
-  // ticket creation
-  // const handleCreateTicket = () => {
-  //   const { title, description, customer, category } = newTicket;
-  //   if (title && description && customer && category) {
-  //     // add the new ticket and reset the form
-  //     setTickets([...tickets, { ...newTicket, id: tickets.length + 1 }]);
-  //     setNewTicket({
-  //       title: "",
-  //       status: "open",
-  //       priority: "low",
-  //       customer: "",
-  //       created: new Date().toISOString().split("T")[0],
-  //       category: "",
-  //       description: "",
-  //     });
-  //     setSuccessMessage("Ticket created successfully!");
-  //     setErrorMessage("");
-  //     setShowModal(false);
-
-  //     // remove the success message after 30 seconds
-  //     setTimeout(() => setSuccessMessage(""), 30000);
-  //   } else {
-  //     setErrorMessage("Please fill in all required fields.");
-  //   }
-  // };
-
-  // used for color
-  const getStatusColor = (status) => {
-    const colors = {
-      open: "bg-orange-500",
-      "in-progress": "bg-blue-600",
-      resolved: "bg-teal-500",
-      closed: "bg-gray-600",
-    };
-    return colors[status] || "bg-gray-600";
-  };
-
-  const getPriorityColor = (priority) => {
-    const colors = {
-      high: "bg-red-600",
-      medium: "bg-amber-500",
-      low: "bg-lime-500",
-    };
-    return colors[priority] || "bg-gray-600";
-  };
-
-  const filteredTickets = tickets.filter((ticket) => {
-    if (selectedFilter === "all") return true;
-    return ticket.status === selectedFilter;
-  });
-
-  const indexOfLastTicket = currentPage * ticketsPerPage;
-  const indexOfFirstTicket = indexOfLastTicket - ticketsPerPage;
-  const currentTickets = filteredTickets.slice(indexOfFirstTicket, indexOfLastTicket);
-
   const stats = {
     total: tickets.length,
-    open: tickets.filter((t) => t.status === "TICKET_OPEN").length,
-    inProgress: tickets.filter((t) => t.status === "TICKET_IN_PROGRESS").length,
-    resolved: tickets.filter((t) => t.status === "TICKET_RESOLVED").length,
+    open: tickets.filter(t => t.status === TICKET_STATUS.OPEN).length,
+    inProgress: tickets.filter(t => t.status === TICKET_STATUS.IN_PROGRESS).length,
+    resolved: tickets.filter(t => t.status === TICKET_STATUS.RESOLVED).length
   };
 
-  const handlePageChange = (pageNumber) => {
-    setCurrentPage(pageNumber);
-  };
+  const filteredTickets = tickets.filter(ticket => 
+    selectedFilter === "all" ? true : ticket.status === selectedFilter
+  );
 
-  // const handleModalSubmit = (formData) => {
-  //   console.log("Form submitted:", formData);
-  // };
+  const currentTickets = filteredTickets.slice(
+    (currentPage - 1) * TICKETS_PER_PAGE,
+    currentPage * TICKETS_PER_PAGE
+  );
+
+  const handleViewDetails = (ticket) => {
+    navigate(`/td/${ticket.ticketId}`, { 
+      state: ticket, 
+      token: token 
+    });
+  };
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* success Message */}
-      {successMessage && <div className="bg-green-100 text-green-700 p-4 rounded-lg">{successMessage}</div>}
-
-      {/* <div className="fixed bottom-8 right-8">
-        <button
-          onClick={() => setShowModal(true)}
-          className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
-          aria-label="Create or Edit ticket"
-        >
-          <PlusCircle className="h-6 w-6" />
-        </button>
-      </div> */}
-
-      {/* ticket form modal */}
-      {/* <TicketFormModal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        ticket={currentTicket} // Pass the ticket data for editing (or empty data for new)
-        onSubmit={handleModalSubmit}
-      /> */}
-
       {/* stats overview */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Total Tickets</p>
-              <p className="text-2xl font-bold">{stats.total}</p>
-            </div>
-            <Inbox className="h-8 w-8 text-blue-500" />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Open</p>
-              <p className="text-2xl font-bold">{stats.open}</p>
-            </div>
-            <AlertCircle className="h-8 w-8 text-yellow-500" />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">In Progress</p>
-              <p className="text-2xl font-bold">{stats.inProgress}</p>
-            </div>
-            <Clock4 className="h-8 w-8 text-blue-500" />
-          </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-gray-500">Resolved</p>
-              <p className="text-2xl font-bold">{stats.resolved}</p>
-            </div>
-            <CheckCircle2 className="h-8 w-8 text-green-500" />
-          </div>
-        </div>
+        <StatusCard 
+          title="Total Tickets" 
+          count={stats.total} 
+          icon={Inbox} 
+          iconColor="text-indigo-500" 
+        />
+        <StatusCard 
+          title="Open" 
+          count={stats.open} 
+          icon={AlertCircle} 
+          iconColor="text-amber-500" 
+        />
+        <StatusCard 
+          title="In Progress" 
+          count={stats.inProgress} 
+          icon={Clock4} 
+          iconColor="text-sky-500" 
+        />
+        <StatusCard 
+          title="Resolved" 
+          count={stats.resolved} 
+          icon={CheckCircle2} 
+          iconColor="text-emerald-500" 
+        />
       </div>
 
       {/* filters */}
       <div className="flex items-center gap-2">
-        <Filter className="h-5 w-5" />
+        <Filter className="h-5 w-5 text-gray-500" />
         <div className="space-x-2">
-          {["all", "open", "in-progress", "resolved"].map((filter) => (
-            <button
+          {["all", "open", "in-progress", "resolved"].map(filter => (
+            <FilterButton
               key={filter}
-              onClick={() => setSelectedFilter(filter)}
-              className={`px-3 py-1 rounded-md capitalize transition-colors ${
-                selectedFilter === filter
-                  ? "bg-blue-500 text-white"
-                  : "bg-white border border-gray-300 hover:bg-gray-50"
-              }`}
-            >
-              {filter}
-            </button>
+              filter={filter}
+              selectedFilter={selectedFilter}
+              onClick={setSelectedFilter}
+            />
           ))}
         </div>
       </div>
 
-      {/* tickets List */}
-      <div className="bg-white rounded-lg shadow">
-        <div className="p-4 border-b">
-          <h2 className="text-xl font-semibold">Support Tickets</h2>
+      {/* ticket list */}
+      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+        <div className="p-4 border-b border-gray-200">
+          <h2 className="text-xl font-semibold text-gray-800">Support Tickets</h2>
         </div>
         <div className="p-4">
           <div className="space-y-4">
-            {currentTickets.map((ticket) => (
-              <div key={ticket.ticketId} className="border rounded-lg p-4 hover:bg-gray-50 transition-colors">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-medium">{ticket.title}</h3>
-                    <span className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(ticket.status)}`}>
-                      {ticket.status}
-                    </span>
-                    <span className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(ticket.priority)}`}>
-                      {ticket.priority}
-                    </span>
-                  </div>
-
-                  <button
-                    onClick={() => navigate(`/td/${ticket.ticketId}`, { state: ticket, token: token })}
-                    className="bg-blue-500 hover:bg-blue-600 text-white rounded-full px-3 py-1"
-                  >
-                    View Details
-                  </button>
-                </div>
-                <p className="text-gray-600">{ticket.description}</p>
-                <p className="text-sm text-gray-500">CustomerId: {ticket.chatId}</p>
-                <p className="text-sm text-gray-500">TicketId: {ticket.ticketId}</p>
-                <p className="text-sm text-gray-500">Last Updated: {ticket.updatedAt}</p>
-              </div>
+            {currentTickets.map(ticket => (
+              <TicketCard
+                key={ticket.ticketId}
+                ticket={ticket}
+                onViewDetails={handleViewDetails}
+              />
             ))}
           </div>
         </div>
       </div>
 
-      {/* pagination */}
+      {/* pagination - limited to 5 */}
       <Pagination
         currentPage={currentPage}
         totalItems={filteredTickets.length}
-        itemsPerPage={ticketsPerPage}
-        onPageChange={handlePageChange}
+        itemsPerPage={TICKETS_PER_PAGE}
+        onPageChange={setCurrentPage}
       />
     </div>
   );
