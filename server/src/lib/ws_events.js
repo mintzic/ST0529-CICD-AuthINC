@@ -21,7 +21,6 @@ const socket_events = {
   ticket_message: 'ticket_message',
   ticket_history: 'ticket_history',
   new_ticket: 'new_ticket',
-  ticket_disconnect: 'ticket_disconnect',
   create_ticket: 'create_ticket',
   ticket_created: 'ticket_created',
   update_ticket: 'update_ticket',
