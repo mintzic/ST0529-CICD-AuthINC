@@ -12,6 +12,11 @@ const SOCKET_EVENTS = {
   SUPPORT_JOINED: 'support_joined',
   CHAT_CLOSED: 'chat_closed',
   // ---------------------------------------------
+  TICKET_MESSAGE: 'ticket_message',
+  TICKET_HISTORY: 'ticket_history',
+  NEW_TICKET: 'new_ticket',
+  TICKET_CLOSED: 'ticket_closed',
+  // ---------------------------------------------
   CREATE_TICKET: 'create_ticket',
   TICKET_CREATED: 'ticket_created',
   UPDATE_TICKET: 'update_ticket',

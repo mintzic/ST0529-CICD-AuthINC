@@ -36,9 +36,10 @@ function main(server) {
         socket.siteId = parseInt(decoded.site_id);
 
         // Check user permissions and set user type
-        socket.userType = checkUserP(socket.userId, socket.siteId, [], ['superadmin', 'admin'], 'ANY')
-          ? 'support'
-          : 'user';
+        // socket.userType = checkUserP(socket.userId, socket.siteId, [], ['superadmin', 'admin'], 'ANY')
+        //   ? 'support'
+        //   : 'user';
+        socket.userType = socket.userId === 1 ? 'support' : 'user';
       } catch (error) {
         console.error('Token verification failed:', error.message);
         socket.userId = socket.id;
@@ -153,6 +154,7 @@ function main(server) {
           console.error('Disconnection error:', error);
         }
       });
+
     } catch (error) {
       console.error('Connection handler error:', error);
       socket.emit(SOCKET_EVENTS.ERROR, {
