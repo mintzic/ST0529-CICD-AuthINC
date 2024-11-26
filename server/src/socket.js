@@ -3,7 +3,6 @@ const { Server } = require('socket.io');
 const ticketHandler = require('./handlers/ticketHandlers');
 const chatHandler = require('./handlers/chatHandlers');
 const middleware = require('./middleware/socketMiddleware');
-// const checkUserP = require('./lib/check_user_permission');
 const { socket_events } = require('./lib/ws_events');
 
 function main(server) {

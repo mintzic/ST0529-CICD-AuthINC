@@ -232,7 +232,7 @@ async function handlePickChat(io, socket, chatId) {
     // Get chat history
     const chatMsgHistory = await model.getChatMsgHistory(chat_id);
     socket.emit(
-      'chat_history',
+      socket_events.chat_history,
       chatMsgHistory.map((msg) => messagePlaceholder(msg))
     );
 
@@ -325,15 +325,26 @@ async function handleDisconnection(io, socket) {
       const user_id = parseInt(socket.userId);
       await model.disconnectSupport(user_id);
       console.log('Support Disconnected');
-    } else {
+    } else if (socket.userType === 'user') {
       const user_id = parseInt(socket.userId);
       const chat = await model.getChatByUserId(user_id);
-      console.log(socket.userId);
       console.log('Chat: ', chat);
 
       if (chat) {
-        await model.updateChatStatus(chat.chat_id, parseInt(socket.userId), chat_status.closed);
+        await model.updateChatStatus(chat.chat_id, chat_status.closed);
         console.log('Chat Closed');
+      } else {
+        throw new Error('No chat found for user');
+      }
+    } else {
+      const chat = await model.getChatByUserId(socket.userId);
+      console.log('Chat: ', chat);
+
+      if (chat) {
+        await model.deleteChat(chat.chat_id);
+        console.log('Chat Deleted');
+      } else {
+        throw new Error('No chat found for guest user');
       }
     }
   } catch (error) {

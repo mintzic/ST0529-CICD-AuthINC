@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const checkUserP = require('../lib/check_user_permission');
 
 module.exports.authMiddleware = async (socket, next) => {
   try {
