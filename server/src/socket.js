@@ -1,7 +1,6 @@
 require('dotenv').config();
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
-const chatController = require('./controllers/chatController');
 const chatHandler = require('./handlers/chatHandlers');
 const checkUserP = require('./lib/check_user_permission');
 const { socket_events } = require('./lib/ws_events');
@@ -55,7 +54,7 @@ function main(server) {
   });
 
   // Connection handler
-  io.on(SOCKET_EVENTS.CONNECT, async (socket) => {
+  io.on(socket_events.chat_connect, async (socket) => {
     console.log(`Client connected: ${socket.userId}, User Type: ${socket.userType}`);
 
     try {
