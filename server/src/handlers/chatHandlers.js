@@ -41,7 +41,7 @@ async function handleConnection(io, socket) {
       );
     }
   } catch (error) {
-    console.error('Chat message error:', error);
+    console.error('Chat connect error:', error);
     socket.emit(socket_events.error, {
       message: 'Error handle connection',
     });
@@ -197,8 +197,8 @@ async function suggestTicketCreation(io, socket, message) {
 
     socket.on('chat_message', tempListener);
   } catch (error) {
-    console.error('Chat message error:', error);
-    socket.emit(socket_events.ERROR, {
+    console.error('Chat notify error:', error);
+    socket.emit(socket_events.error, {
       message: 'Error suggesting ticket creation',
     });
   }
@@ -219,7 +219,7 @@ async function handlePickChat(io, socket, chatId) {
     await model.assignSupportToChat(chat_id, user_id);
 
     // Join chat room
-    socket.join(`chat:${chatId}`);
+    socket.join(`${socket_rooms.user}:${chatId}`);
 
     // Get chat history
     const chatMsgHistory = await model.getChatMsgHistory(chat_id);
@@ -236,16 +236,16 @@ async function handlePickChat(io, socket, chatId) {
     });
 
     // Broadcast system message
-    io.to(`chat:${chatId}`).emit('chat_message', messagePlaceholder(systemMessage));
+    io.to(`${socket_rooms.user}:${chatId}`).emit('chat_message', messagePlaceholder(systemMessage));
 
     // Update other support members
     const activeChats = await model.getActiveSupportChats(parseInt(socket.userId));
     socket.emit(
-      'active_chats',
+      socket_events.active_chats,
       activeChats.map((c) => chatPlaceholder(c))
     );
-    socket.broadcast.to('support').emit(
-      'active_chats',
+    socket.broadcast.to(socket_rooms.support).emit(
+      socket_events.active_chats,
       activeChats.map((c) => chatPlaceholder(c))
     );
 
@@ -253,7 +253,7 @@ async function handlePickChat(io, socket, chatId) {
     await model.updateChatStatus(chat_id, socket.userId, CHAT_STATUS.IN_PROGRESS);
   } catch (error) {
     console.error('Chat message error:', error);
-    socket.emit(socket_events.ERROR, {
+    socket.emit(socket_events.error, {
       message: 'Error sending message',
     });
   }
@@ -265,7 +265,7 @@ async function handleChatHistory(io, socket, chatId) {
     // Get chat history
     const chatMsgHistory = await model.getChatMsgHistory(chat_id);
     socket.emit(
-      'chat_history',
+      socket_events.chat_history,
       chatMsgHistory.map((msg) => messagePlaceholder(msg))
     );
   } catch (error) {
@@ -289,23 +289,23 @@ async function handleChatClosed(io, socket, chatId) {
     });
 
     // Broadcast closing message
-    io.to(`chat:${chatId}`).emit('chat_message', messagePlaceholder(systemMessage));
+    io.to(`${socket_rooms.user}:${chatId}`).emit(socket_events.chat_message, messagePlaceholder(systemMessage));
 
     // Update chat status
-    await model.updateChatStatus(chatId, socket.userId, CHAT_STATUS.CLOSED);
+    await model.updateChatStatus(chatId, socket.userId, chat_status.closed);
 
     // Notify all participants
-    io.to(`chat:${chatId}`).emit('chat_closed', { chatId });
+    io.to(`${socket_rooms.user}:${chatId}`).emit('chat_closed', { chatId });
 
     // Update support's active chats list
     const activeChats = await model.getActiveSupportChats();
-    io.to('support').emit(
-      'active_chats',
+    io.to(socket_rooms.support).emit(
+      socket_events.chat_message,
       activeChats.map((c) => chatPlaceholder(c))
     );
   } catch (error) {
     console.error('Chat message error:', error);
-    socket.emit(socket_events.ERROR, {
+    socket.emit(socket_events.error, {
       message: 'Error sending message',
     });
   }
@@ -324,13 +324,13 @@ async function handleDisconnection(io, socket) {
       console.log('Chat: ', chat);
 
       if (chat) {
-        await model.updateChatStatus(socket.chatId, socket.userId, CHAT_STATUS.CLOSED);
+        await model.updateChatStatus(socket.chatId, socket.userId, chat_status.closed);
         console.log('Chat Closed');
       }
     }
   } catch (error) {
     console.error('Chat message error:', error);
-    socket.emit(socket_events.ERROR, {
+    socket.emit(socket_events.error, {
       message: 'Error sending message',
     });
   }
