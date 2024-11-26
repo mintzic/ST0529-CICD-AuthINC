@@ -3,6 +3,59 @@ const ticketController = require('../controllers/ticketController');
 const { chat_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, chatPlaceholder } = require('../lib/ws_helpers');
 
+async function handleConnection(io, socket) {
+  try {
+    if (socket.userType === socket_rooms.support) {
+      socket.join(socket_rooms.support);
+      socket.join(`${socket_rooms.support}:${socket.userId}`);
+
+      await supportChatInit(io, socket);
+    } else {
+      // Find or create chat for user
+      const userId = !isNaN(socket.userId) ? socket.userId : null;
+      const socketId = typeof socket.userId === 'string' ? socket.userId : null;
+
+      await clientChatInit(io, socket, userId, socketId);
+    }
+  } catch (error) {
+    console.error('Chat connect error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error handle connection',
+    });
+  }
+}
+
+async function supportChatInit(io, socket) {
+  const activeChats = await model.getActiveSupportChats(parseInt(socket.userId));
+  socket.emit(
+    socket_events.active_chats,
+    activeChats.map((c) => chatPlaceholder(c))
+  );
+}
+
+async function clientChatInit(io, socket, userId, socketId) {
+  const chat = await model.createChat(userId, socket.siteId, socketId, chat_status.pending_support);
+
+  // Join chat room
+  socket.join(`${socket_rooms.user}:${chat.chat_id}`);
+
+  // Send welcome message
+  const welcomeMsg = await model.addMessage({
+    chatId: chat.chat_id,
+    content: 'Welcome! How can I assist you today?',
+    senderType: 'bot',
+  });
+
+  socket.emit(socket_events.chat_message, messagePlaceholder(welcomeMsg));
+
+  // Send active chats list to support room
+  const activeChats = await model.getActiveSupportChats();
+  io.to(socket_rooms.support).emit(
+    socket_events.active_chats,
+    activeChats.map((c) => chatPlaceholder(c))
+  );
+}
+
 async function handleMessage(io, socket, message) {
   try {
     if (!message.content || !message.chatId) {
@@ -205,7 +258,7 @@ async function handlePickChat(io, socket, chatId) {
     );
 
     // Update chat status
-    await model.updateChatStatus(chat_id, socket.userId, CHAT_STATUS.IN_PROGRESS);
+    await model.updateChatStatus(chat_id, socket.userId, chat_status.in_progress);
   } catch (error) {
     console.error('Chat message error:', error);
     socket.emit(socket_events.error, {
@@ -232,7 +285,7 @@ async function handleChatClosed(io, socket, chatId) {
   try {
     const chat = await model.getChatById(chatId);
 
-    if (!chat || chat.status === CHAT_STATUS.CLOSED) {
+    if (!chat || chat.status === chat_status.closed) {
       throw new Error('Invalid chat or already closed');
     }
 
@@ -279,7 +332,7 @@ async function handleDisconnection(io, socket) {
       console.log('Chat: ', chat);
 
       if (chat) {
-        await model.updateChatStatus(socket.chatId, socket.userId, chat_status.closed);
+        await model.updateChatStatus(chat.chat_id, parseInt(socket.userId), chat_status.closed);
         console.log('Chat Closed');
       }
     }

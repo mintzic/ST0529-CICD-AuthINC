@@ -32,6 +32,7 @@ const socket_events = {
   tickets_list: 'tickets_list',
   file_upload: 'file_upload',
   file_uploaded: 'file_uploaded',
+  ticket_disconnect: 'disconnect',
 };
 
 const socket_rooms = {
