@@ -2,9 +2,9 @@ require('dotenv').config();
 const { Server } = require('socket.io');
 const jwt = require('jsonwebtoken');
 const chatController = require('./controllers/chatController');
-const ticketController = require('./controllers/ticketController');
+const chatHandler = require('./handlers/chatHandlers');
 const checkUserP = require('./lib/check_user_permission');
-const { SOCKET_EVENTS } = require('./lib/ws_events');
+const { socket_events } = require('./lib/ws_events');
 
 function main(server) {
   console.log('Socket server started');
@@ -36,9 +36,11 @@ function main(server) {
         socket.siteId = parseInt(decoded.site_id);
 
         // Check user permissions and set user type
-        socket.userType = checkUserP(socket.userId, socket.siteId, [], ['superadmin', 'admin'], 'ANY')
-          ? 'support'
-          : 'user';
+        // socket.userType = checkUserP(socket.userId, socket.siteId, [], ['superadmin', 'admin'], 'ANY')
+        //   ? 'support'
+        //   : 'user';
+
+        socket.userType = socket.userId === 1 ? 'support' : 'user';
       } catch (error) {
         console.error('Token verification failed:', error.message);
         socket.userId = socket.id;
@@ -58,104 +60,24 @@ function main(server) {
 
     try {
       // Initial setup based on user type
-      await chatController.handleConnection(io, socket);
+      await chatHandler.handleConnection(io, socket);
 
       // Handle chat messages
-      socket.on(SOCKET_EVENTS.CHAT_MESSAGE, async (message) => {
-        try {
-          await chatController.handleMessage(io, socket, message);
-        } catch (error) {
-          console.error('Chat message error:', error);
-          socket.emit(SOCKET_EVENTS.ERROR, {
-            message: 'Error sending message',
-          });
-        }
-      });
+      socket.on(socket_events.chat_message, async (message) => await chatHandler.handleMessage(io, socket, message));
 
       // Handle support picking up chat (for support agents)
-      socket.on(SOCKET_EVENTS.PICK_CHAT, async (chatId) => {
-        try {
-          await chatController.handlePickChat(io, socket, chatId);
-        } catch (error) {
-          console.error('Pick chat error:', error);
-          socket.emit(SOCKET_EVENTS.ERROR, {
-            message: 'Error picking chat',
-          });
-        }
-      });
+      socket.on(socket_events.pick_chat, async (chatId) => await chatHandler.handlePickChat(io, socket, chatId));
 
       // Handle chat history (support)
-      socket.on(SOCKET_EVENTS.CHAT_HISTORY, async (chatId) => {
-        try {
-          await chatController.handleChatHistory(io, socket, chatId);
-        } catch (error) {
-          console.error('Chat history error:', error);
-          socket.emit(SOCKET_EVENTS.ERROR, {
-            message: 'Error getting chat history',
-          });
-        }
-      });
-
-      socket.on(SOCKET_EVENTS.CREATE_TICKET, async (ticketData) => {
-        try {
-          const ticket = await ticketController.handleTicketCreation(io, socket, ticketData);
-          socket.emit(SOCKET_EVENTS.TICKET_CREATED, ticket);
-        } catch (error) {
-          console.error('Create ticket error:', error);
-          socket.emit(SOCKET_EVENTS.ERROR, {
-            message: 'Error creating ticket',
-          });
-        }
-      });
-
-      socket.on(SOCKET_EVENTS.UPDATE_TICKET, async ({ ticketId, status }) => {
-        try {
-          const ticket = await ticketController.handleTicketStatusUpdate(io, socket, { ticketId, status });
-          io.to('support').emit(SOCKET_EVENTS.TICKET_UPDATED, ticket);
-        } catch (error) {
-          console.error('Update ticket error:', error);
-          socket.emit(SOCKET_EVENTS.ERROR, {
-            message: 'Error updating ticket',
-          });
-        }
-      });
-
-      socket.on(SOCKET_EVENTS.ASSIGN_TICKET, async ({ ticketId, agentId }) => {
-        try {
-          const ticket = await ticketController.handleTicketAssignment(io, socket, { ticketId, agentId });
-          io.to('support').emit(SOCKET_EVENTS.TICKET_ASSIGNED, ticket);
-        } catch (error) {
-          console.error('Assign ticket error:', error);
-          socket.emit(SOCKET_EVENTS.ERROR, {
-            message: 'Error assigning ticket',
-          });
-        }
-      });
+      socket.on(socket_events.chat_history, async (chatId) => await chatHandler.handleChatHistory(io, socket, chatId));
 
       // Handle chat closing
-      socket.on(SOCKET_EVENTS.CHAT_CLOSED, async (chatId) => {
-        try {
-          await chatController.handleChatClosed(io, socket, chatId);
-        } catch (error) {
-          console.error('Close chat error:', error);
-          socket.emit(SOCKET_EVENTS.ERROR, {
-            message: 'Error closing chat',
-          });
-        }
-      });
+      socket.on(socket_events.chat_closed, async (chatId) => await chatHandler.handleChatClosed(io, socket, chatId));
 
-      // Handle disconnection
-      socket.on(SOCKET_EVENTS.DISCONNECT, async () => {
-        try {
-          console.log(`Client disconnected: ${socket.userId}`);
-          await chatController.handleDisconnection(io, socket);
-        } catch (error) {
-          console.error('Disconnection error:', error);
-        }
-      });
+      socket.on(socket_events.chat_disconnect, async () => await chatHandler.handleDisconnection(io, socket));
     } catch (error) {
       console.error('Connection handler error:', error);
-      socket.emit(SOCKET_EVENTS.ERROR, {
+      socket.emit(socket_events.error, {
         message: 'Connection failed',
       });
     }
