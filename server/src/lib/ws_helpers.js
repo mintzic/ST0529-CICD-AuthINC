@@ -28,7 +28,6 @@ function chatPlaceholder(chat) {
 function ticketPlaceholder(ticket) {
   return {
     ticketId: ticket.ticket_id,
-    chatId: ticket.chat_id,
     title: ticket.title,
     description: ticket.description,
     email: ticket.um_user?.email,
