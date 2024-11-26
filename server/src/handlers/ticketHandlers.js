@@ -1,4 +1,4 @@
-const { TICKET_STATUS, SOCKET_EVENTS } = require('../lib/ws_events');
+const { chat_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const model = require('../models/ticketModel');
 const { messagePlaceholder, ticketPlaceholder } = require('../lib/ws_helpers');
 
@@ -13,7 +13,7 @@ async function handleTicketConnection(io, socket) {
   } catch (error) {
     throw new Error('Ticket connection handling failed: ' + error.message);
   }
-} 
+}
 
 // to send the message to the client and recieve
 async function handleTicketMessage(io, socket, message) {
@@ -27,7 +27,7 @@ async function handleTicketMessage(io, socket, message) {
       content: message.content,
       senderId: socket.userId,
       senderType: socket.userType,
-      socketId: socket.id
+      socketId: socket.id,
     });
 
     if (message.file) {
@@ -35,7 +35,7 @@ async function handleTicketMessage(io, socket, message) {
         messageId: ticketMessage.message_id,
         fileName: message.file.name,
         fileType: message.file.type,
-        fileSize: message.file.size
+        fileSize: message.file.size,
       });
       ticketMessage.asset = asset;
     }
@@ -63,7 +63,10 @@ async function handleTicketHistory(io, socket, ticketId) {
 
     const messageHistory = await model.getTicketMessageHistory(ticketId);
     socket.join(`ticket:${ticketId}`);
-    socket.emit('ticket_history', messageHistory.map(msg => messagePlaceholder(msg)));
+    socket.emit(
+      'ticket_history',
+      messageHistory.map((msg) => messagePlaceholder(msg))
+    );
     socket.emit('ticket_details', ticketPlaceholder(ticket));
   } catch (error) {
     throw new Error('Ticket history retrieval failed: ' + error.message);
@@ -84,7 +87,7 @@ async function handleTicketClosed(io, socket, ticketId) {
     const systemMessage = await model.addTicketMessage({
       ticketId,
       content: 'Ticket has been closed',
-      senderType: 'system'
+      senderType: 'system',
     });
 
     await model.updateTicketStatus(ticketId, TICKET_STATUS.CLOSED);
@@ -96,7 +99,7 @@ async function handleTicketClosed(io, socket, ticketId) {
 
     const room = io.sockets.adapter.rooms.get(`ticket:${ticketId}`);
     if (room) {
-      room.forEach(socketId => {
+      room.forEach((socketId) => {
         io.sockets.sockets.get(socketId).leave(`ticket:${ticketId}`);
       });
     }
@@ -117,8 +120,8 @@ async function handleTicketDisconnection(io, socket) {
         }
       }
     }
-    
-    socket.rooms.forEach(room => {
+
+    socket.rooms.forEach((room) => {
       if (room.startsWith('ticket:')) socket.leave(room);
     });
   } catch (error) {
@@ -131,5 +134,5 @@ module.exports = {
   handleTicketMessage,
   handleTicketHistory,
   handleTicketClosed,
-  handleTicketDisconnection
+  handleTicketDisconnection,
 };
