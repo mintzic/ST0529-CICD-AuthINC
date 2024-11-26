@@ -1,54 +1,61 @@
 // lib/ws_events.js
-const SOCKET_EVENTS = {
-  CONNECT: 'connection',
-  DISCONNECT: 'disconnect',
-  ERROR: 'error',
-  CHAT_MESSAGE: 'chat_message',
-  CHAT_HISTORY: 'chat_history',
-  PICK_CHAT: 'pick_chat',
-  CHAT_PICKED: 'chat_picked',
-  NEW_CHAT: 'new_chat',
-  ACTIVE_CHATS: 'active_chats',
-  SUPPORT_JOINED: 'support_joined',
-  CHAT_CLOSED: 'chat_closed',
+const socket_events = {
+  chat_connect: 'chat_connect',
+  chat_disconnect: 'disconnect',
+  error: 'error',
+  chat_message: 'chat_message',
+  chat_history: 'chat_history',
+  pick_chat: 'pick_chat',
+  chat_picked: 'chat_picked',
+  new_chat: 'new_chat',
+  active_chats: 'active_chats',
+  support_joined: 'support_joined',
+  chat_closed: 'chat_closed',
   // ---------------------------------------------
-  CREATE_TICKET: 'create_ticket',
-  TICKET_CREATED: 'ticket_created',
-  UPDATE_TICKET: 'update_ticket',
-  TICKET_UPDATED: 'ticket_updated',
-  ASSIGN_TICKET: 'assign_ticket',
-  TICKET_ASSIGNED: 'ticket_assigned',
-  GET_TICKETS: 'get_tickets',
-  TICKETS_LIST: 'tickets_list',
-  FILE_UPLOAD: 'file_upload',
-  FILE_UPLOADED: 'file_uploaded',
+  ticket_connect: 'ticket_connect',
+  create_ticket: 'create_ticket',
+  ticket_created: 'ticket_created',
+  update_ticket: 'update_ticket',
+  ticket_updated: 'ticket_updated',
+  assign_ticket: 'assign_ticket',
+  ticket_assigned: 'ticket_assigned',
+  get_tickets: 'get_tickets',
+  tickets_list: 'tickets_list',
+  file_upload: 'file_upload',
+  file_uploaded: 'file_uploaded',
 };
 
-const CHAT_STATUS = {
-  PENDING_SUPPORT: 'Pending',
-  IN_PROGRESS: 'InProgress',
-  CLOSED: 'Closed',
-  BOT_ACTIVE: 'BotActive',
+const socket_rooms = {
+  support: 'support',
+  user: 'chat',
 };
 
-const TICKET_STATUS = {
-  OPEN: 'TICKET_OPEN',
-  IN_PROGRESS: 'TICKET_IN_PROGRESS',
-  PENDING_USER: 'TICKET_PENDING_USER',
-  RESOLVED: 'TICKET_RESOLVED',
-  CLOSED: 'TICKET_CLOSED',
+const chat_status = {
+  pending_support: 'Pending',
+  in_progress: 'InProgress',
+  closed: 'Closed',
+  bot_active: 'BotActive',
 };
 
-const TICKET_PRIORITY = {
-  LOW: 'LOW',
-  MEDIUM: 'MEDIUM',
-  HIGH: 'HIGH',
-  URGENT: 'URGENT',
+const ticket_status = {
+  open: 'TICKET_OPEN',
+  in_progress: 'TICKET_IN_PROGRESS',
+  pending_user: 'TICKET_PENDING_USER',
+  resolved: 'TICKET_RESOLVED',
+  closed: 'TICKET_CLOSED',
+};
+
+const ticket_priority = {
+  low: 'LOW',
+  medium: 'MEDIUM',
+  high: 'HIGH',
+  urgent: 'URGENT',
 };
 
 module.exports = {
-  SOCKET_EVENTS,
-  CHAT_STATUS,
-  TICKET_STATUS,
-  TICKET_PRIORITY,
+  socket_events,
+  socket_rooms,
+  chat_status,
+  ticket_status,
+  ticket_priority,
 };
