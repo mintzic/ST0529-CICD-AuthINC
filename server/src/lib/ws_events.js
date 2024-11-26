@@ -1,7 +1,6 @@
 // lib/ws_events.js
 const socket_events = {
   connect: 'connection',
-  init: 'init',
   // ---------------------------------------------
   chat_connect: 'chat_connect',
   chat_disconnect: 'disconnect',

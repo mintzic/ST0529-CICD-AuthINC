@@ -3,7 +3,7 @@ const { getOrCreateStatus } = require('../lib/cr_status');
 
 module.exports.deleteChat = async (chat_id) => {
   try {
-    const chat = await prisma.um_support_chat.delete({ where: { chat_id } });
+    const chat = await prisma.um_chat.delete({ where: { chat_id: chat_id } });
     return chat;
   } catch (error) {
     console.error('Error deleteChat: ', error);
@@ -44,7 +44,7 @@ module.exports.disconnectSupport = async (user_id) => {
   }
 };
 
-module.exports.updateChatStatus = async (chat_id, user_id, status_name) => {
+module.exports.updateChatStatus = async (chat_id, status_name) => {
   try {
     const status = await getOrCreateStatus(status_name);
 
