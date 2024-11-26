@@ -3,60 +3,52 @@ const { ticket_status, socket_rooms, socket_events } = require('../lib/ws_events
 const { messagePlaceholder, ticketPlaceholder } = require('../lib/ws_helpers');
 
 // handle connection
-async function handleConnection(io, userType, userId, siteId) {
+async function handleConnection(io, socket) {
   try {
     // log connection with actual values
-    const actualUserType = userType?.userType || userType;
+    const actualUserType = socket.userType;
     
     if (actualUserType === 'support') {
       try {
-        const tickets = await model.getTicketsByAgentId(userId);
-        io.emit(socket_events.tickets_list, { tickets });
+        socket.join(`${socket_rooms.support}:${socket.userId}`);
+
+        const tickets = await model.getTicketsByAgentId(socket.userId);
+        socket.emit(socket_events.tickets_list, tickets);
+        tickets.forEach(ticket => {
+          socket.join(`ticket:${ticket.ticket_id}`);
+        });
       } catch (error) {
         console.error('Error fetching tickets:', error);
         io.emit('error', { message: 'Failed to get agent tickets' });
       }
+    } else if (actualUserType === 'user') {
+      socket.join(`${socket_rooms.user}:${socket.userId}`); // user:
+      
+      const tickets = await model.getTicketByUserId(socket.userId);
+      tickets.forEach(ticket => {
+        socket.join(`ticket:${ticket.ticket_id}`);
+      });
+    } else if (actualUserType === 'guest') {
+      socket.join(`${socket_rooms.user}:${socket.userId}`);
+
+      const tickets = await model.getTicketByUserId(socket.userId);
+      tickets.forEach(ticket => {
+        socket.join(`ticket:${ticket.ticket_id}`);
+      });
+    } else {
+      throw new Error('Invalid user type');
     }
-
-    // handle ticket messages
-    io.on(socket_events.ticket_message, async (data) => {
-      try {
-        const message = await model.createTicketMessage(
-          data.ticketId,
-          userId,
-          data.content,
-          actualUserType,
-          data.file
-        );
-        
-        // broadcast the transformed message to all clients
-        io.emit(socket_events.ticket_message, {
-          message,
-          ticketId: data.ticketId
-        });
-        
-      } catch (error) {
-        console.error('Message error:', error);
-        io.emit('error', { message: 'Failed to send message' });
-      }
-    });
-
-    // handle disconnection
-    io.on('disconnect', () => {
-      console.log(`Client disconnected: ${userId}, User Type: ${actualUserType}`);
-    });
-
   } catch (error) {
     console.error('Connection handler error:', error);
-    if (io.emit) {
-      io.emit('error', { message: 'Connection error occurred' });
-    }
+    socket.emit('error', { message: 'Connection error occurred' });
   }
 }
 
 // handle ticket message
-async function handleTicketMessage(namespace, socket, message) {
+async function handleTicketMessage(io, socket, message) {
   try {
+    console.log('Ticket message:', message);
+
     if (!message.content || !message.ticketId) {
       throw new Error('Invalid message format');
     }
@@ -79,12 +71,12 @@ async function handleTicketMessage(namespace, socket, message) {
       ticketMessage.asset = asset;
     }
 
-    namespace.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
+    io.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
 
     const ticket = await model.getTicketById(message.ticketId);
     if (ticket.um_status.status_name === ticket_status.resolved && socket.userType !== 'support') {
       const updatedTicket = await model.updateTicketStatus(message.ticketId, ticket_status.in_progress);
-      namespace.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_updated, ticketPlaceholder(updatedTicket));
+      io.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_updated, ticketPlaceholder(updatedTicket));
     }
   } catch (error) {
     console.error('Ticket message error:', error);
@@ -95,7 +87,7 @@ async function handleTicketMessage(namespace, socket, message) {
 }
 
 // handle ticket history
-async function handleTicketHistory(namespace, socket, ticketId) {
+async function handleTicketHistory(io, socket, ticketId) {
   try {
     const ticket = await model.getTicketById(ticketId);
     if (!ticket) {
@@ -124,7 +116,7 @@ async function handleTicketHistory(namespace, socket, ticketId) {
 }
 
 // handle new ticket
-async function handleNewTicket(namespace, socket, ticketData) {
+async function handleNewTicket(io, socket, ticketData) {
   try {
     const ticket = await model.createTicket({
       title: ticketData.title,
@@ -146,7 +138,7 @@ async function handleNewTicket(namespace, socket, ticketData) {
     socket.emit(socket_events.ticket_created, ticketPlaceholder(ticket));
     socket.emit(socket_events.ticket_message, messagePlaceholder(systemMessage));
 
-    namespace.to(socket_rooms.support).emit(socket_events.new_ticket, ticketPlaceholder(ticket));
+    io.to(socket_rooms.support).emit(socket_events.new_ticket, ticketPlaceholder(ticket));
   } catch (error) {
     console.error('Create ticket error:', error);
     socket.emit(socket_events.error, {
@@ -156,7 +148,7 @@ async function handleNewTicket(namespace, socket, ticketData) {
 }
 
 // handle ticket closed
-async function handleTicketClosed(namespace, socket, ticketId) {
+async function handleTicketClosed(io, socket, ticketId) {
   try {
     const ticket = await model.getTicketById(ticketId);
     if (!ticket || ticket.um_status.status_name === ticket_status.closed) {
@@ -175,15 +167,15 @@ async function handleTicketClosed(namespace, socket, ticketId) {
 
     const updatedTicket = await model.updateTicketStatus(ticketId, ticket_status.closed);
 
-    namespace.to(`ticket:${ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(systemMessage));
-    namespace.to(`ticket:${ticketId}`).emit(socket_events.ticket_closed, ticketPlaceholder(updatedTicket));
-    namespace.to(socket_rooms.support).emit(socket_events.ticket_updated, ticketPlaceholder(updatedTicket));
+    io.to(`ticket:${ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(systemMessage));
+    io.to(`ticket:${ticketId}`).emit(socket_events.ticket_closed, ticketPlaceholder(updatedTicket));
+    io.to(socket_rooms.support).emit(socket_events.ticket_updated, ticketPlaceholder(updatedTicket));
 
     // clear room
-    const room = namespace.in(`ticket:${ticketId}`);
+    const room = io.in(`ticket:${ticketId}`);
     const sockets = await room.allSockets();
     sockets.forEach(socketId => {
-      const socket = namespace.sockets.get(socketId);
+      const socket = io.sockets.get(socketId);
       if (socket) {
         socket.leave(`ticket:${ticketId}`);
       }
@@ -197,14 +189,14 @@ async function handleTicketClosed(namespace, socket, ticketId) {
 }
 
 // handle ticket disconnection
-async function handleTicketDisconnection(namespace, socket) {
+async function handleTicketDisconnection(io, socket) {
   try {
     if (socket.userType === 'support') {
       const assignedTickets = await model.getTicketsByAgentId(socket.userId);
       for (const ticket of assignedTickets) {
         if (ticket.um_status.status_name === ticket_status.in_progress) {
           const updatedTicket = await model.updateTicketStatus(ticket.ticket_id, ticket_status.open);
-          namespace.to(socket_rooms.support).emit(socket_events.ticket_updated, ticketPlaceholder(updatedTicket));
+          io.to(socket_rooms.support).emit(socket_events.ticket_updated, ticketPlaceholder(updatedTicket));
         }
       }
     }

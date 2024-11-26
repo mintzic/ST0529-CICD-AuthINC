@@ -1,5 +1,3 @@
-const { um_ticket_message } = require("../models/prisma");
-
 // lib/ws_events.js
 const socket_events = {
   connect: 'connection',

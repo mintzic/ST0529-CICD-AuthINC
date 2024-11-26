@@ -91,20 +91,7 @@ async function getTicketsByAgentId(agentId) {
       }
     });
 
-    return tickets.map(ticket => ({
-      ticketId: ticket.ticket_id,
-      title: ticket.title,
-      description: ticket.description,
-      email: ticket.email,
-      priority: ticket.priority,
-      status: ticket.um_status?.status_name,
-      assignedTo: ticket.assigned_to,
-      assignedUser: ticket.support_id, 
-      createdAt: ticket.created_at,
-      updatedAt: ticket.updated_at,
-      resolvedAt: ticket.resolved_at,
-      lastMessage: ticket.um_ticket_message[0]
-    }));
+    return tickets;
 
   } catch (error) {
     console.error('Error fetching agent tickets:', error);
@@ -229,6 +216,11 @@ async function createTicketMessage(ticketId, senderId, content, senderType, file
     console.error('Error creating ticket message:', error);
     throw new Error('Failed to create ticket message');
   }
+}
+
+async function getTicketByUserId(userId) {
+  try {
+    const ticket = await prisma.um_ticket.findMany({});
 }
 
 module.exports = {
