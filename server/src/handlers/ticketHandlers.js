@@ -7,14 +7,14 @@ async function handleConnection(io, socket) {
   try {
     // log connection with actual values
     const actualUserType = socket.userType;
-    
+
     if (actualUserType === 'support') {
       try {
         socket.join(`${socket_rooms.support}:${socket.userId}`);
 
-        const tickets = await model.getTicketsByAgentId(socket.userId);
+        const tickets = await model.getTicketByUserId(socket.userId);
         socket.emit(socket_events.tickets_list, tickets);
-        tickets.forEach(ticket => {
+        tickets.forEach((ticket) => {
           socket.join(`ticket:${ticket.ticket_id}`);
         });
       } catch (error) {
@@ -23,16 +23,16 @@ async function handleConnection(io, socket) {
       }
     } else if (actualUserType === 'user') {
       socket.join(`${socket_rooms.user}:${socket.userId}`); // user:
-      
+
       const tickets = await model.getTicketByUserId(socket.userId);
-      tickets.forEach(ticket => {
+      tickets.forEach((ticket) => {
         socket.join(`ticket:${ticket.ticket_id}`);
       });
     } else if (actualUserType === 'guest') {
       socket.join(`${socket_rooms.user}:${socket.userId}`);
 
       const tickets = await model.getTicketByUserId(socket.userId);
-      tickets.forEach(ticket => {
+      tickets.forEach((ticket) => {
         socket.join(`ticket:${ticket.ticket_id}`);
       });
     } else {
@@ -103,9 +103,9 @@ async function handleTicketHistory(io, socket, ticketId) {
     const messageHistory = await model.getTicketMessageHistory(ticketId);
     socket.emit(
       socket_events.ticket_history,
-      messageHistory.map(msg => messagePlaceholder(msg))
+      messageHistory.map((msg) => messagePlaceholder(msg))
     );
-    
+
     socket.emit(socket_events.ticket_details, ticketPlaceholder(ticket));
   } catch (error) {
     console.error('Ticket history error:', error);
@@ -124,7 +124,7 @@ async function handleNewTicket(io, socket, ticketData) {
       email: ticketData.email,
       priority: ticketData.priority || 'MEDIUM',
       userId: socket.userId,
-      status_id: ticket_status.open
+      status_id: ticket_status.open,
     });
 
     socket.join(`ticket:${ticket.ticket_id}`);
@@ -132,7 +132,7 @@ async function handleNewTicket(io, socket, ticketData) {
     const systemMessage = await model.addTicketMessage({
       ticketId: ticket.ticket_id,
       content: 'Ticket created successfully. Our support team will review it shortly.',
-      senderType: 'system'
+      senderType: 'system',
     });
 
     socket.emit(socket_events.ticket_created, ticketPlaceholder(ticket));
@@ -162,7 +162,7 @@ async function handleTicketClosed(io, socket, ticketId) {
     const systemMessage = await model.addTicketMessage({
       ticketId,
       content: 'Ticket has been closed',
-      senderType: 'system'
+      senderType: 'system',
     });
 
     const updatedTicket = await model.updateTicketStatus(ticketId, ticket_status.closed);
@@ -174,7 +174,7 @@ async function handleTicketClosed(io, socket, ticketId) {
     // clear room
     const room = io.in(`ticket:${ticketId}`);
     const sockets = await room.allSockets();
-    sockets.forEach(socketId => {
+    sockets.forEach((socketId) => {
       const socket = io.sockets.get(socketId);
       if (socket) {
         socket.leave(`ticket:${ticketId}`);
@@ -192,23 +192,25 @@ async function handleTicketClosed(io, socket, ticketId) {
 async function handleTicketDisconnection(io, socket) {
   try {
     if (socket.userType === 'support') {
-      const assignedTickets = await model.getTicketsByAgentId(socket.userId);
-      for (const ticket of assignedTickets) {
-        if (ticket.um_status.status_name === ticket_status.in_progress) {
-          const updatedTicket = await model.updateTicketStatus(ticket.ticket_id, ticket_status.open);
-          io.to(socket_rooms.support).emit(socket_events.ticket_updated, ticketPlaceholder(updatedTicket));
-        }
-      }
-    }
+      const user_id = parseInt(socket.userId);
+      await model.disconnectSupport(user_id);
+      console.log('Support Disconnected');
+    } else {
+      const user_id = parseInt(socket.userId);
+      const chat = await model.getChatByUserId(user_id);
+      console.log(socket.userId);
+      console.log('Chat: ', chat);
 
-    // leave all ticket rooms
-    for (const room of socket.rooms) {
-      if (room.startsWith('ticket:')) {
-        socket.leave(room);
+      if (chat) {
+        await model.updateChatStatus(chat.chat_id, parseInt(socket.userId), chat_status.closed);
+        console.log('Chat Closed');
       }
     }
   } catch (error) {
-    console.error('Ticket disconnect error:', error);
+    console.error('Chat message error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error sending message',
+    });
   }
 }
 
@@ -218,5 +220,5 @@ module.exports = {
   handleTicketHistory,
   handleNewTicket,
   handleTicketClosed,
-  handleTicketDisconnection
+  handleTicketDisconnection,
 };

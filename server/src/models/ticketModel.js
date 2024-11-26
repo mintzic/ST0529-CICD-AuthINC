@@ -7,7 +7,7 @@ async function createTicket(data) {
   try {
     const statusId = await getStatusId(ticket_status.open);
     const now = new Date();
-    
+
     const ticket = await prisma.um_ticket.create({
       data: {
         title: data.title,
@@ -21,11 +21,11 @@ async function createTicket(data) {
       },
       include: {
         um_status: true,
-        client_id: true,     
-        support_id: true,   
-      }
+        client_id: true,
+        support_id: true,
+      },
     });
-    
+
     return ticket;
   } catch (error) {
     console.error('Create ticket error:', error);
@@ -37,64 +37,48 @@ async function createTicket(data) {
 async function getTicketById(ticketId) {
   try {
     return await prisma.um_ticket.findUnique({
-      where: { 
-        ticket_id: parseInt(ticketId) 
+      where: {
+        ticket_id: parseInt(ticketId),
       },
       include: {
         um_status: true,
-        client_id: true,         
-        support_id: true,       
+        client_id: true,
+        support_id: true,
         um_ticket_message: {
           include: {
             um_ticket_asset: true,
-            um_user: true
+            um_user: true,
           },
-          orderBy: {        
-            created_at: 'desc'
-          }
-        }
-      }
+          orderBy: {
+            created_at: 'desc',
+          },
+        },
+      },
     });
   } catch (error) {
     throw new Error(`Failed to get ticket: ${error.message}`);
   }
 }
 
-// get tickets by agent id
-async function getTicketsByAgentId(agentId) {
+// get tickets by user id
+async function getTicketByUserId(userId) {
   try {
+    const user = !isNaN(userId) ? parseInt(userId) : null;
+    const socket = typeof userId === 'string' ? userId : null;
+
     const tickets = await prisma.um_ticket.findMany({
       where: {
-        assigned_to: agentId
+        ...(user && { user_id: user }),
+        ...(socket && { socket_id: socket }),
       },
       include: {
-        um_status: true,
-        support_id: { 
-          select: {
-            user_id: true,
-            email: true
-          }
-        },
-        um_ticket_message: {
-          include: {
-            um_ticket_asset: true,
-            um_user: true
-          },
-          orderBy: {
-            created_at: 'desc'
-          },
-          take: 1
-        }
+        um_ticket_message: true,
       },
-      orderBy: {
-        created_at: 'desc'
-      }
     });
 
     return tickets;
-
   } catch (error) {
-    console.error('Error fetching agent tickets:', error);
+    console.error('Error fetching tickets:', error);
     throw new Error('Failed to get agent tickets');
   }
 }
@@ -104,19 +88,19 @@ async function updateTicketStatus(ticketId, status) {
   try {
     const statusId = await getStatusId(status);
     const now = new Date();
-    
+
     return await prisma.um_ticket.update({
       where: { ticket_id: parseInt(ticketId) },
       data: {
         status_id: statusId,
         updated_at: now,
-        ...(status === ticket_status.resolved && { resolved_at: now })
+        ...(status === ticket_status.resolved && { resolved_at: now }),
       },
       include: {
         um_status: true,
         um_user_um_ticket_user_idToum_user: true,
-        um_user_um_ticket_assigned_toToum_user: true
-      }
+        um_user_um_ticket_assigned_toToum_user: true,
+      },
     });
   } catch (error) {
     throw new Error(`Failed to update ticket status: ${error.message}`);
@@ -132,12 +116,12 @@ async function addTicketMessage(data) {
         sender_type: data.senderType,
         sender_id: data.senderId ? parseInt(data.senderId) : null,
         content: data.content,
-        socket_id: data.socketId
+        socket_id: data.socketId,
       },
       include: {
         um_ticket_asset: true,
-        um_user: true
-      }
+        um_user: true,
+      },
     });
   } catch (error) {
     throw new Error(`Failed to add ticket message: ${error.message}`);
@@ -151,9 +135,9 @@ async function getTicketMessageHistory(ticketId) {
       where: { ticket_id: parseInt(ticketId) },
       include: {
         um_ticket_asset: true,
-        um_user: true
+        um_user: true,
       },
-      orderBy: { created_at: 'asc' }
+      orderBy: { created_at: 'asc' },
     });
   } catch (error) {
     throw new Error(`Failed to get message history: ${error.message}`);
@@ -168,8 +152,8 @@ async function addTicketAsset(data) {
         message_id: parseInt(data.messageId),
         file_name: data.fileName,
         file_type: data.fileType,
-        file_size: parseInt(data.fileSize)
-      }
+        file_size: parseInt(data.fileSize),
+      },
     });
   } catch (error) {
     throw new Error(`Failed to add ticket asset: ${error.message}`);
@@ -179,7 +163,7 @@ async function addTicketAsset(data) {
 async function getStatusId(statusName) {
   try {
     const status = await prisma.um_status.findUnique({
-      where: { status_name: statusName }
+      where: { status_name: statusName },
     });
     if (!status) throw new Error(`Status "${statusName}" not found`);
     return status.status_id;
@@ -196,8 +180,8 @@ async function createTicketMessage(ticketId, senderId, content, senderType, file
         ticket_id: ticketId,
         sender_id: senderId,
         content: content,
-        sender_type: senderType
-      }
+        sender_type: senderType,
+      },
     });
 
     if (file) {
@@ -206,8 +190,8 @@ async function createTicketMessage(ticketId, senderId, content, senderType, file
           message_id: message.message_id,
           file_name: file.name,
           file_type: file.type,
-          file_size: file.size
-        }
+          file_size: file.size,
+        },
       });
     }
 
@@ -218,15 +202,10 @@ async function createTicketMessage(ticketId, senderId, content, senderType, file
   }
 }
 
-async function getTicketByUserId(userId) {
-  try {
-    const ticket = await prisma.um_ticket.findMany({});
-}
-
 module.exports = {
   createTicket,
   getTicketById,
-  getTicketsByAgentId,
+  getTicketByUserId,
   updateTicketStatus,
   addTicketMessage,
   getTicketMessageHistory,
