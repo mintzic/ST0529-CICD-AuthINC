@@ -56,13 +56,14 @@ function main(server) {
   });
 
   // Connection handler
-  io.on(socket_events.chat_connect, async (socket) => {
-  io.on(socket_events.chat_connect, async (socket) => {
+  io.on(socket_events.connect, async (socket) => {
     console.log(`Client connected: ${socket.userId}, User Type: ${socket.userType}`);
 
     try {
       // Initial setup based on user type
-      await chatHandler.handleConnection(io, socket);
+      socket.on(socket_events.init, async () => {
+        await chatHandler.handleConnection(io, socket);
+      });
 
       // Handle chat messages
       socket.on(socket_events.chat_message, async (message) => await chatHandler.handleMessage(io, socket, message));

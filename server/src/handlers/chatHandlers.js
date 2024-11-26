@@ -3,51 +3,6 @@ const ticketController = require('../controllers/ticketController');
 const { chat_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, chatPlaceholder } = require('../lib/ws_helpers');
 
-async function handleConnection(io, socket) {
-  try {
-    if (socket.userType === socket_rooms.support) {
-      socket.join(socket_rooms.support);
-      socket.join(`${socket_rooms.support}:${socket.userId}`);
-
-      const activeChats = await model.getActiveSupportChats(parseInt(socket.userId));
-      socket.emit(
-        socket_events.active_chats,
-        activeChats.map((c) => chatPlaceholder(c))
-      );
-    } else {
-      // Find or create chat for user
-      const userId = !isNaN() ? socket.userId : null;
-      const socketId = typeof socket.userId === 'string' ? socket.userId : null;
-
-      const chat = await model.createChat(userId, socket.siteId, socketId);
-
-      // Join chat room
-      socket.join(`${socket_rooms.user}:${chat.chat_id}`);
-
-      // Send welcome message
-      const welcomeMsg = await model.addMessage({
-        chatId: chat.chat_id,
-        content: 'Welcome! How can I assist you today?',
-        senderType: 'bot',
-      });
-
-      socket.emit('chat_message', messagePlaceholder(welcomeMsg));
-
-      // Send active chats list to support room
-      const activeChats = await model.getActiveSupportChats();
-      io.to(socket_rooms.support).emit(
-        socket_events.active_chats,
-        activeChats.map((c) => chatPlaceholder(c))
-      );
-    }
-  } catch (error) {
-    console.error('Chat connect error:', error);
-    socket.emit(socket_events.error, {
-      message: 'Error handle connection',
-    });
-  }
-}
-
 async function handleMessage(io, socket, message) {
   try {
     if (!message.content || !message.chatId) {
