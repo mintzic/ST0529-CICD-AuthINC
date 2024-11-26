@@ -50,7 +50,7 @@ module.exports.updateChatStatus = async (chat_id, user_id, status_name) => {
 
     const chat = await prisma.um_chat.update({
       where: {
-        chat_id,
+        chat_id: chat_id,
       },
       data: {
         status_id: status?.status_id,
@@ -175,13 +175,12 @@ module.exports.getActiveSupportChats = async (user_id) => {
   }
 };
 
-module.exports.createChat = async (user_id, site_id, socket_id) => {
+module.exports.createChat = async (user_id, site_id, socket_id, statusName) => {
   try {
-    const now = new Date().toISOString();
     if (!user_id && !site_id && !socket_id) {
       throw new Error('Impossible to have no socket_Id');
     }
-    const status = await getOrCreateStatus('Pending');
+    const status = await getOrCreateStatus(statusName);
 
     const newChat = await prisma.um_chat.create({
       data: {
@@ -189,8 +188,6 @@ module.exports.createChat = async (user_id, site_id, socket_id) => {
         site_id: site_id,
         status_id: status?.status_id,
         socket_id: socket_id,
-        created_at: now,
-        updated_at: now,
       },
     });
     return newChat;

@@ -46,7 +46,7 @@ model um_chat {
   support_id                          Int?
   status_id                           Int
   created_at                          DateTime          @default(now())
-  updated_at                          DateTime
+  updated_at                          DateTime          @updatedAt
   deleted_at                          DateTime?
   socket_id                           String?
   um_site                             um_site?          @relation(fields: [site_id], references: [site_id], onDelete: Cascade)
@@ -88,7 +88,7 @@ model um_ticket {
   socket_id                           String?
   assigned_to     Int?
   created_at      DateTime          @default(now())
-  updated_at      DateTime
+  updated_at      DateTime          @updatedAt
   resolved_at     DateTime?
   um_ticket_message um_ticket_message[]
   client_id    um_user?          @relation("client_id", fields: [user_id], references: [user_id])
@@ -635,8 +635,8 @@ model um_task_queue {
 }
 
 model um_ticket_asset {
-  asset_id        Int             @id @default(autoincrement())
-  message_id      Int             @unique
+  asset_id        Int               @id @default(autoincrement())
+  message_id      Int               @unique
   file_name       String
   file_type       String
   file_size       Int

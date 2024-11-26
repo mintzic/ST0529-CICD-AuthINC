@@ -19,7 +19,7 @@ export default [
           varsIgnorePattern: '^_',
         },
       ],
-      'no-undef': 'off',
+      'no-undef': 'error',
       'no-irregular-whitespace': 'error',
       'no-case-declarations': 'off',
 
