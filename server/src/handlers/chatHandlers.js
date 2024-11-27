@@ -65,7 +65,6 @@ async function handleMessage(io, socket, message) {
     // Save message (users)
     const newMessage = await model.addMessage({
       chatId: message.chatId,
-      ticketId: message.ticketId,
       senderId: socket.userId, // This senderId can be String or Integer
       content: message.content,
       senderType: socket.userType,
