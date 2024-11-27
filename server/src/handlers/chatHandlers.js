@@ -189,7 +189,7 @@ async function suggestTicketCreation(io, socket, message) {
         console.log('User response: ', response);
 
         // Clear the previous content
-        await ticketController.handleTicketCreation(io, socket, message);
+        await ticketCore.handleTicketCreation(io, socket, message);
       } else {
         await notifySupportMember(io, socket, message);
       }
