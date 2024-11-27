@@ -148,6 +148,19 @@ async function handlePickTicket(io, socket, ticketId) {
       socket_events.ticket_history,
       ticketHistory.map((msg) => messagePlaceholder(msg))
     );
+
+    // Update other support members
+    const activeTickets = await model.getActiveSupportTickets(user_id);
+    socket.emit(
+      socket_events.active_tickets,
+      activeTickets.map((c) => ticketPlaceholder(c))
+    );
+    socket.broadcast.to(socket_rooms.support).emit(
+      socket_events.active_tickets,
+      activeTickets.map((c) => ticketPlaceholder(c))
+    );
+
+    await model.updateTicketStatus(ticket_id, ticket_status.in_progress);
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
@@ -216,6 +229,7 @@ async function handleTicketDisconnection(io, socket) {
 }
 
 module.exports = {
+  handlePickTicket,
   handleConnection,
   handleTicketMessage,
   handleTicketHistory,
