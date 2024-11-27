@@ -12,7 +12,7 @@ module.exports.authMiddleware = async (socket, next) => {
       return next();
     }
 
-    try {user
+    try {
       // Verify JWT token
       const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET_KEY);
       socket.userId = parseInt(decoded.user_id);
