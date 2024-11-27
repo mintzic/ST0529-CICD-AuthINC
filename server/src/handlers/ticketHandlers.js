@@ -133,7 +133,6 @@ async function handlePickTicket(io, socket, ticketId) {
     const user_id = parseInt(socket.userId);
     const ticket_id = parseInt(ticketId);
 
-    const ticket = 
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
