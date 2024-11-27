@@ -12,7 +12,7 @@ module.exports.authMiddleware = async (socket, next) => {
       return next();
     }
 
-    try {user
+    try {
       // Verify JWT token
       const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET_KEY);
       socket.userId = parseInt(decoded.user_id);
@@ -23,7 +23,8 @@ module.exports.authMiddleware = async (socket, next) => {
       //   ? 'support'
       //   : 'user';
 
-      socket.userType = socket.userId === 1 ? 'support' : '';
+      // TAKE NOTE THE BEHIND HAS BEEN CHNAGED TO USER 
+      socket.userType = socket.userId === 1 ? 'support' : 'user';
     } catch (error) {
       console.error('Token verification failed:', error.message);
       socket.userId = socket.id;

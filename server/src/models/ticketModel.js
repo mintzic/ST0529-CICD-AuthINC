@@ -187,7 +187,7 @@ module.exports.createTicketMessage = async function (ticketId, senderId, content
       });
     }
 
-    return messagePlaceholder(message);
+    return message;
   } catch (error) {
     console.error('Error creating ticket message:', error);
     throw new Error('Failed to create ticket message');
