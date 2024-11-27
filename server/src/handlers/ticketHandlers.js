@@ -133,7 +133,21 @@ async function handlePickTicket(io, socket, ticketId) {
     const user_id = parseInt(socket.userId);
     const ticket_id = parseInt(ticketId);
 
-    const ticket = 
+    const ticket = await model.getTicketById(ticket_id);
+
+    if (!ticket || ticket.user_id !== user_id) {
+      throw new Error('Invalid ticket or unauthorized');
+    }
+
+    await model.assignSupportToTicket(ticket_id, user_id);
+
+    socket.join(`ticket:${ticket_id}`);
+
+    const ticketHistory = await model.getTicketMessageHistory(ticket_id);
+    socket.emit(
+      socket_events.ticket_history,
+      ticketHistory.map((msg) => messagePlaceholder(msg))
+    );
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
