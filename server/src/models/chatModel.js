@@ -197,7 +197,7 @@ module.exports.createChat = async (user_id, site_id, socket_id, statusName) => {
   }
 };
 
-module.exports.addMessage = async ({ chatId, senderId, ticketId, content, senderType }) => {
+module.exports.addMessage = async ({ chatId, senderId, content, senderType }) => {
   try {
     const sender = !isNaN(senderId) ? parseInt(senderId) : null;
     const socket = typeof senderId === 'string' ? senderId : null;
@@ -211,10 +211,8 @@ module.exports.addMessage = async ({ chatId, senderId, ticketId, content, sender
         chat_id: chatId,
         sender_id: sender,
         socket_id: socket,
-        ticket_id: ticketId,
         content: content,
         sender_type: senderType,
-        created_at: new Date().toISOString(),
       },
     });
 
