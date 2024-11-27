@@ -7,6 +7,14 @@ function messagePlaceholder(message) {
     content: message.content,
     senderId: message.sender_id,
     timestamp: new Date().toISOString(),
+    ...(message.um_ticket_asset && {
+      file: {
+        uri: `/assets/${message.um_ticket_asset.asset_id}`,
+        name: message.um_ticket_asset.file_name,
+        type: message.um_ticket_asset.file_type,
+        size: message.um_ticket_asset.file_size,
+      },
+    }),
   };
 }
 

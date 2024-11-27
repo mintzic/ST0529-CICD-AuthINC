@@ -1,6 +1,13 @@
 const model = require('../models/ticketModel');
 const { ticket_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, ticketPlaceholder } = require('../lib/ws_helpers');
+const { console } = require('inspector');
+
+async function fileUploadCallback(req, res) {
+  if (!req.file) {
+    return res.status(400).json({ error: 'No file uploaded' });
+  }
+}
 
 // handle connection
 async function handleConnection(io, socket) {
@@ -10,10 +17,11 @@ async function handleConnection(io, socket) {
 
     if (actualUserType === 'support') {
       try {
+        socket.join(socket_rooms.support);
         socket.join(`${socket_rooms.support}:${socket.userId}`);
 
         const tickets = await model.getTicketByUserId(socket.userId);
-        socket.emit(socket_events.tickets_list, tickets);
+        socket.emit(socket_events.ticket_list, tickets);
         tickets.forEach((ticket) => {
           socket.join(`ticket:${ticket.ticket_id}`);
         });
@@ -58,26 +66,10 @@ async function handleTicketMessage(io, socket, message) {
       content: message.content,
       senderId: socket.userId,
       senderType: socket.userType,
-      socketId: socket.id,
+      file: message.file,
     });
 
-    if (message.file) {
-      const asset = await model.addTicketAsset({
-        messageId: ticketMessage.message_id,
-        fileName: message.file.name,
-        fileType: message.file.type,
-        fileSize: message.file.size,
-      });
-      ticketMessage.asset = asset;
-    }
-
-    io.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
-
-    const ticket = await model.getTicketById(message.ticketId);
-    if (ticket.um_status.status_name === ticket_status.resolved && socket.userType !== 'support') {
-      const updatedTicket = await model.updateTicketStatus(message.ticketId, ticket_status.in_progress);
-      io.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_updated, ticketPlaceholder(updatedTicket));
-    }
+    socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
@@ -89,24 +81,13 @@ async function handleTicketMessage(io, socket, message) {
 // handle ticket history
 async function handleTicketHistory(io, socket, ticketId) {
   try {
-    const ticket = await model.getTicketById(ticketId);
-    if (!ticket) {
-      throw new Error('Ticket not found');
-    }
+    const ticket_id = parseInt(ticketId);
 
-    if (socket.userType !== 'support' && socket.userId !== ticket.user_id) {
-      throw new Error('Unauthorized to view ticket history');
-    }
-
-    socket.join(`ticket:${ticketId}`);
-
-    const messageHistory = await model.getTicketMessageHistory(ticketId);
+    const messageHistory = await model.getTicketMessageHistory(ticket_id);
     socket.emit(
       socket_events.ticket_history,
       messageHistory.map((msg) => messagePlaceholder(msg))
     );
-
-    socket.emit(socket_events.ticket_details, ticketPlaceholder(ticket));
   } catch (error) {
     console.error('Ticket history error:', error);
     socket.emit(socket_events.error, {
@@ -143,6 +124,20 @@ async function handleNewTicket(io, socket, ticketData) {
     console.error('Create ticket error:', error);
     socket.emit(socket_events.error, {
       message: 'Error creating ticket',
+    });
+  }
+}
+
+async function handlePickTicket(io, socket, ticketId) {
+  try {
+    const user_id = parseInt(socket.userId);
+    const ticket_id = parseInt(ticketId);
+
+    const ticket = 
+  } catch (error) {
+    console.error('Ticket message error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error sending message',
     });
   }
 }
@@ -195,16 +190,8 @@ async function handleTicketDisconnection(io, socket) {
       const user_id = parseInt(socket.userId);
       await model.disconnectSupport(user_id);
       console.log('Support Disconnected');
-    } else {
-      const user_id = parseInt(socket.userId);
-      const chat = await model.getChatByUserId(user_id);
-      console.log(socket.userId);
-      console.log('Chat: ', chat);
-
-      if (chat) {
-        await model.updateChatStatus(chat.chat_id, parseInt(socket.userId), chat_status.closed);
-        console.log('Chat Closed');
-      }
+    } else if (socket.userType === 'user') {
+      console.log('User Disconnected');
     }
   } catch (error) {
     console.error('Chat message error:', error);
@@ -221,4 +208,5 @@ module.exports = {
   handleNewTicket,
   handleTicketClosed,
   handleTicketDisconnection,
+  fileUploadCallback,
 };

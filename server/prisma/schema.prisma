@@ -103,12 +103,11 @@ model um_ticket_message {
   message_id      Int              @id @default(autoincrement())
   ticket_id       Int
   sender_type     String           @db.VarChar(20)
-  sender_id       Int?
+  sender_id       Int
   content         String
   created_at      DateTime         @default(now())
-  socket_id       String?
   um_ticket_asset um_ticket_asset?
-  um_user         um_user?         @relation(fields: [sender_id], references: [user_id])
+  um_user         um_user         @relation(fields: [sender_id], references: [user_id])
   um_ticket       um_ticket        @relation(fields: [ticket_id], references: [ticket_id], onDelete: Cascade)
 
   @@index([ticket_id])
@@ -640,6 +639,7 @@ model um_ticket_asset {
   file_name         String
   file_type         String
   file_size         Int
+  path              String          
   uploaded_at       DateTime          @default(now())
   um_ticket_message um_ticket_message @relation(fields: [message_id], references: [message_id], onDelete: Cascade)
 

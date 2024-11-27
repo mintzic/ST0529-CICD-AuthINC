@@ -1,5 +1,5 @@
 const model = require('../models/chatModel');
-const ticketController = require('../controllers/ticketController');
+const ticketCore = require('../core/ticketCore');
 const { chat_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, chatPlaceholder } = require('../lib/ws_helpers');
 
@@ -82,10 +82,10 @@ async function handleMessage(io, socket, message) {
     }
 
     // Check if user is in ticket creation flow
-    if (ticketController.isInTicketCreation(message.chatId)) {
+    if (ticketCore.isInTicketCreation(message.chatId)) {
       console.log('In Ticket Creation Flow', message);
 
-      await ticketController.handleTicketCreation(io, socket, message);
+      await ticketCore.handleTicketCreation(io, socket, message);
       return;
     }
 
@@ -98,7 +98,7 @@ async function handleMessage(io, socket, message) {
     if (isTicketIntent) {
       console.log('In Ticket Intent', message);
 
-      await ticketController.handleTicketCreation(io, socket, message);
+      await ticketCore.handleTicketCreation(io, socket, message);
       return;
     }
 
@@ -277,7 +277,10 @@ async function handleChatHistory(io, socket, chatId) {
       chatMsgHistory.map((msg) => messagePlaceholder(msg))
     );
   } catch (error) {
-    throw new Error('Chat history handler failed: ' + error.message);
+    console.error('Chat history error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error sending chat history',
+    });
   }
 }
 
