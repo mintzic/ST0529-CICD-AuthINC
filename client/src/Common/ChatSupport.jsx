@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { MessageCircle, Send, X, Minimize2, AlertCircle } from "lucide-react";
 import { io } from "socket.io-client";
 
-const SOCKET_URL = 'http://localhost:3000';
+const SOCKET_URL = "http://localhost:3000";
 
 const ChatSupport = ({ token, onCreateTicket }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -12,7 +12,7 @@ const ChatSupport = ({ token, onCreateTicket }) => {
   const [isTyping, setIsTyping] = useState(false);
   const [notification, setNotification] = useState(null);
   const [sessionInfo, setSessionInfo] = useState(null);
-  const [connectionAttempts, setConnectionAttempts] = useState(0); 
+  const [connectionAttempts, setConnectionAttempts] = useState(0);
   const [socketError, setSocketError] = useState(false);
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
@@ -21,15 +21,15 @@ const ChatSupport = ({ token, onCreateTicket }) => {
     if (isOpen && !socketRef.current) {
       const connectSocket = () => {
         try {
-          console.log('Attempting to connect to:', `${SOCKET_URL}/chat`);
-          
+          console.log("Attempting to connect to:", `${SOCKET_URL}/chat`);
+
           socketRef.current = io(`${SOCKET_URL}/chat`, {
             auth: { token },
             reconnection: true,
             reconnectionAttempts: 5,
             reconnectionDelay: 1000,
             withCredentials: true,
-            transports: ['websocket', 'polling']
+            transports: ["websocket", "polling"],
           });
 
           socketRef.current.on("connect", () => {
@@ -42,8 +42,8 @@ const ChatSupport = ({ token, onCreateTicket }) => {
           socketRef.current.on("connect_error", (error) => {
             console.error("Connection error:", error);
             setSocketError(true);
-            setConnectionAttempts(prev => prev + 1);
-            
+            setConnectionAttempts((prev) => prev + 1);
+
             if (connectionAttempts < 3) {
               showNotification("Attempting to reconnect...");
               setTimeout(connectSocket, 2000);
@@ -60,7 +60,7 @@ const ChatSupport = ({ token, onCreateTicket }) => {
           socketRef.current.on("chat_message", handleIncomingMessage);
           socketRef.current.on("agent_typing", () => setIsTyping(true));
           socketRef.current.on("agent_stop_typing", () => setIsTyping(false));
-          
+
           socketRef.current.on("disconnect", (reason) => {
             console.log("Disconnected:", reason);
             if (reason === "io server disconnect") {
@@ -68,7 +68,6 @@ const ChatSupport = ({ token, onCreateTicket }) => {
             }
             showNotification("Disconnected from support");
           });
-
         } catch (error) {
           console.error("Socket initialization error:", error);
           setSocketError(true);
@@ -88,31 +87,20 @@ const ChatSupport = ({ token, onCreateTicket }) => {
     };
   }, [isOpen, token, connectionAttempts]);
 
-
   const handleIncomingMessage = (message) => {
-    setSessionInfo(prev => ({
+    setSessionInfo((prev) => ({
       ...prev,
-      chatId: message.chatId
+      chatId: message.chatId,
     }));
 
-    if (message.senderType === "bot" && message.content.toLowerCase().includes("create ticket")) {
-      handleSuggestTicket();
-    }
-
-    setMessages(prev => [...prev, {
-      content: message.content,
-      senderType: message.senderType,
-      timestamp: message.timestamp
-    }]);
-  };
-
-  const handleSuggestTicket = () => {
-    setMessages(prev => [...prev, {
-      content: "Would you like to create a support ticket?",
-      senderType: "system",
-      timestamp: new Date().toISOString(),
-      isTicketPrompt: true
-    }]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        content: message.content,
+        senderType: message.senderType,
+        timestamp: message.timestamp,
+      },
+    ]);
   };
 
   const sendMessage = async (content) => {
@@ -121,11 +109,20 @@ const ChatSupport = ({ token, onCreateTicket }) => {
     try {
       const messagePayload = {
         chatId: sessionInfo?.chatId,
-        content: content.trim()
+        content: content.trim(),
       };
 
       socketRef.current.emit("chat_message", messagePayload);
       setInput("");
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          content: content.trim(),
+          senderType: "guest",
+          timestamp: new Date().toISOString(),
+        },
+      ]);
     } catch (error) {
       console.error("Error sending message:", error);
       showNotification("Failed to send message. Please try again.");
@@ -154,16 +151,10 @@ const ChatSupport = ({ token, onCreateTicket }) => {
                 <h2 className="text-lg font-semibold">Chat Support</h2>
               </div>
               <div className="flex items-center space-x-2">
-                <button
-                  onClick={() => setIsMinimized(true)}
-                  className="p-1 hover:bg-gray-100 rounded-full"
-                >
+                <button onClick={() => setIsMinimized(true)} className="p-1 hover:bg-gray-100 rounded-full">
                   <Minimize2 className="h-4 w-4" />
                 </button>
-                <button
-                  onClick={handleClose}
-                  className="p-1 hover:bg-gray-100 rounded-full"
-                >
+                <button onClick={handleClose} className="p-1 hover:bg-gray-100 rounded-full">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -175,14 +166,14 @@ const ChatSupport = ({ token, onCreateTicket }) => {
               <div
                 key={idx}
                 className={`mb-4 flex ${
-                  msg.senderType === "guest" ? "justify-end" : "justify-start"
+                  msg.senderType === "guest" || msg.senderType === "user" ? "justify-end" : "justify-start"
                 }`}
               >
                 <div
                   className={`max-w-[70%] p-3 rounded-lg ${
                     msg.senderType === "system"
                       ? "bg-gray-100 mx-auto"
-                      : msg.senderType === "guest"
+                      : msg.senderType === "guest" || msg.senderType === "user"
                       ? "bg-blue-500 text-white"
                       : "bg-gray-200"
                   }`}
@@ -199,11 +190,7 @@ const ChatSupport = ({ token, onCreateTicket }) => {
                 </div>
               </div>
             ))}
-            {isTyping && (
-              <div className="text-sm text-gray-500 ml-2">
-                Agent is typing...
-              </div>
-            )}
+            {isTyping && <div className="text-sm text-gray-500 ml-2">Agent is typing...</div>}
             <div ref={messagesEndRef} />
           </div>
 
@@ -237,10 +224,7 @@ const ChatSupport = ({ token, onCreateTicket }) => {
           <span>Chat Support</span>
         </button>
       ) : (
-        <button
-          onClick={() => setIsOpen(true)}
-          className="p-3 bg-blue-500 text-white rounded-full hover:bg-blue-600"
-        >
+        <button onClick={() => setIsOpen(true)} className="p-3 bg-blue-500 text-white rounded-full hover:bg-blue-600">
           <MessageCircle className="h-6 w-6" />
         </button>
       )}
