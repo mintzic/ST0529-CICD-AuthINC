@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const checkUserP = require('../lib/check_user_permission');
 
 module.exports.authMiddleware = async (socket, next) => {
   try {
@@ -22,7 +23,7 @@ module.exports.authMiddleware = async (socket, next) => {
       //   ? 'support'
       //   : 'user';
 
-      socket.userType = socket.userId === 1 ? 'support' : 'user';
+      socket.userType = socket.userId === 1 ? 'support' : '';
     } catch (error) {
       console.error('Token verification failed:', error.message);
       socket.userId = socket.id;

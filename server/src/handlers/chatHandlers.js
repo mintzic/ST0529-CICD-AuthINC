@@ -1,5 +1,5 @@
 const model = require('../models/chatModel');
-const ticketController = require('../controllers/ticketController');
+const ticketCore = require('../core/ticketCore');
 const { chat_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, chatPlaceholder } = require('../lib/ws_helpers');
 
@@ -82,10 +82,10 @@ async function handleMessage(io, socket, message) {
     }
 
     // Check if user is in ticket creation flow
-    if (ticketController.isInTicketCreation(message.chatId)) {
+    if (ticketCore.isInTicketCreation(message.chatId)) {
       console.log('In Ticket Creation Flow', message);
 
-      await ticketController.handleTicketCreation(io, socket, message);
+      await ticketCore.handleTicketCreation(io, socket, message);
       return;
     }
 
@@ -98,7 +98,7 @@ async function handleMessage(io, socket, message) {
     if (isTicketIntent) {
       console.log('In Ticket Intent', message);
 
-      await ticketController.handleTicketCreation(io, socket, message);
+      await ticketCore.handleTicketCreation(io, socket, message);
       return;
     }
 
@@ -189,7 +189,7 @@ async function suggestTicketCreation(io, socket, message) {
         console.log('User response: ', response);
 
         // Clear the previous content
-        await ticketController.handleTicketCreation(io, socket, message);
+        await ticketCore.handleTicketCreation(io, socket, message);
       } else {
         await notifySupportMember(io, socket, message);
       }
@@ -232,7 +232,7 @@ async function handlePickChat(io, socket, chatId) {
     // Get chat history
     const chatMsgHistory = await model.getChatMsgHistory(chat_id);
     socket.emit(
-      'chat_history',
+      socket_events.chat_history,
       chatMsgHistory.map((msg) => messagePlaceholder(msg))
     );
 
@@ -277,7 +277,10 @@ async function handleChatHistory(io, socket, chatId) {
       chatMsgHistory.map((msg) => messagePlaceholder(msg))
     );
   } catch (error) {
-    throw new Error('Chat history handler failed: ' + error.message);
+    console.error('Chat history error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error sending chat history',
+    });
   }
 }
 
@@ -325,15 +328,26 @@ async function handleDisconnection(io, socket) {
       const user_id = parseInt(socket.userId);
       await model.disconnectSupport(user_id);
       console.log('Support Disconnected');
-    } else {
+    } else if (socket.userType === 'user') {
       const user_id = parseInt(socket.userId);
       const chat = await model.getChatByUserId(user_id);
-      console.log(socket.userId);
       console.log('Chat: ', chat);
 
       if (chat) {
-        await model.updateChatStatus(chat.chat_id, parseInt(socket.userId), chat_status.closed);
+        await model.updateChatStatus(chat.chat_id, chat_status.closed);
         console.log('Chat Closed');
+      } else {
+        throw new Error('No chat found for user');
+      }
+    } else {
+      const chat = await model.getChatByUserId(socket.userId);
+      console.log('Chat: ', chat);
+
+      if (chat) {
+        await model.deleteChat(chat.chat_id);
+        console.log('Chat Deleted');
+      } else {
+        throw new Error('No chat found for guest user');
       }
     }
   } catch (error) {

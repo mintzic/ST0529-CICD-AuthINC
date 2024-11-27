@@ -3,7 +3,7 @@ const { getOrCreateStatus } = require('../lib/cr_status');
 
 module.exports.deleteChat = async (chat_id) => {
   try {
-    const chat = await prisma.um_support_chat.delete({ where: { chat_id } });
+    const chat = await prisma.um_chat.delete({ where: { chat_id: chat_id } });
     return chat;
   } catch (error) {
     console.error('Error deleteChat: ', error);
@@ -44,7 +44,7 @@ module.exports.disconnectSupport = async (user_id) => {
   }
 };
 
-module.exports.updateChatStatus = async (chat_id, user_id, status_name) => {
+module.exports.updateChatStatus = async (chat_id, status_name) => {
   try {
     const status = await getOrCreateStatus(status_name);
 
@@ -197,7 +197,7 @@ module.exports.createChat = async (user_id, site_id, socket_id, statusName) => {
   }
 };
 
-module.exports.addMessage = async ({ chatId, senderId, ticketId, content, senderType }) => {
+module.exports.addMessage = async ({ chatId, senderId, content, senderType }) => {
   try {
     const sender = !isNaN(senderId) ? parseInt(senderId) : null;
     const socket = typeof senderId === 'string' ? senderId : null;
@@ -211,10 +211,8 @@ module.exports.addMessage = async ({ chatId, senderId, ticketId, content, sender
         chat_id: chatId,
         sender_id: sender,
         socket_id: socket,
-        ticket_id: ticketId,
         content: content,
         sender_type: senderType,
-        created_at: new Date().toISOString(),
       },
     });
 

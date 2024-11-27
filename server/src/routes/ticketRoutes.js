@@ -1,24 +1,35 @@
 const express = require('express');
+const multer = require('multer');
 const router = express.Router();
+const controller = require('../controllers/ticketController');
 
-const ticketController = require('../controllers/ticketController');
-const roleController = require('../controllers/roleController');
-const jwtMiddleware = require('../middleware/jwtMiddleware');
+const allowedMimeTypes = ['image/jpeg', 'image/png', 'image/jpg'];
 
-router.get('/', ticketController.getAllTickets);
-router.get('/:ticket_id', ticketController.getUniqueTicket);
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, 'uploads/');
+  },
+  filename: (req, file, cb) => {
+    const uniqueName = `${Date.now()}-${file.originalname}`;
+    cb(null, uniqueName);
+  },
+});
 
-// router.post('/up', ticketController.handleUpload);
-// router.post('/', jwtMiddleware.verifyToken, roleController.checkAdmin, ticketController.createTicket);
+const upload = multer({
+  storage: storage,
+  limits: { fileSize: 50 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (allowedMimeTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only JPEG and PNG files are allowed.'));
+    }
+  },
+});
 
-// router.put('/:ticket_id', jwtMiddleware.verifyToken, roleController.checkAdmin, ticketController.updateTicket);
+router.post('/upload', upload.single('file'), controller.createAsset);
 
-// router.delete('/:ticket_id', jwtMiddleware.verifyToken, roleController.checkAdmin, ticketController.deleteTicket);
-
-router.post('/', ticketController.createTicket);
-
-router.put('/:ticket_id', ticketController.updateTicket);
-
-router.delete('/:ticket_id', ticketController.deleteTicket);
-
-module.exports = router;
+module.exports = {
+  upload,
+  router,
+};
