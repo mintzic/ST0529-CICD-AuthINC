@@ -23,7 +23,7 @@ module.exports.authMiddleware = async (socket, next) => {
       //   ? 'support'
       //   : 'user';
 
-      socket.userType = socket.userId === 1 ? 'support' : '';
+      socket.userType = socket.userId === 1 ? 'support' : 'user';
     } catch (error) {
       console.error('Token verification failed:', error.message);
       socket.userId = socket.id;
