@@ -156,6 +156,8 @@ const handleTicketCreation = async (io, socket, message) => {
     if (session.isComplete()) {
       const ticketData = session.getTicketData();
       const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
+      const userId = !isNaN(socket.userId) ? parseInt(socket.userId) : null;
+      const socketId = typeof socket.userId === 'string' ? socket.userId : null;
 
       console.log(ticketData);
 
@@ -167,7 +169,8 @@ const handleTicketCreation = async (io, socket, message) => {
         title: ticketData.title,
         description: ticketData.description,
         priority: ticketData.priority.toUpperCase(),
-        userId: ticketData.userId,
+        userId: userId,
+        socketId: socketId,
         status_name: ticket_status.open,
       });
 
