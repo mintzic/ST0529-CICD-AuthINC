@@ -8,6 +8,7 @@ const {
   analyzeDifferentIPLogins,
 } = require('./monitoring/AnalyzeLogins');
 const { sendAlertEmailTask } = require('../controllers/mailController');
+const { sendSMS } = require('./services/smsService');
 
 module.exports.initializeWorkers = () => {
   // Schedule this function to run every 5 seconds
@@ -23,6 +24,10 @@ module.exports.initializeWorkers = () => {
       if (suspiciousActivities.length > 0) {
         console.log('Suspicious activities detected:', suspiciousActivities);
         await sendAlertEmailTask(suspiciousActivities);
+
+        const phoneNumber = '(phone number you want to send to)';
+        const smsMessage = 'A message from AuthINC';
+        await sendSMS(phoneNumber, smsMessage);
       }
     } catch (error) {
       console.error('Error monitoring IP address changes:', error);
