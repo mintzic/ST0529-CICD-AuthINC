@@ -96,38 +96,6 @@ async function handleTicketHistory(io, socket, ticketId) {
   }
 }
 
-// handle new ticket
-async function handleNewTicket(io, socket, ticketData) {
-  try {
-    const ticket = await model.createTicket({
-      title: ticketData.title,
-      description: ticketData.description,
-      email: ticketData.email,
-      priority: ticketData.priority || 'MEDIUM',
-      userId: socket.userId,
-      status_id: ticket_status.open,
-    });
-
-    socket.join(`ticket:${ticket.ticket_id}`);
-
-    const systemMessage = await model.addTicketMessage({
-      ticketId: ticket.ticket_id,
-      content: 'Ticket created successfully. Our support team will review it shortly.',
-      senderType: 'system',
-    });
-
-    socket.emit(socket_events.ticket_created, ticketPlaceholder(ticket));
-    socket.emit(socket_events.ticket_message, messagePlaceholder(systemMessage));
-
-    io.to(socket_rooms.support).emit(socket_events.new_ticket, ticketPlaceholder(ticket));
-  } catch (error) {
-    console.error('Create ticket error:', error);
-    socket.emit(socket_events.error, {
-      message: 'Error creating ticket',
-    });
-  }
-}
-
 async function handlePickTicket(io, socket, ticketId) {
   try {
     const user_id = parseInt(socket.userId);
@@ -233,7 +201,6 @@ module.exports = {
   handleConnection,
   handleTicketMessage,
   handleTicketHistory,
-  handleNewTicket,
   handleTicketClosed,
   handleTicketDisconnection,
   fileUploadCallback,

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import TextArea from "@/components/ui/textArea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-const SOCKET_URL = 'http://localhost:3000';
+const SOCKET_URL = "http://localhost:3000";
 
 const CHATS_PER_PAGE = 5;
 
@@ -30,8 +30,8 @@ const SearchBar = ({ value, onChange }) => (
 const FilterButton = ({ active, filter, onClick, children }) => (
   <button
     className={`px-4 py-1.5 rounded-md text-sm transition-colors ${
-      active 
-        ? "bg-blue-50 text-blue-600 border border-blue-100" 
+      active
+        ? "bg-blue-50 text-blue-600 border border-blue-100"
         : "text-gray-600 hover:bg-gray-50 border border-transparent"
     }`}
     onClick={() => onClick(filter)}
@@ -40,19 +40,22 @@ const FilterButton = ({ active, filter, onClick, children }) => (
   </button>
 );
 
-const TicketDialog = ({ isOpen, onClose, onSubmit, chatId }) => {
+const TicketDialog = ({ isOpen, onClose, onSubmit, seletedChat, userType }) => {
+  const [email, setEmail] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("MEDIUM");
 
+  console.log(userType);
+
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit({
+      // ...(userType.userType === "guest" && { email }),
       title,
       description,
       priority,
-      chatId,
-      status: "OPEN"
+      status: "OPEN",
     });
     onClose();
   };
@@ -64,12 +67,10 @@ const TicketDialog = ({ isOpen, onClose, onSubmit, chatId }) => {
           <DialogTitle>Create Support Ticket</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
-            placeholder="Ticket Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-          />
+          {/* {userType.userType === "guest" && (
+            <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          )} */}
+          <Input placeholder="Ticket Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
           <TextArea
             placeholder="Describe the issue..."
             value={description}
@@ -87,7 +88,9 @@ const TicketDialog = ({ isOpen, onClose, onSubmit, chatId }) => {
               <SelectItem value="URGENT">Urgent</SelectItem>
             </SelectContent>
           </Select>
-          <Button type="submit" className="w-full">Create Ticket</Button>
+          <Button type="submit" className="w-full">
+            Create Ticket
+          </Button>
         </form>
       </DialogContent>
     </Dialog>
@@ -100,6 +103,7 @@ const ChatDashboard = ({ token }) => {
   const [chats, setChats] = useState([]);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
+  const [userType, setUserType] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [showTicketDialog, setShowTicketDialog] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -113,7 +117,7 @@ const ChatDashboard = ({ token }) => {
       reconnectionAttempts: 5,
       reconnectionDelay: 1000,
       withCredentials: true,
-      transports: ['websocket', 'polling']
+      transports: ["websocket", "polling"],
     });
 
     // Socket event handlers
@@ -123,17 +127,25 @@ const ChatDashboard = ({ token }) => {
 
     socketRef.current.on("active_chats", (activeChats) => {
       console.log("Received active chats:", activeChats);
-      setChats(activeChats.map((chat) => ({
-        ...chat,
-        name: chat.userId || chat.socketId,
-        unread: chat.status === "Pending"
-      })));
+      setChats(
+        activeChats.map((chat) => ({
+          ...chat,
+          name: chat.userId || chat.socketId,
+          unread: chat.status === "Pending",
+        }))
+      );
+      setUserType(
+        activeChats.map((chat) => ({
+          chatId: chat.chatId,
+          userType: chat.userId ? "user" : "guest",
+        }))
+      );
     });
 
     socketRef.current.on("chat_message", (message) => {
       console.log("Received message:", message);
       if (selectedChat?.chatId === message.chatId) {
-        setMessages(prev => [...prev, message]);
+        setMessages((prev) => [...prev, message]);
         scrollToBottom();
       }
     });
@@ -175,18 +187,20 @@ const ChatDashboard = ({ token }) => {
     const messagePayload = {
       chatId: selectedChat.chatId,
       content: input.trim(),
-      senderType: "support"
+      senderType: "support",
+      timestamp: Date.now(),
     };
 
     socketRef.current.emit("chat_message", messagePayload);
+
+    setMessages((prev) => [...prev, messagePayload]);
+    scrollToBottom();
     setInput("");
   };
 
   const handleCreateTicket = async (ticketData) => {
-    socketRef.current.emit("create_ticket", {
-      ...ticketData,
-      chatId: selectedChat.chatId
-    });
+    console.log(ticketData);
+    // socketRef.current.emit("create_ticket", ticketData);
   };
 
   const handleCloseChat = () => {
@@ -198,36 +212,26 @@ const ChatDashboard = ({ token }) => {
   };
 
   const filteredChats = chats
-    .filter(chat => activeFilter === "unread" ? chat.unread : true)
-    .filter(chat => 
-      chat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (chat.lastMessage && chat.lastMessage.toLowerCase().includes(searchQuery.toLowerCase()))
+    .filter((chat) => (activeFilter === "unread" ? chat.unread : true))
+    .filter(
+      (chat) =>
+        chat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (chat.lastMessage && chat.lastMessage.toLowerCase().includes(searchQuery.toLowerCase()))
     );
 
-  const currentChats = filteredChats.slice(
-    (currentPage - 1) * CHATS_PER_PAGE,
-    currentPage * CHATS_PER_PAGE
-  );
+  const currentChats = filteredChats.slice((currentPage - 1) * CHATS_PER_PAGE, currentPage * CHATS_PER_PAGE);
 
   return (
     <Card className="flex h-[80vh] bg-gray-50">
       {/* Chat List Panel */}
       <div className="w-96 bg-white border-r border-gray-200 flex flex-col">
         <SearchBar value={searchQuery} onChange={setSearchQuery} />
-        
+
         <div className="flex gap-2 p-2 border-b border-gray-200">
-          <FilterButton 
-            active={activeFilter === "all"}
-            filter="all"
-            onClick={setActiveFilter}
-          >
+          <FilterButton active={activeFilter === "all"} filter="all" onClick={setActiveFilter}>
             All Chats
           </FilterButton>
-          <FilterButton
-            active={activeFilter === "unread"}
-            filter="unread"
-            onClick={setActiveFilter}
-          >
+          <FilterButton active={activeFilter === "unread"} filter="unread" onClick={setActiveFilter}>
             Unread
           </FilterButton>
         </div>
@@ -246,15 +250,11 @@ const ChatDashboard = ({ token }) => {
               <div className="flex-1">
                 <div className="flex justify-between">
                   <h3 className="font-medium text-gray-800">{chat.name}</h3>
-                  <span className="text-sm text-gray-500">
-                    {new Date(chat.updatedAt).toLocaleTimeString()}
-                  </span>
+                  <span className="text-sm text-gray-500">{new Date(chat.updatedAt).toLocaleTimeString()}</span>
                 </div>
                 <p className="text-sm text-gray-500 truncate">{chat.lastMessage}</p>
               </div>
-              {chat.unread && (
-                <div className="w-2 h-2 bg-blue-500 rounded-full" />
-              )}
+              {chat.unread && <div className="w-2 h-2 bg-blue-500 rounded-full" />}
             </div>
           ))}
         </div>
@@ -264,14 +264,14 @@ const ChatDashboard = ({ token }) => {
             <span>Page {currentPage}</span>
             <div className="flex gap-2">
               <button
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
                 className="disabled:opacity-50"
               >
                 Previous
               </button>
               <button
-                onClick={() => setCurrentPage(p => p + 1)}
+                onClick={() => setCurrentPage((p) => p + 1)}
                 disabled={currentChats.length < CHATS_PER_PAGE}
                 className="disabled:opacity-50"
               >
@@ -294,16 +294,10 @@ const ChatDashboard = ({ token }) => {
                 <h2 className="font-medium text-gray-800">{selectedChat.name}</h2>
               </div>
               <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setShowTicketDialog(true)}
-                >
+                <Button variant="outline" onClick={() => setShowTicketDialog(true)}>
                   Create Ticket
                 </Button>
-                <Button
-                  variant="outline"
-                  onClick={handleCloseChat}
-                >
+                <Button variant="outline" onClick={handleCloseChat}>
                   Close Chat
                 </Button>
               </div>
@@ -313,9 +307,7 @@ const ChatDashboard = ({ token }) => {
               {messages.map((message) => (
                 <div
                   key={message.contentId}
-                  className={`mb-4 flex ${
-                    message.senderType === "support" ? "justify-end" : "justify-start"
-                  }`}
+                  className={`mb-4 flex ${message.senderType === "support" ? "justify-end" : "justify-start"}`}
                 >
                   <div
                     className={`max-w-[70%] p-3 rounded-lg shadow-sm ${
@@ -345,19 +337,14 @@ const ChatDashboard = ({ token }) => {
                   placeholder="Type your message..."
                   className="flex-1"
                 />
-                <Button
-                  onClick={sendMessage}
-                  disabled={!input.trim()}
-                >
+                <Button onClick={sendMessage} disabled={!input.trim()}>
                   <Send className="h-5 w-5" />
                 </Button>
               </div>
             </div>
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-gray-500">
-            Select a chat to start messaging
-          </div>
+          <div className="flex-1 flex items-center justify-center text-gray-500">Select a chat to start messaging</div>
         )}
       </div>
 
@@ -365,7 +352,8 @@ const ChatDashboard = ({ token }) => {
         isOpen={showTicketDialog}
         onClose={() => setShowTicketDialog(false)}
         onSubmit={handleCreateTicket}
-        chatId={selectedChat?.chatId}
+        seletedChat={selectedChat}
+        userType={userType}
       />
     </Card>
   );
