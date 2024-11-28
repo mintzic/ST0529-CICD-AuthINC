@@ -251,12 +251,12 @@ module.exports.disconnectSupport = async function (user_id) {
   try {
     const status = await getOrCreateStatus(ticket_status.open);
 
-    await prisma.um_chat.updateMany({
+    await prisma.um_ticket.updateMany({
       where: {
-        support_id: user_id,
+        assigned_to: user_id,
       },
       data: {
-        support_id: null,
+        assigned_to: null,
         status_id: status?.status_id,
       },
     });
