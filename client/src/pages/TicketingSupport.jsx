@@ -14,9 +14,9 @@ const SOCKET_URL = "http://localhost:3000";
 const TICKETS_PER_PAGE = 5;
 
 const TICKET_STATUS = {
-  OPEN: "TICKET_OPEN",
-  IN_PROGRESS: "TICKET_IN_PROGRESS",
-  RESOLVED: "TICKET_RESOLVED"
+  OPEN: "ticket_open",
+  IN_PROGRESS: "ticket_in_progress", 
+  RESOLVED: "ticket_resolved"
 };
 
 const StatusCard = ({ title, count, icon: Icon, iconColor }) => (
@@ -101,22 +101,32 @@ const TicketingSupport = ({ token }) => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    socketRef.current = io(SOCKET_URL, {
-      auth: { token }
+    socketRef.current = io(`${SOCKET_URL}/tk`, {
+      auth: { token },
+      reconnection: true,
+      transports: ['websocket']
     });
 
     socketRef.current.on("connect", () => {
-      console.log("Connected to TicketSupport Socket.IO server");
+      console.log("Connected to ticket server");
+      socketRef.current.emit("ticket_connect");
     });
 
-    socketRef.current.on("all_tickets", (tickets) => {
-      console.log("Received All Tickets", tickets);
-      setTickets(tickets);
+    socketRef.current.on("ticket_list", (newTickets) => {
+      console.log("Received tickets:", newTickets);
+      setTickets(newTickets);
+    });
+
+    socketRef.current.on("error", (error) => {
+      console.error("Socket error:", error);
+    });
+
+    socketRef.current.on("disconnect", () => {
+      console.log("Disconnected from ticket server");
     });
 
     return () => {
       if (socketRef.current) {
-        console.log("Disconnecting from TicketingSupport Socket.IO server");
         socketRef.current.disconnect();
         socketRef.current = null;
       }
@@ -130,9 +140,15 @@ const TicketingSupport = ({ token }) => {
     resolved: tickets.filter(t => t.status === TICKET_STATUS.RESOLVED).length
   };
 
-  const filteredTickets = tickets.filter(ticket => 
-    selectedFilter === "all" ? true : ticket.status === selectedFilter
-  );
+  const filteredTickets = tickets.filter(ticket => {
+    if (selectedFilter === "all") return true;
+    const statusMap = {
+      "open": TICKET_STATUS.OPEN,
+      "in-progress": TICKET_STATUS.IN_PROGRESS,
+      "resolved": TICKET_STATUS.RESOLVED
+    };
+    return ticket.status === statusMap[selectedFilter];
+  });
 
   const currentTickets = filteredTickets.slice(
     (currentPage - 1) * TICKETS_PER_PAGE,

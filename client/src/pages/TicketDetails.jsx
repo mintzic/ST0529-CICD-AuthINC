@@ -92,7 +92,7 @@ const FileAttachment = ({ file, onRemove, index }) => (
   </div>
 );
 
-const TicketDetails = () => {
+const TicketDetails = ({ token }) => {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState([]);
@@ -105,27 +105,25 @@ const TicketDetails = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    socketRef.current = io(SOCKET_URL, {
-      auth: { token: location.token },
+    socketRef.current = io(`${SOCKET_URL}/tk`, {
+      auth: { token },
+      reconnection: true,
+      transports: ['websocket']
     });
 
     socketRef.current.on("connect", () => {
       console.log("Connected to socket server");
-      socketRef.current.emit("chat_history", ticket?.ticketId);
+      socketRef.current.emit("ticket_history", ticket?.ticketId);
     });
 
-    socketRef.current.on("chat_message", (message) => {
-      if (message.ticketId === ticket?.ticketId) {
+    socketRef.current.on("ticket_message", (message) => {
+      if (message.ticketId === selectedChat?.ticketId) {
         setMessages(prev => [...prev, message]);
       }
     });
 
-    socketRef.current.on("chat_history", (messageHistory) => {
+    socketRef.current.on("ticket_history", (messageHistory) => {
       setMessages(messageHistory);
-    });
-
-    socketRef.current.on("ticket_details", (details) => {
-      setTicketDetails(details);
     });
 
     socketRef.current.on("ticket_updated", (updatedTicket) => {
@@ -164,7 +162,7 @@ const TicketDetails = () => {
       messageData.file = attachments[0];
     }
 
-    socketRef.current.emit("chat_message", messageData);
+    socketRef.current.emit("ticket_message", messageData);
     setInput("");
     setAttachments([]);
   };
@@ -181,7 +179,7 @@ const TicketDetails = () => {
   };
 
   const handleCloseTicket = () => {
-    socketRef.current.emit("chat_closed", ticket.ticketId);
+    socketRef.current.emit("ticket_closed", ticket.ticketId);
   };
 
   const isTicketActive = ticketDetails?.status !== "TICKET_CLOSED" && 

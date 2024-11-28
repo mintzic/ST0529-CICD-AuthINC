@@ -19,10 +19,6 @@ function Home() {
 
   const navigate = useNavigate();
 
-  // base url
-  useEffect(() => {
-    api_group_1.defaults.baseURL = "https://authinc-inc2024-group1-wfqq.onrender.com";
-  }, []);
 
   // extracting mock username
   const usernameFromEmail = async (data) => {
