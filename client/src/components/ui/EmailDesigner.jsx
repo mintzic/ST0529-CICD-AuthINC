@@ -57,12 +57,36 @@ const EmailDesigner = () => {
   const [gridEnabled, setGridEnabled] = useState(true);
   const [gridSize] = useState(20);
   const [viewMode, setViewMode] = useState('desktop');
-
+  const [sections, setSections] = useState([
+    {
+      id: 'section1',
+      width: 560,
+      columns: [{ width: '100%' }]
+    },
+    {
+      id: 'section2',
+      width: 560,
+      columns: [{ width: '100%' }]
+    },
+    {
+      id: 'section3',
+      width: 560,
+      columns: [{ width: '100%' }]
+    }
+  ]);
+  
+  const [selectedSectionId, setSelectedSectionId] = useState(null);
+  
+  const handleUpdateSection = (sectionId, updates) => {
+    setSections(sections.map(section => 
+      section.id === sectionId ? { ...section, ...updates } : section
+    ));
+  };
   const handleDragStart = (e, item) => {
     e.dataTransfer.setData('application/json', JSON.stringify(item));
   };
 
-  const handleDrop = (x, y, e) => {
+  const handleDrop = (x, y, e, sectionId) => {
     try {
       const item = JSON.parse(e.dataTransfer.getData('application/json'));
       const newElement = {
@@ -73,6 +97,7 @@ const EmailDesigner = () => {
         width: 200,
         height: 100,
         content: item.id === 'text' ? 'Edit this text' : 'New Button',
+        sectionId: sectionId,
         style: {
           fontFamily: 'Arial',
           fontSize: '16px',

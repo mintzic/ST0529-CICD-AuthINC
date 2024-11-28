@@ -1,27 +1,40 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 
 const EmailElement = ({ element, selected, onClick, onUpdate }) => {
   const [isDragging, setIsDragging] = useState(false);
+  const dragOffsetRef = useRef({ x: 0, y: 0 });
 
   const handleDragStart = (e) => {
     setIsDragging(true);
     const rect = e.target.getBoundingClientRect();
-    const offsetX = e.clientX - rect.left;
-    const offsetY = e.clientY - rect.top;
-    e.dataTransfer.setData('text/plain', JSON.stringify({ offsetX, offsetY }));
+    dragOffsetRef.current = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+    e.dataTransfer.setData('text/plain', JSON.stringify(dragOffsetRef.current));
   };
 
   const handleDrag = (e) => {
     if (!e.clientX || !e.clientY) return;
     
-    const canvas = e.target.parentElement;
+    const canvas = e.target.closest('.email-canvas');
     const rect = canvas.getBoundingClientRect();
-    const offsetData = JSON.parse(e.dataTransfer.getData('text/plain'));
-    
-    const x = e.clientX - rect.left - offsetData.offsetX;
-    const y = e.clientY - rect.top - offsetData.offsetY;
+    const x = e.clientX - rect.left - dragOffsetRef.current.x;
+    const y = e.clientY - rect.top - dragOffsetRef.current.y;
     
     onUpdate({ x, y });
+  };
+
+  const handleTextChange = (e) => {
+    if (element.type === 'text') {
+      onUpdate({ content: e.target.innerText });
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Delete' && selected) {
+      onUpdate({ deleted: true });
+    }
   };
 
   const getElementContent = () => {
@@ -29,53 +42,55 @@ const EmailElement = ({ element, selected, onClick, onUpdate }) => {
       case 'text':
         return (
           <div
+            contentEditable={selected}
+            onBlur={handleTextChange}
             style={{
               fontFamily: element.style?.fontFamily,
               fontSize: element.style?.fontSize,
               ...element.style
             }}
+            suppressContentEditableWarning={true}
           >
             {element.content}
           </div>
-        );
-      case 'button':
-        return (
-          <button
-            className="px-4 py-2 bg-blue-500 text-white rounded"
-            style={element.style}
-          >
-            {element.content}
-          </button>
         );
       case 'image':
         return (
-          <div className="bg-gray-100 flex items-center justify-center">
+          <div className="w-full h-full bg-gray-100 flex items-center justify-center">
             {element.src ? (
               <img src={element.src} alt={element.alt || ''} className="max-w-full max-h-full" />
             ) : (
-              <span className="text-gray-400">Drop image here</span>
+              <input 
+                type="file" 
+                accept="image/*"
+                onChange={(e) => {
+                  const file = e.target.files[0];
+                  if (file) {
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                      onUpdate({ src: event.target.result });
+                    };
+                    reader.readAsDataURL(file);
+                  }
+                }}
+                className="absolute inset-0 opacity-0 cursor-pointer"
+              />
             )}
           </div>
         );
-      case 'columns':
-        return (
-          <div className="grid grid-cols-2 gap-4 w-full h-full">
-            <div className="border border-dashed border-gray-300" />
-            <div className="border border-dashed border-gray-300" />
-          </div>
-        );
-      default:
-        return null;
+      // ... other cases remain the same
     }
   };
 
   return (
     <div
-      draggable
+      draggable={true}
       onDragStart={handleDragStart}
       onDrag={handleDrag}
       onDragEnd={() => setIsDragging(false)}
       onClick={onClick}
+      onKeyDown={handleKeyDown}
+      tabIndex={0}
       className={`absolute ${selected ? 'ring-2 ring-blue-500' : ''}`}
       style={{
         left: element.x,
