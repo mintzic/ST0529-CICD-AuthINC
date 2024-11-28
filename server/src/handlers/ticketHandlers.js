@@ -129,7 +129,7 @@ async function handleAssignTicket(io, socket, ticketId) {
 
     const ticket = await model.getTicketById(ticket_id);
 
-    if (!ticket || ticket.assigned_to) {
+    if (!ticket || ticket.assigned_to !== socket.userId) {
       throw new Error('Invalid ticket or already assigned');
     }
 
