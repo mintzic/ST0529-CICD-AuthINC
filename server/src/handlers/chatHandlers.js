@@ -145,7 +145,7 @@ async function handleMessage(io, socket, message) {
 async function notifySupportMember(io, socket, message) {
   try {
     // update chat status
-    await model.updateChatStatus(message.chatId, socket.userId, chat_status.pending_support);
+    await model.updateChatStatus(message.chatId, chat_status.pending_support);
 
     const systemMessage = await model.addMessage({
       chatId: message.chatId,
@@ -257,7 +257,7 @@ async function handlePickChat(io, socket, chatId) {
     );
 
     // Update chat status
-    await model.updateChatStatus(chat_id, socket.userId, chat_status.in_progress);
+    await model.updateChatStatus(chat_id, chat_status.in_progress);
   } catch (error) {
     console.error('Chat message error:', error);
     socket.emit(socket_events.error, {
@@ -302,7 +302,7 @@ async function handleChatClosed(io, socket, chatId) {
     io.to(`${socket_rooms.user}:${chatId}`).emit(socket_events.chat_message, messagePlaceholder(systemMessage));
 
     // Update chat status
-    await model.updateChatStatus(chatId, socket.userId, chat_status.closed);
+    await model.updateChatStatus(chatId, chat_status.closed);
 
     // Notify all participants
     io.to(`${socket_rooms.user}:${chatId}`).emit('chat_closed', { chatId });

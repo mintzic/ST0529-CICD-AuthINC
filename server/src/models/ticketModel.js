@@ -10,6 +10,7 @@ module.exports.createTicket = async function (data) {
 
     const ticket = await prisma.um_ticket.create({
       data: {
+        ticket_uuid: data.ticket_uuid,
         title: data.title,
         description: data.description,
         email: data.email || '',
