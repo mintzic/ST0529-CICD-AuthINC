@@ -136,7 +136,11 @@ const ChatDashboard = ({ token }) => {
       setChats(
         activeChats.map((chat) => ({
           ...chat,
-          name: chat.userId || chat.socketId,
+          name: chat.userId
+            ? `User: ${chat.userId}`
+            : chat.socketId
+            ? `Guest: ${chat.socketId.slice(0, 5)}`
+            : "Unknown User",
           unread: chat.status === "Pending",
         }))
       );
