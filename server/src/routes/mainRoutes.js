@@ -16,6 +16,6 @@ router.use('/n', notificationRoutes);
 router.use('/m', mailRoutes);
 router.use('/t', taskRoutes);
 router.use('us', userSessionRoutes);
-router.use('/tk', ticketRoutes);
+// router.use('/tk', ticketRoutes);
 
 module.exports = router;
