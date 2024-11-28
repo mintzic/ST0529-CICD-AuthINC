@@ -1,60 +1,11 @@
 import React, { useState, useReducer, useEffect } from 'react';
-import axios from 'axios';
 import EmailToolbox from './EmailToolbox';
 import EmailCanvas from './EmailCanvas';
 import EmailProperties from './EmailProperties';
 import EmailToolbar from './EmailToolbar';
-import EmailTemplateManager from './EmailTemplateManager';
-import { toast } from './toast';
-import { Card } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-
-const historyReducer = (state, action) => {
-  switch (action.type) {
-    case 'ADD_ELEMENT':
-      return {
-        past: [...state.past, state.present],
-        present: [...state.present, action.element],
-        future: []
-      };
-    case 'UPDATE_ELEMENT':
-      return {
-        past: [...state.past, state.present],
-        present: state.present.map(el => 
-          el.id === action.elementId ? { ...el, ...action.updates } : el
-        ),
-        future: []
-      };
-    case 'DELETE_ELEMENT':
-      return {
-        past: [...state.past, state.present],
-        present: state.present.filter(el => el.id !== action.elementId),
-        future: []
-      };
-    case 'LOAD_TEMPLATE':
-      return {
-        past: [],
-        present: action.elements,
-        future: []
-      };
-    case 'UNDO':
-      if (state.past.length === 0) return state;
-      return {
-        past: state.past.slice(0, -1),
-        present: state.past[state.past.length - 1],
-        future: [state.present, ...state.future]
-      };
-    case 'REDO':
-      if (state.future.length === 0) return state;
-      return {
-        past: [...state.past, state.present],
-        present: state.future[0],
-        future: state.future.slice(1)
-      };
-    default:
-      return state;
-  }
-};
+import EmailPreview from './EmailPreview';
+import { historyReducer } from '../history';
+import { githubService } from '@/services/githubService';
 
 const EmailDesigner = () => {
   const [history, dispatch] = useReducer(historyReducer, {
@@ -67,36 +18,31 @@ const EmailDesigner = () => {
   const [gridEnabled, setGridEnabled] = useState(true);
   const [gridSize] = useState(20);
   const [viewMode, setViewMode] = useState('desktop');
-  const [sections, setSections] = useState([
-    {
-      id: 'section1',
-      width: 560,
-      columns: [{ width: '100%' }]
-    },
-    {
-      id: 'section2',
-      width: 560,
-      columns: [{ width: '100%' }]
-    },
-    {
-      id: 'section3',
-      width: 560,
-      columns: [{ width: '100%' }]
-    }
-  ]);
-  
-  const [selectedSectionId, setSelectedSectionId] = useState(null);
-  
-  const handleUpdateSection = (sectionId, updates) => {
-    setSections(sections.map(section => 
-      section.id === sectionId ? { ...section, ...updates } : section
-    ));
-  };
+  const [backgroundColor, setBackgroundColor] = useState('#FFFFFF');
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [isPublic, setIsPublic] = useState(false);
+  const [templateName, setTemplateName] = useState('');
+
+  useEffect(() => {
+    // Test GitHub connection when component mounts
+    const testGitHubConnection = async () => {
+      try {
+        await githubService.testConnection();
+        console.log('Successfully connected to GitHub repository');
+      } catch (error) {
+        console.error('Failed to connect to GitHub:', error);
+        alert('Failed to connect to GitHub repository. Please check your token and permissions.');
+      }
+    };
+
+    testGitHubConnection();
+  }, []);
+
   const handleDragStart = (e, item) => {
     e.dataTransfer.setData('application/json', JSON.stringify(item));
   };
 
-  const handleDrop = (x, y, e, sectionId) => {
+  const handleDrop = (x, y, e) => {
     try {
       const item = JSON.parse(e.dataTransfer.getData('application/json'));
       const newElement = {
@@ -104,42 +50,78 @@ const EmailDesigner = () => {
         type: item.id,
         x: gridEnabled ? Math.round(x / gridSize) * gridSize : x,
         y: gridEnabled ? Math.round(y / gridSize) * gridSize : y,
-        width: 200,
-        height: 100,
+        width: '100%',
+        height: item.id === 'image' ? 300 : 
+               item.id === 'button' ? 40 : 'auto',
         content: item.id === 'text' ? 'Edit this text' : 'New Button',
-        sectionId: sectionId,
         style: {
           fontFamily: 'Arial',
           fontSize: '16px',
-          color: '#000000'
+          color: item.id === 'button' ? '#FFFFFF' : '#000000',
+          backgroundColor: item.id === 'button' ? '#3B82F6' : undefined,
+          textAlign: 'left',
         }
       };
+      
+      if (item.id === 'button') {
+        newElement.style = {
+          ...newElement.style,
+          padding: '8px 16px',
+          borderRadius: '4px',
+          cursor: 'pointer',
+        };
+      }
       
       dispatch({ type: 'ADD_ELEMENT', element: newElement });
       setSelectedElementId(newElement.id);
     } catch (error) {
       console.error('Error adding element:', error);
-      toast({
-        title: "Error",
-        description: "Failed to add element",
-        variant: "destructive"
-      });
     }
   };
 
   const handleElementUpdate = (elementId, updates) => {
     if (!elementId) return;
-    dispatch({ type: 'UPDATE_ELEMENT', elementId, updates });
-  };
-
-  const handleDeleteElement = (elementId) => {
-    dispatch({ type: 'DELETE_ELEMENT', elementId });
-    if (selectedElementId === elementId) {
+    if (updates.deleted) {
+      dispatch({ type: 'DELETE_ELEMENT', elementId });
       setSelectedElementId(null);
+    } else {
+      dispatch({ type: 'UPDATE_ELEMENT', elementId, updates });
     }
   };
 
-  const generateHTML = () => {
+  const handleSave = () => {
+    const template = {
+      elements: history.present,
+      id: Date.now(),
+      name: `Template ${Date.now()}`
+    };
+    
+    const savedTemplates = JSON.parse(localStorage.getItem('emailTemplates') || '[]');
+    localStorage.setItem('emailTemplates', JSON.stringify([...savedTemplates, template]));
+  };
+
+  const handleExport = () => {
+    // Check for template name
+    if (!templateName.trim()) {
+      alert('Please enter a template name before exporting');
+      return;
+    }
+
+    const html = generateTemplateHtml();
+
+    // Create blob and download with template name
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${templateName.trim()}.html`; // Use template name for file
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const generateTemplateHtml = () => {
     return `
       <!DOCTYPE html>
       <html>
@@ -147,76 +129,110 @@ const EmailDesigner = () => {
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <title>Email Template</title>
+          <style>
+            body { margin: 0; padding: 0; font-family: Arial, sans-serif; }
+            .email-container { 
+              max-width: ${viewMode === 'desktop' ? '600px' : '320px'}; 
+              margin: 0 auto; 
+              padding: 20px;
+              background-color: ${backgroundColor};
+            }
+            .button { display: inline-block; text-decoration: none; border-radius: 4px; }
+          </style>
         </head>
-        <body style="margin: 0; padding: 0;">
-          <table width="${viewMode === 'desktop' ? '600' : '320'}" cellpadding="0" cellspacing="0" style="margin: 0 auto;">
+        <body>
+          <div class="email-container">
             ${history.present.map(element => {
-              const style = Object.entries(element.style || {})
-                .map(([key, value]) => `${key}:${value}`)
-                .join(';');
-              
-              return `
-                <tr>
-                  <td style="position: relative; left: ${element.x}px; top: ${element.y}px;">
-                    <div style="width:${element.width}px;height:${element.height}px;${style}">
-                      ${element.content || ''}
-                    </div>
-                  </td>
-                </tr>
-              `;
-            }).join('')}
-          </table>
+              switch(element.type) {
+                case 'text':
+                  return `<div style="
+                    margin: 10px 0;
+                    color: ${element.style.color || '#000000'};
+                    font-family: ${element.style.fontFamily || 'Arial'};
+                    font-size: ${element.style.fontSize || '16px'};
+                    text-align: ${element.style.textAlign || 'left'};
+                  ">${element.content}</div>`;
+                
+                case 'button':
+                  return `<div style="text-align: ${element.style.textAlign || 'left'}; margin: 10px 0;">
+                    <a href="${element.url || '#'}" 
+                      class="button" 
+                      style="
+                        background-color: ${element.style.backgroundColor || '#3B82F6'};
+                        color: ${element.style.color || '#FFFFFF'};
+                        padding: 12px 24px;
+                        width: ${element.width}px;
+                        height: ${element.height}px;
+                        line-height: ${element.height}px;
+                        display: inline-block;
+                        text-decoration: none;
+                        text-align: center;
+                      ">${element.content}</a>
+                  </div>`;
+                
+                case 'image':
+                  return `<div style="margin: 10px 0;">
+                    <img 
+                      src="${element.src}" 
+                      alt="${element.alt || ''}" 
+                      style="
+                        width: 100%;
+                        height: 300px;
+                        object-fit: cover;
+                      "
+                    />
+                  </div>`;
+                
+                default:
+                  return '';
+              }
+            }).join('\n')}
+          </div>
         </body>
       </html>
     `;
   };
 
-  const parseTemplateHtml = (html) => {
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    const elements = [];
-    
-    doc.querySelectorAll('td > div').forEach((div, index) => {
-      const td = div.parentElement;
-      const style = div.getAttribute('style');
-      const styleObj = {};
-      
-      style.split(';').forEach(rule => {
-        const [key, value] = rule.split(':').map(s => s.trim());
-        if (key && value) {
-          styleObj[key] = value;
-        }
+  const handleContinue = async () => {
+    try {
+      if (!templateName.trim()) {
+        alert('Please enter a template name');
+        return;
+      }
+
+      const html = generateTemplateHtml();
+      const fileName = templateName.trim().replace(/\s+/g, '_').toLowerCase();
+
+      // Save to appropriate GitHub repository based on visibility
+      await githubService.saveTemplate(fileName, html, isPublic);
+
+      // Save to database
+      const response = await fetch('/api/email/templates', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: 1,
+          siteId: 1,
+          template_url: `templates/${fileName}.html`,
+          template_name: templateName.trim(),
+          visibility: isPublic
+        })
       });
 
-      elements.push({
-        id: `element-${index}`,
-        type: 'text', // You might want to detect the actual type
-        x: parseInt(td.style.left),
-        y: parseInt(td.style.top),
-        width: parseInt(styleObj.width),
-        height: parseInt(styleObj.height),
-        content: div.innerHTML,
-        style: styleObj
-      });
-    });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to save template to database');
+      }
 
-    return elements;
-  };
-
-  const handleLoadTemplate = (templateHtml) => {
-    const parsedElements = parseTemplateHtml(templateHtml);
-    dispatch({ type: 'LOAD_TEMPLATE', elements: parsedElements });
-  };
-
-  const handleExport = () => {
-    const html = generateHTML();
-    const blob = new Blob([html], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'email-template.html';
-    a.click();
-    URL.revokeObjectURL(url);
+      const data = await response.json();
+      console.log('Template saved:', data);
+      alert(`Template saved successfully to ${isPublic ? 'public' : 'private'} repository!`);
+    } catch (error) {
+      console.error('Error saving template:', error);
+      alert(`Failed to save template: ${error.message}`);
+    }
   };
 
   return (
@@ -224,53 +240,63 @@ const EmailDesigner = () => {
       <EmailToolbar
         onUndo={() => dispatch({ type: 'UNDO' })}
         onRedo={() => dispatch({ type: 'REDO' })}
-        onSave={() => setActiveTab('templates')}
+        onSave={handleSave}
         onExport={handleExport}
+        onPreview={() => setIsPreviewOpen(true)}
+        onContinue={handleContinue}
         canUndo={history.past.length > 0}
         canRedo={history.future.length > 0}
         gridEnabled={gridEnabled}
         onToggleGrid={() => setGridEnabled(!gridEnabled)}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
-        saving={saving}
+        isPublic={isPublic}
+        onVisibilityChange={setIsPublic}
+        templateName={templateName}
+        onTemplateNameChange={setTemplateName}
       />
       
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 overflow-hidden">
-        <TabsList className="px-4 border-b">
-          <TabsTrigger value="editor">Editor</TabsTrigger>
-          <TabsTrigger value="templates">Templates</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="editor" className="flex-1 overflow-hidden">
-          <div className="flex flex-1 overflow-hidden">
-            <EmailToolbox onDragStart={handleDragStart} />
-            
-            <EmailCanvas
-              elements={history.present}
-              selectedId={selectedElementId}
-              onSelect={setSelectedElementId}
-              onDrop={handleDrop}
-              onElementUpdate={handleElementUpdate}
-              gridEnabled={gridEnabled}
-              gridSize={gridSize}
-              viewMode={viewMode}
-            />
-            
-            <EmailProperties
-              element={history.present.find(el => el.id === selectedElementId)}
-              onUpdate={(updates) => handleElementUpdate(selectedElementId, updates)}
-              onDelete={() => handleDeleteElement(selectedElementId)}
-            />
-          </div>
-        </TabsContent>
-
-        <TabsContent value="templates" className="flex-1 overflow-auto p-4">
-          <EmailTemplateManager
-            currentTemplate={generateHTML()}
-            onLoadTemplate={handleLoadTemplate}
+      <div className="flex flex-1 overflow-hidden">
+        <EmailToolbox
+          onDragStart={handleDragStart}
+        />
+        
+        <EmailCanvas
+          elements={history.present}
+          selectedId={selectedElementId}
+          onSelect={setSelectedElementId}
+          onDrop={handleDrop}
+          onElementUpdate={handleElementUpdate}
+          gridEnabled={gridEnabled}
+          gridSize={gridSize}
+          viewMode={viewMode}
+          backgroundColor={backgroundColor}
+        />
+        
+        {!selectedElementId ? (
+          <EmailProperties
+            element={{ type: 'canvas', style: { backgroundColor } }}
+            onUpdate={(updates) => {
+              if (updates.style?.backgroundColor) {
+                setBackgroundColor(updates.style.backgroundColor);
+              }
+            }}
           />
-        </TabsContent>
-      </Tabs>
+        ) : (
+          <EmailProperties
+            element={history.present.find(el => el.id === selectedElementId)}
+            onUpdate={(updates) => handleElementUpdate(selectedElementId, updates)}
+          />
+        )}
+      </div>
+
+      <EmailPreview
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        elements={history.present}
+        backgroundColor={backgroundColor}
+        viewMode={viewMode}
+      />
     </div>
   );
 };

@@ -4,21 +4,24 @@ const prisma = new PrismaClient();
 const emailController = {
   async createTemplate(req, res) {
     try {
-      const { userId, siteId, template, imageUrl } = req.body;
-      const deleteHash = Math.random().toString(36).substring(2, 15);
+      const { userId, siteId, template_url, visibility, template_name } = req.body;
       
-      const emailTemplate = await prisma.um_email_template.create({
+      if (!template_name) {
+        return res.status(400).json({ error: 'Template name is required' });
+      }
+
+      const template = await prisma.um_email_template.create({
         data: {
-          user_id: userId,
-          site_id: siteId,
-          template_url: template,
-          image_url: imageUrl,
-          deleteHash,
-          visibility: false
+          user_id: parseInt(userId),
+          site_id: parseInt(siteId),
+          template_url: template_url,
+          template_name: template_name,
+          visibility: visibility || false,
+          created_at: new Date()
         }
       });
 
-      res.status(201).json(emailTemplate);
+      res.status(201).json(template);
     } catch (error) {
       console.error('Error creating template:', error);
       res.status(500).json({ error: 'Failed to create template' });
@@ -27,12 +30,11 @@ const emailController = {
 
   async getTemplates(req, res) {
     try {
-      const { siteId, userId } = req.query;
-      
+      const { userId, siteId } = req.query;
       const templates = await prisma.um_email_template.findMany({
         where: {
-          site_id: parseInt(siteId),
-          user_id: parseInt(userId)
+          user_id: parseInt(userId),
+          site_id: parseInt(siteId)
         },
         orderBy: {
           created_at: 'desc'
@@ -46,23 +48,40 @@ const emailController = {
     }
   },
 
+  async getPublicTemplates(req, res) {
+    try {
+      const templates = await prisma.um_email_template.findMany({
+        where: {
+          visibility: true
+        },
+        orderBy: {
+          created_at: 'desc'
+        }
+      });
+
+      res.json(templates);
+    } catch (error) {
+      console.error('Error fetching public templates:', error);
+      res.status(500).json({ error: 'Failed to fetch public templates' });
+    }
+  },
+
   async updateTemplate(req, res) {
     try {
       const { templateId } = req.params;
-      const { template, imageUrl, visibility } = req.body;
+      const { template_url, visibility } = req.body;
 
-      const updatedTemplate = await prisma.um_email_template.update({
+      const template = await prisma.um_email_template.update({
         where: {
           template_id: parseInt(templateId)
         },
         data: {
-          template_url: template,
-          image_url: imageUrl,
+          template_url,
           visibility
         }
       });
 
-      res.json(updatedTemplate);
+      res.json(template);
     } catch (error) {
       console.error('Error updating template:', error);
       res.status(500).json({ error: 'Failed to update template' });
@@ -71,17 +90,7 @@ const emailController = {
 
   async deleteTemplate(req, res) {
     try {
-      const { templateId, deleteHash } = req.params;
-
-      const template = await prisma.um_email_template.findUnique({
-        where: {
-          template_id: parseInt(templateId)
-        }
-      });
-
-      if (!template || template.deleteHash !== deleteHash) {
-        return res.status(403).json({ error: 'Invalid delete hash' });
-      }
+      const { templateId } = req.params;
 
       await prisma.um_email_template.delete({
         where: {

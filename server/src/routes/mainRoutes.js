@@ -7,9 +7,9 @@ const taskRoutes = require('./taskRoutes');
 const debugRoutes = require('./debugRoutes');
 const statisticsRoute = require('./statisticsRoute');
 const userSessionRoutes = require('./userSessionRoutes');
-// const fileRoutes = require('./fileRoutes');
-const ticketRoutes = require('./ticketRoutes');
-const emailRoutes = require('./emailRoutes');
+// // const fileRoutes = require('./fileRoutes');
+// const ticketRoutes = require('./ticketRoutes');
+const emailRoutes = require('./EmailRoute');
 
 router.use('/s', statisticsRoute);
 router.use('/d', debugRoutes);

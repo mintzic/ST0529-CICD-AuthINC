@@ -1,23 +1,12 @@
 import React from 'react';
-import {
-  Image,
-  Type,
-  Square,
-  ArrowUpDown,
-  Share2,
-  Menu,
-  Code,
-  Layout,
-  Play,
-  Timer,
-} from 'lucide-react';
+import { Image, Type, Square, ArrowUpDown, Share2, Menu, Code, Layout, Play, Timer } from 'lucide-react';
 
 const toolItems = [
-  { id: 'image', icon: <Image className="w-5 h-5" />, label: 'Image' },
   { id: 'text', icon: <Type className="w-5 h-5" />, label: 'Text' },
+  { id: 'image', icon: <Image className="w-5 h-5" />, label: 'Image' },
   { id: 'button', icon: <Square className="w-5 h-5" />, label: 'Button' },
   { id: 'spacer', icon: <ArrowUpDown className="w-5 h-5" />, label: 'Spacer' },
-  { id: 'social', icon: <Share2 className="w-5 h-5" />, label: 'Social Network' },
+  { id: 'social', icon: <Share2 className="w-5 h-5" />, label: 'Social' },
   { id: 'menu', icon: <Menu className="w-5 h-5" />, label: 'Menu' },
   { id: 'html', icon: <Code className="w-5 h-5" />, label: 'HTML' },
   { id: 'banner', icon: <Layout className="w-5 h-5" />, label: 'Banner' },
