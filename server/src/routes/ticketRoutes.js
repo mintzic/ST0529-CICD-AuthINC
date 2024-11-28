@@ -29,7 +29,12 @@ const upload = multer({
 
 router.post('/upload', upload.single('file'), controller.createAsset);
 
-module.exports = {
-  upload,
-  router,
-};
+router.get('/', controller.getAllTickets);
+
+router.get('/:id', controller.getTicketById);
+
+router.put('/:id', controller.updateTicket);
+
+router.delete('/:id', controller.deleteTicket);
+
+module.exports = router;
