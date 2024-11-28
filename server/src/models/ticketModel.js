@@ -5,8 +5,7 @@ const { getOrCreateStatus } = require('../lib/cr_status');
 // create ticket
 module.exports.createTicket = async function (data) {
   try {
-    const statusId = await getStatusId(ticket_status.open);
-    const now = new Date();
+    const statusId = await getOrCreateStatus(ticket_status.open);
 
     const ticket = await prisma.um_ticket.create({
       data: {
@@ -15,15 +14,9 @@ module.exports.createTicket = async function (data) {
         description: data.description,
         email: data.email || '',
         priority: data.priority,
-        status_id: statusId,
+        status_id: statusId.status_id,
         user_id: data.userId,
-        created_at: now,
-        updated_at: now,
-      },
-      include: {
-        um_status: true,
-        client_id: true,
-        support_id: true,
+        socket_id: data.socketId,
       },
     });
 

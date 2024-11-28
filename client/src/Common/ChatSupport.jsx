@@ -2,9 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { MessageCircle, Send, X, Minimize2, AlertCircle } from "lucide-react";
 import { io } from "socket.io-client";
 
-const SOCKET_URL = "http://localhost:3000";
-
-const ChatSupport = ({ token, onCreateTicket }) => {
+const ChatSupport = ({ socketUrl, token, onCreateTicket }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -21,9 +19,9 @@ const ChatSupport = ({ token, onCreateTicket }) => {
     if (isOpen && !socketRef.current) {
       const connectSocket = () => {
         try {
-          console.log("Attempting to connect to:", `${SOCKET_URL}/chat`);
+          console.log("Attempting to connect to:", `${socketUrl}/chat`);
 
-          socketRef.current = io(`${SOCKET_URL}/chat`, {
+          socketRef.current = io(`${socketUrl}/chat`, {
             auth: { token },
             reconnection: true,
             reconnectionAttempts: 5,
@@ -85,7 +83,7 @@ const ChatSupport = ({ token, onCreateTicket }) => {
         setConnectionAttempts(0);
       }
     };
-  }, [isOpen, token, connectionAttempts]);
+  }, [isOpen, socketUrl, token, connectionAttempts]);
 
   const handleIncomingMessage = (message) => {
     setSessionInfo((prev) => ({
