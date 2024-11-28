@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Clock, Paperclip, Send, X, UserCircle2 } from "lucide-react";
 import { format } from "date-fns";
 
+// Status and Priority badges remain unchanged...
 const STATUS_BADGES = {
   ticket_open: "bg-orange-500 text-white px-3 py-1 rounded-full text-xs uppercase",
   ticket_in_progress: "bg-blue-500 text-white px-3 py-1 rounded-full text-xs uppercase",
@@ -30,11 +31,13 @@ const Message = ({ message, formattedTimestamp }) => {
   }
 
   return (
-    <div className={`flex mb-4 ${isSupport ? "justify-end" : "justify-start"}`}>
+    <div className={`relative mb-8 flex ${isSupport ? "justify-end" : "justify-start"}`}>
       <div
-        className={`p-3 rounded-lg max-w-[70%] ${isSupport ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-800"}`}
+        className={`relative max-w-[70%] px-4 py-2 rounded-2xl ${
+          isSupport ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-800"
+        }`}
       >
-        {message.content}
+        <p className="text-sm">{message.content}</p>
         {message.attachments?.map((attachment, index) => (
           <div key={index} className="mt-2 p-2 bg-black bg-opacity-10 rounded">
             <a
@@ -48,7 +51,7 @@ const Message = ({ message, formattedTimestamp }) => {
             </a>
           </div>
         ))}
-        <span className={`text-xs ${isSupport ? "text-blue-100" : "text-gray-500"} mt-1 block`}>
+        <span className={`absolute -bottom-5 ${isSupport ? "right-0" : "left-0"} text-[11px] text-gray-500`}>
           {formattedTimestamp}
         </span>
       </div>
@@ -62,28 +65,24 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
   const [attachments, setAttachments] = useState([]);
   const [ticketDetails, setTicketDetails] = useState(ticket);
   const messagesEndRef = useRef(null);
-
-  console.log(ticket);
+  const messagesContainerRef = useRef(null);
 
   useEffect(() => {
     if (socket && ticket.ticketId) {
-      if (ticket.assignedTo !== socket.userId) {
-        socket.emit("assign_ticket", ticket.ticketId);
-      } else {
-        socket.emit("ticket_history", ticket.ticketId);
-      }
+      socket.emit("assign_ticket", ticket.ticketId);
 
       const handleTicketMessage = (message) => {
         if (message.ticketId === ticket.ticketId) {
-          console.log(message);
           setMessages((prev) => [...prev, message]);
-          scrollToBottom();
+          // Delay scroll to ensure new message is rendered
+          setTimeout(scrollToBottom, 100);
         }
       };
 
       const handleTicketHistory = (messageHistory) => {
         setMessages(messageHistory);
-        scrollToBottom();
+        // Delay scroll to ensure messages are rendered
+        setTimeout(scrollToBottom, 100);
       };
 
       const handleTicketUpdate = (updatedTicket) => {
@@ -102,10 +101,12 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
         socket.off("ticket_updated", handleTicketUpdate);
       };
     }
-  }, [socket, ticket.ticketId]);
+  }, [socket, ticket]);
 
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
   };
 
   const handleSendMessage = () => {
@@ -113,22 +114,26 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
 
     const messageData = {
       ticketId: ticket.ticketId,
-      content: input.trim(),
       senderType: "support",
-      attachments: attachments.map((file) => ({
-        name: file.name,
-        size: file.size,
-        type: file.type,
-      })),
+      content: input.trim(),
     };
+
+    if (attachments.length > 0) {
+      messageData.file = attachments.map((file) => ({
+        name: file.name,
+        senderType: "support",
+        url: URL.createObjectURL(file),
+      }));
+    }
 
     socket.emit("ticket_message", messageData);
     setInput("");
     setAttachments([]);
+    setMessages((prev) => [...prev, messageData]);
   };
 
   const handleFileUpload = (e) => {
-    const files = Array.from(e.target.files || []).filter((file) => file.size <= 5 * 1024 * 1024); // 5MB limit
+    const files = Array.from(e.target.files || []).filter((file) => file.size <= 5 * 1024 * 1024);
     setAttachments((prev) => [...prev, ...files]);
   };
 
@@ -139,18 +144,16 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
   const isTicketActive = ticketDetails.status !== "ticket_closed" && ticketDetails.status !== "ticket_resolved";
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
+    <div className="flex flex-col h-screen max-h-[90vh]">
       <div className="flex justify-between items-center px-6 py-4 border-b">
         <h2 className="text-xl font-semibold">Ticket Details</h2>
         <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
-          {/* <X className="h-5 w-5" /> */}
+          <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="flex h-[calc(100%-4rem)]">
-        {/* Sidebar */}
-        <div className="w-1/3 border-r p-6 space-y-6">
+      <div className="flex flex-1 min-h-0">
+        <div className="w-1/4 border-r p-6 space-y-6 overflow-y-auto">
           <div>
             <p className="text-sm text-gray-500 mb-2">Status</p>
             <span className={STATUS_BADGES[ticketDetails.status]}>
@@ -189,21 +192,16 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
           )}
         </div>
 
-        {/* Chat Section */}
-        <div className="flex-1 flex flex-col">
-          <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 flex flex-col min-h-0">
+          <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-6 space-y-4">
             {messages.map((message, index) => (
-              <Message
-                key={index}
-                message={message}
-                formattedTimestamp={format(new Date(message.timestamp), "h:mm a")}
-              />
+              <Message key={index} message={message} formattedTimestamp={message.timestamp} />
             ))}
             <div ref={messagesEndRef} />
           </div>
 
           {ticketDetails.status !== "ticket_closed" && (
-            <div className="p-4 border-t">
+            <div className="p-4 border-t bg-white">
               {attachments.length > 0 && (
                 <div className="flex flex-wrap gap-2 mb-2">
                   {attachments.map((file, index) => (

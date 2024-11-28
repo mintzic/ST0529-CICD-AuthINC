@@ -265,9 +265,9 @@ const TicketingSupport = ({ token }) => {
         onPageChange={setCurrentPage}
       />
 
-      {/* Ticket Details Modal */}
+      {/* Replace the existing Dialog in TicketingSupport.jsx */}
       <Dialog open={showTicketModal} onOpenChange={setShowTicketModal}>
-        <DialogContent className="max-w-4xl h-[80vh] p-0">
+        <DialogContent className="max-w-6xl h-[90vh] p-0">
           <DialogHeader className="sr-only">
             <DialogTitle>Ticket Details</DialogTitle>
             <DialogDescription>View and manage support ticket details</DialogDescription>
