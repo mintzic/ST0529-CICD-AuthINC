@@ -1,10 +1,14 @@
-import React, { useState, useReducer } from 'react';
+import React, { useState, useReducer, useEffect } from 'react';
+import axios from 'axios';
 import EmailToolbox from './EmailToolbox';
 import EmailCanvas from './EmailCanvas';
 import EmailProperties from './EmailProperties';
 import EmailToolbar from './EmailToolbar';
+import EmailTemplateManager from './EmailTemplateManager';
+import { toast } from './toast';
+import { Card } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-// History reducer for undo/redo
 const historyReducer = (state, action) => {
   switch (action.type) {
     case 'ADD_ELEMENT':
@@ -25,6 +29,12 @@ const historyReducer = (state, action) => {
       return {
         past: [...state.past, state.present],
         present: state.present.filter(el => el.id !== action.elementId),
+        future: []
+      };
+    case 'LOAD_TEMPLATE':
+      return {
+        past: [],
+        present: action.elements,
         future: []
       };
     case 'UNDO':
@@ -57,6 +67,9 @@ const EmailDesigner = () => {
   const [gridEnabled, setGridEnabled] = useState(true);
   const [gridSize] = useState(20);
   const [viewMode, setViewMode] = useState('desktop');
+  const [currentTemplateId, setCurrentTemplateId] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState('editor');
 
   const handleDragStart = (e, item) => {
     e.dataTransfer.setData('application/json', JSON.stringify(item));
@@ -84,6 +97,11 @@ const EmailDesigner = () => {
       setSelectedElementId(newElement.id);
     } catch (error) {
       console.error('Error adding element:', error);
+      toast({
+        title: "Error",
+        description: "Failed to add element",
+        variant: "destructive"
+      });
     }
   };
 
@@ -99,19 +117,8 @@ const EmailDesigner = () => {
     }
   };
 
-  const handleSave = () => {
-    const template = {
-      elements: history.present,
-      id: Date.now(),
-      name: `Template ${Date.now()}`
-    };
-    
-    const savedTemplates = JSON.parse(localStorage.getItem('emailTemplates') || '[]');
-    localStorage.setItem('emailTemplates', JSON.stringify([...savedTemplates, template]));
-  };
-
-  const handleExport = () => {
-    const html = `
+  const generateHTML = () => {
+    return `
       <!DOCTYPE html>
       <html>
         <head>
@@ -120,7 +127,7 @@ const EmailDesigner = () => {
           <title>Email Template</title>
         </head>
         <body style="margin: 0; padding: 0;">
-          <table width="600" cellpadding="0" cellspacing="0" style="margin: 0 auto;">
+          <table width="${viewMode === 'desktop' ? '600' : '320'}" cellpadding="0" cellspacing="0" style="margin: 0 auto;">
             ${history.present.map(element => {
               const style = Object.entries(element.style || {})
                 .map(([key, value]) => `${key}:${value}`)
@@ -140,7 +147,47 @@ const EmailDesigner = () => {
         </body>
       </html>
     `;
+  };
+
+  const parseTemplateHtml = (html) => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const elements = [];
     
+    doc.querySelectorAll('td > div').forEach((div, index) => {
+      const td = div.parentElement;
+      const style = div.getAttribute('style');
+      const styleObj = {};
+      
+      style.split(';').forEach(rule => {
+        const [key, value] = rule.split(':').map(s => s.trim());
+        if (key && value) {
+          styleObj[key] = value;
+        }
+      });
+
+      elements.push({
+        id: `element-${index}`,
+        type: 'text', // You might want to detect the actual type
+        x: parseInt(td.style.left),
+        y: parseInt(td.style.top),
+        width: parseInt(styleObj.width),
+        height: parseInt(styleObj.height),
+        content: div.innerHTML,
+        style: styleObj
+      });
+    });
+
+    return elements;
+  };
+
+  const handleLoadTemplate = (templateHtml) => {
+    const parsedElements = parseTemplateHtml(templateHtml);
+    dispatch({ type: 'LOAD_TEMPLATE', elements: parsedElements });
+  };
+
+  const handleExport = () => {
+    const html = generateHTML();
     const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -155,7 +202,7 @@ const EmailDesigner = () => {
       <EmailToolbar
         onUndo={() => dispatch({ type: 'UNDO' })}
         onRedo={() => dispatch({ type: 'REDO' })}
-        onSave={handleSave}
+        onSave={() => setActiveTab('templates')}
         onExport={handleExport}
         canUndo={history.past.length > 0}
         canRedo={history.future.length > 0}
@@ -163,29 +210,45 @@ const EmailDesigner = () => {
         onToggleGrid={() => setGridEnabled(!gridEnabled)}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
+        saving={saving}
       />
       
-      <div className="flex flex-1 overflow-hidden">
-        <EmailToolbox
-          onDragStart={handleDragStart}
-        />
-        
-        <EmailCanvas
-          elements={history.present}
-          selectedId={selectedElementId}
-          onSelect={setSelectedElementId}
-          onDrop={handleDrop}
-          onElementUpdate={handleElementUpdate}
-          gridEnabled={gridEnabled}
-          gridSize={gridSize}
-          viewMode={viewMode}
-        />
-        
-        <EmailProperties
-          element={history.present.find(el => el.id === selectedElementId)}
-          onUpdate={(updates) => handleElementUpdate(selectedElementId, updates)}
-        />
-      </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 overflow-hidden">
+        <TabsList className="px-4 border-b">
+          <TabsTrigger value="editor">Editor</TabsTrigger>
+          <TabsTrigger value="templates">Templates</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="editor" className="flex-1 overflow-hidden">
+          <div className="flex flex-1 overflow-hidden">
+            <EmailToolbox onDragStart={handleDragStart} />
+            
+            <EmailCanvas
+              elements={history.present}
+              selectedId={selectedElementId}
+              onSelect={setSelectedElementId}
+              onDrop={handleDrop}
+              onElementUpdate={handleElementUpdate}
+              gridEnabled={gridEnabled}
+              gridSize={gridSize}
+              viewMode={viewMode}
+            />
+            
+            <EmailProperties
+              element={history.present.find(el => el.id === selectedElementId)}
+              onUpdate={(updates) => handleElementUpdate(selectedElementId, updates)}
+              onDelete={() => handleDeleteElement(selectedElementId)}
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="templates" className="flex-1 overflow-auto p-4">
+          <EmailTemplateManager
+            currentTemplate={generateHTML()}
+            onLoadTemplate={handleLoadTemplate}
+          />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };
