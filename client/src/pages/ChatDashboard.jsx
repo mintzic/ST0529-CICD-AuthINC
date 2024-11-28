@@ -45,13 +45,19 @@ const TicketDialog = ({ isOpen, onClose, onSubmit, seletedChat, userType }) => {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("MEDIUM");
+  const [type, setType] = useState("");
 
-  console.log(userType);
+  useEffect(() => {
+    if (seletedChat && userType) {
+      const matchedUser = userType.find((u) => u.chatId === seletedChat.chatId);
+      setType(matchedUser?.userType || "");
+    }
+  }, [seletedChat, userType]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit({
-      // ...(userType.userType === "guest" && { email }),
+      ...(type === "guest" && { email }),
       title,
       description,
       priority,
@@ -67,9 +73,9 @@ const TicketDialog = ({ isOpen, onClose, onSubmit, seletedChat, userType }) => {
           <DialogTitle>Create Support Ticket</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* {userType.userType === "guest" && (
+          {type === "guest" && (
             <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          )} */}
+          )}
           <Input placeholder="Ticket Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
           <TextArea
             placeholder="Describe the issue..."
@@ -200,7 +206,7 @@ const ChatDashboard = ({ token }) => {
 
   const handleCreateTicket = async (ticketData) => {
     console.log(ticketData);
-    // socketRef.current.emit("create_ticket", ticketData);
+    socketRef.current.emit("create_ticket", ticketData);
   };
 
   const handleCloseChat = () => {
