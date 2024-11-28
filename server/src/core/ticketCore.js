@@ -116,6 +116,14 @@ const handleTicketCreation = async (io, socket, message) => {
       activeSessions.set(chatId, session);
       console.log('Creating new TicketCreationSession', activeSessions.size, session.getCurrentStep());
 
+      if (!isNaN(socket.userId)) {
+        console.log('UserId in ticketCore: ', socket.userId);
+        const userData = await chatModel.getUserData(parseInt(socket.userId));
+        if (userData && userData.email) {
+          session.ticketData.email = userData.email;
+          session.currentStep = TICKET_CREATION_STEPS.EMAIL;
+        }
+      }
       // Send initial prompt
       const initialPrompt = session.getCurrentPrompt();
       await sendBotMessage(io, socket, chatId, initialPrompt);
@@ -125,15 +133,6 @@ const handleTicketCreation = async (io, socket, message) => {
     if (session.getCurrentStep() === TICKET_CREATION_STEPS.INIT && ['yes', 'no'].includes(message.content)) {
       console.log('Skipped');
       return;
-    }
-
-    // Get user email from chat if user_id is available
-    if (!isNaN(socket.userId)) {
-      const userData = await chatModel.getUserData(parseInt(socket.userId));
-      if (userData && userData.email) {
-        session.ticketData.email = userData.email;
-        session.currentStep = TICKET_CREATION_STEPS.EMAIL;
-      }
     }
 
     // Process user response
@@ -168,6 +167,7 @@ const handleTicketCreation = async (io, socket, message) => {
         title: ticketData.title,
         description: ticketData.description,
         priority: ticketData.priority.toUpperCase(),
+        userId: ticketData.userId,
         status_name: ticket_status.open,
       });
 

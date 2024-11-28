@@ -272,7 +272,7 @@ describe('Chat Socket Tests', () => {
 
   // Testing room functionality
   test('should handle room broadcasts', (done) => {
-    const room = `${socket_rooms.user}:chatId`;
+    const room = `${socket_rooms.chat}:chatId`;
     serverSocket.join(room);
 
     const client2 = new Client(`http://localhost:${httpServer.address().port}`, {

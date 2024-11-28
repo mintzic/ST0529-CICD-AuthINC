@@ -448,7 +448,6 @@ const seedFunctions = {
           sender_id: i % 2 === 0 ? Math.ceil((i + 1) / 2) + 1 : 1,
           content: `Sample ticket response ${i + 1}`,
           created_at: new Date(),
-          socket_id: `ticket-msg-${Math.random().toString(36).substring(7)}`,
         })),
       });
       console.log('✅ Ticket messages created successfully');

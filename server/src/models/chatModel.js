@@ -224,7 +224,12 @@ module.exports.addMessage = async ({ chatId, senderId, content, senderType }) =>
 
 module.exports.getChatById = async (chat_id) => {
   try {
-    const chat = await prisma.um_chat.findFirst({ where: { chat_id } });
+    const chat = await prisma.um_chat.findFirst({
+      where: { chat_id },
+      include: {
+        um_status: true,
+      },
+    });
     return chat;
   } catch (error) {
     console.error('Error getChatByID: ', error);

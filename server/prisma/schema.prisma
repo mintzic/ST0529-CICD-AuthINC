@@ -107,7 +107,7 @@ model um_ticket_message {
   content         String
   created_at      DateTime         @default(now())
   um_ticket_asset um_ticket_asset?
-  um_user         um_user         @relation(fields: [sender_id], references: [user_id])
+  um_user         um_user          @relation(fields: [sender_id], references: [user_id])
   um_ticket       um_ticket        @relation(fields: [ticket_id], references: [ticket_id], onDelete: Cascade)
 
   @@index([ticket_id])
@@ -639,7 +639,7 @@ model um_ticket_asset {
   file_name         String
   file_type         String
   file_size         Int
-  path              String          
+  path              String
   uploaded_at       DateTime          @default(now())
   um_ticket_message um_ticket_message @relation(fields: [message_id], references: [message_id], onDelete: Cascade)
 

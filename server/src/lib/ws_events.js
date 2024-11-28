@@ -24,7 +24,6 @@ const socket_events = {
   ticket_updated: 'ticket_updated',
   assign_ticket: 'assign_ticket',
   ticket_assigned: 'ticket_assigned',
-  get_tickets: 'get_tickets',
   ticket_list: 'ticket_list',
   file_upload: 'file_upload',
   file_uploaded: 'file_uploaded',
@@ -33,7 +32,8 @@ const socket_events = {
 
 const socket_rooms = {
   support: 'support',
-  user: 'chat',
+  chat: 'chat',
+  ticket: 'ticket',
 };
 
 const chat_status = {

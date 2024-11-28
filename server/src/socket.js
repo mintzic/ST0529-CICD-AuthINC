@@ -17,11 +17,11 @@ function main(server) {
   });
 
   const chatNamespace = io.of('/chat');
-  const ticketNamespace = io.of('/ticket');
+  const ticketNamespace = io.of('/tk');
 
   // Authentication Middleware
-  chatNamespace.use(middleware.authMiddleware);
-  ticketNamespace.use(middleware.authMiddleware);
+  chatNamespace.use(middleware.authMiddlewareChatbot);
+  ticketNamespace.use(middleware.authMiddleWareTicket);
 
   // Chat Namespace Handlers
   chatNamespace.on(socket_events.connect, async (socket) => {
@@ -79,6 +79,11 @@ function main(server) {
       socket.on(
         socket_events.ticket_history,
         async (ticketId) => await ticketHandler.handleTicketHistory(ticketNamespace, socket, ticketId)
+      );
+
+      socket.on(
+        socket_events.assign_ticket,
+        async (ticketId) => await ticketHandler.handleAssignTicket(ticketNamespace, socket, ticketId)
       );
 
       socket.on(
