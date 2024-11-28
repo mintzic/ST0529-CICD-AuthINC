@@ -642,6 +642,7 @@ model um_ticket_asset {
   file_type         String
   file_size         Int
   path              String
+  metadata     Json
   uploaded_at       DateTime          @default(now())
   um_ticket_message um_ticket_message @relation(fields: [message_id], references: [message_id], onDelete: Cascade)
 
