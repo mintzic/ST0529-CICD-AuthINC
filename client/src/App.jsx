@@ -16,9 +16,9 @@ function App() {
         <Route path="/home" element={<Home />} />
         <Route path="/sp" element={<SupportDashboard />} />
         <Route path="/td/:ticket_id" element={<TicketDetails />} />
-        <Route path="/activity" element={<ActivityPage />} /> {/* Add this route */}
-        <Route path="/admin" element={<AdminPage />} /> {/* Add this route */}
-        <Route path="t" element={<ClientSideTicket />} />
+        <Route path="/activity" element={<ActivityPage />} /> 
+        <Route path="/admin" element={<AdminPage />} /> 
+        <Route path="t" element={<ClientSideTicket token ="eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE3MzEzMjM0OTMsImV4cCI6MTc2Mjg1OTQ5MywiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiIxIiwic2l0ZV9pZCI6IjEifQ.rGUaU67qXzkWpWOukA4MAxCuNe-Xk-XJifJwZr1wbr0"/>} />
       </Routes>
     </Router>
   );
