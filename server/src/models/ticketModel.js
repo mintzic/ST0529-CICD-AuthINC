@@ -75,6 +75,21 @@ module.exports.updateTicketStatus = async function (ticketId, status) {
   }
 };
 
+module.exports.getTicketMessageById = async function (id) {
+  try {
+    return await prisma.um_ticket_message.findFirst({
+      where: {
+        message_id: id,
+      },
+      include: {
+        um_ticket_asset: true,
+      },
+    });
+  } catch (error) {
+    throw new Error(`Failed to get ticket message: ${error.message}`);
+  }
+};
+
 // add ticket message
 module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType }) {
   try {
@@ -127,7 +142,7 @@ module.exports.getTicketMessageHistory = async function (ticketId) {
 };
 
 // add ticket asset
-module.exports.addTicketAsset = async function ({ contentId, fileName, fileType, fileSize, filePath }) {
+module.exports.addTicketAsset = async function ({ contentId, fileName, fileType, fileSize, filePath, metaData }) {
   try {
     return await prisma.um_ticket_asset.create({
       data: {
@@ -136,10 +151,35 @@ module.exports.addTicketAsset = async function ({ contentId, fileName, fileType,
         file_type: fileType,
         file_size: fileSize,
         path: filePath,
+        metadata: metaData,
       },
     });
   } catch (error) {
     throw new Error(`Failed to add ticket asset: ${error.message}`);
+  }
+};
+
+module.exports.getTicketAssetById = async function (id) {
+  try {
+    return await prisma.um_ticket_asset.findFirst({
+      where: {
+        asset_id: id,
+      },
+    });
+  } catch (error) {
+    throw new Error(`Failed to get ticket asset by id: ${error.message}`);
+  }
+};
+
+module.exports.deleteTicketAsset = async function (id) {
+  try {
+    return await prisma.um_ticket_asset.delete({
+      where: {
+        asset_id: id,
+      },
+    });
+  } catch (error) {
+    throw new Error(`Fail to delete ticket asset: ${error.message}`);
   }
 };
 
