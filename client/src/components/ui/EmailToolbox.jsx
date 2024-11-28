@@ -1,67 +1,46 @@
 import React from 'react';
-import { 
-  Type, 
-  Image, 
-  Layout, 
-  Columns, 
-  Grid2x2, 
-  AlertCircle 
+import {
+  Image,
+  Type,
+  Square,
+  ArrowUpDown,
+  Share2,
+  Menu,
+  Code,
+  Layout,
+  Play,
+  Timer,
 } from 'lucide-react';
-import { Button } from './button';
-import { Card } from './card';
 
 const toolItems = [
-  { id: 'text', icon: <Type />, label: 'Text Block' },
-  { id: 'image', icon: <Image />, label: 'Image Upload' },
-  { id: 'layout', icon: <Layout />, label: 'Container' },
-  { id: 'columns', icon: <Columns />, label: '2 Columns' },
-  { id: 'grid', icon: <Grid2x2 />, label: 'Grid Layout' },
-  { id: 'button', icon: <AlertCircle />, label: 'Button' }
+  { id: 'image', icon: <Image className="w-5 h-5" />, label: 'Image' },
+  { id: 'text', icon: <Type className="w-5 h-5" />, label: 'Text' },
+  { id: 'button', icon: <Square className="w-5 h-5" />, label: 'Button' },
+  { id: 'spacer', icon: <ArrowUpDown className="w-5 h-5" />, label: 'Spacer' },
+  { id: 'social', icon: <Share2 className="w-5 h-5" />, label: 'Social Network' },
+  { id: 'menu', icon: <Menu className="w-5 h-5" />, label: 'Menu' },
+  { id: 'html', icon: <Code className="w-5 h-5" />, label: 'HTML' },
+  { id: 'banner', icon: <Layout className="w-5 h-5" />, label: 'Banner' },
+  { id: 'video', icon: <Play className="w-5 h-5" />, label: 'Video' },
+  { id: 'timer', icon: <Timer className="w-5 h-5" />, label: 'Timer' }
 ];
 
-const EmailToolbox = ({ onDragStart, onTemplateSelect }) => {
-  const templates = [
-    { id: 'newsletter', name: 'Newsletter' },
-    { id: 'welcome', name: 'Welcome Email' },
-    { id: 'promo', name: 'Promotion' }
-  ];
-
+const EmailToolbox = ({ onDragStart }) => {
   return (
-    <div className="w-64 border-r border-gray-200 bg-white p-4">
-      <div className="space-y-6">
-        <section>
-          <h3 className="text-sm font-medium mb-3">Elements</h3>
-          <div className="grid gap-2">
-            {toolItems.map((item) => (
-              <div
-                key={item.id}
-                draggable
-                onDragStart={(e) => onDragStart(e, item)}
-                className="flex items-center gap-2 p-2 border rounded hover:bg-gray-50 cursor-move"
-              >
-                {item.icon}
-                <span className="text-sm">{item.label}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section>
-          <h3 className="text-sm font-medium mb-3">Templates</h3>
-          <div className="space-y-2">
-            {templates.map((template) => (
-              <Button
-                key={template.id}
-                variant="outline"
-                onClick={() => onTemplateSelect(template.id)}
-                className="w-full justify-start text-left"
-              >
-                {template.name}
-              </Button>
-            ))}
-          </div>
-        </section>
-      </div>
+    <div className="w-16 bg-white border-r flex flex-col">
+      {toolItems.map((item) => (
+        <div
+          key={item.id}
+          draggable
+          onDragStart={(e) => onDragStart(e, item)}
+          className="w-full p-3 hover:bg-gray-50 flex flex-col items-center justify-center gap-1 group relative cursor-move"
+        >
+          {item.icon}
+          <span className="text-xs opacity-0 group-hover:opacity-100 absolute left-full ml-2 bg-gray-800 text-white px-2 py-1 rounded text-sm whitespace-nowrap z-50">
+            {item.label}
+          </span>
+        </div>
+      ))}
     </div>
   );
 };

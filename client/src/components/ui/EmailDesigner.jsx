@@ -56,33 +56,47 @@ const EmailDesigner = () => {
   const [selectedElementId, setSelectedElementId] = useState(null);
   const [gridEnabled, setGridEnabled] = useState(true);
   const [gridSize] = useState(20);
+  const [viewMode, setViewMode] = useState('desktop');
 
   const handleDragStart = (e, item) => {
     e.dataTransfer.setData('application/json', JSON.stringify(item));
   };
 
-  const handleDrop = (x, y) => {
-    const item = JSON.parse(e.dataTransfer.getData('application/json'));
-    const newElement = {
-      id: `${item.id}-${Date.now()}`,
-      type: item.id,
-      x: x,
-      y: y,
-      width: 200,
-      height: 100,
-      content: item.id === 'text' ? 'Edit this text' : '',
-      style: {
-        fontFamily: 'Arial',
-        fontSize: '16px',
-        color: '#000000'
-      }
-    };
-    
-    dispatch({ type: 'ADD_ELEMENT', element: newElement });
+  const handleDrop = (x, y, e) => {
+    try {
+      const item = JSON.parse(e.dataTransfer.getData('application/json'));
+      const newElement = {
+        id: `${item.id}-${Date.now()}`,
+        type: item.id,
+        x: gridEnabled ? Math.round(x / gridSize) * gridSize : x,
+        y: gridEnabled ? Math.round(y / gridSize) * gridSize : y,
+        width: 200,
+        height: 100,
+        content: item.id === 'text' ? 'Edit this text' : 'New Button',
+        style: {
+          fontFamily: 'Arial',
+          fontSize: '16px',
+          color: '#000000'
+        }
+      };
+      
+      dispatch({ type: 'ADD_ELEMENT', element: newElement });
+      setSelectedElementId(newElement.id);
+    } catch (error) {
+      console.error('Error adding element:', error);
+    }
   };
 
   const handleElementUpdate = (elementId, updates) => {
+    if (!elementId) return;
     dispatch({ type: 'UPDATE_ELEMENT', elementId, updates });
+  };
+
+  const handleDeleteElement = (elementId) => {
+    dispatch({ type: 'DELETE_ELEMENT', elementId });
+    if (selectedElementId === elementId) {
+      setSelectedElementId(null);
+    }
   };
 
   const handleSave = () => {
@@ -147,14 +161,13 @@ const EmailDesigner = () => {
         canRedo={history.future.length > 0}
         gridEnabled={gridEnabled}
         onToggleGrid={() => setGridEnabled(!gridEnabled)}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
       
       <div className="flex flex-1 overflow-hidden">
         <EmailToolbox
           onDragStart={handleDragStart}
-          onTemplateSelect={(templateId) => {
-            // Load template logic
-          }}
         />
         
         <EmailCanvas
@@ -165,6 +178,7 @@ const EmailDesigner = () => {
           onElementUpdate={handleElementUpdate}
           gridEnabled={gridEnabled}
           gridSize={gridSize}
+          viewMode={viewMode}
         />
         
         <EmailProperties
