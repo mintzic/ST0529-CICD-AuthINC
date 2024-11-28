@@ -1,6 +1,7 @@
 const model = require('../models/ticketModel');
 const { ticket_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, ticketPlaceholder } = require('../lib/ws_helpers');
+const messageStore = require('../shared/messageStore');
 
 // handle connection
 async function handleConnection(io, socket) {
@@ -70,15 +71,30 @@ async function handleTicketMessage(io, socket, message) {
       throw new Error('Invalid message format');
     }
 
-    const ticketMessage = await model.addTicketMessage({
-      ticketId: message.ticketId,
-      content: message.content,
-      senderId: socket.userId,
-      senderType: socket.userType,
-      file: message.file,
-    });
+    let ticketMessage;
+    if (message.content !== 'file') {
+      ticketMessage = await model.addTicketMessage({
+        ticketId: message.ticketId,
+        content: message.content,
+        senderId: socket.userId,
+        senderType: socket.userType,
+      });
 
-    socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
+      socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
+    } else if (message.content === 'file') {
+      ticketMessage = await model.addTicketMessage({
+        ticketId: message.ticketId,
+        content: message.content,
+        senderId: socket.userId,
+        senderType: socket.userType,
+      });
+
+      messageStore.setCurrentMessageId(ticketMessage.message_id);
+      new Promise((r) => setTimeout(r, 3000));
+      const newTicketMessage = await model.getTicketMessageById(ticketMessage.message_id);
+
+      socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(newTicketMessage));
+    }
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
