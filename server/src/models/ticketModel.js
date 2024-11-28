@@ -265,3 +265,69 @@ module.exports.disconnectSupport = async function (user_id) {
     throw error;
   }
 };
+
+// ==============================================
+//                 REST API 
+//================================================
+module.exports.getAllTickets = async function () {
+  try {
+    return await prisma.um_ticket.findMany({
+      include: {
+        um_status: true,
+        client_id: true,
+        support_id: true,
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching tickets:', error);
+    throw new Error('Failed to get tickets');
+  }
+};
+
+module.exports.getTicketById = async function (ticketId) {
+  try {
+    return await prisma.um_ticket.findFirst({
+      where: {
+        ticket_id: ticketId,
+      },
+      include: {
+        um_status: true,
+        client_id: true,
+        support_id: true,
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching ticket:', error);
+    throw new Error('Failed to get ticket');
+  }
+};
+
+module.exports.updateTicket = async function (ticketId, data) {
+  try {
+    return await prisma.um_ticket.update({
+      where: {
+        ticket_id: ticketId,
+      },
+      data: {
+        ...data,
+        updated_at: new Date(),
+      },
+    });
+  } catch (error) {
+    console.error('Error updating ticket:', error);
+    throw new Error('Failed to update ticket');
+  }
+};
+
+module.exports.deleteTicket = async function (ticketId) {
+  try {
+    return await prisma.um_ticket.delete({
+      where: {
+        ticket_id: ticketId,
+      },
+    });
+  } catch (error) {
+    console.error('Error deleting ticket:', error);
+    throw new Error('Failed to delete ticket');
+  }
+};
