@@ -90,7 +90,6 @@ module.exports.getChatMsgHistory = async (chat_id) => {
     const messages = await prisma.um_chat_message.findMany({
       where: {
         chat_id,
-        ticket_id: null,
       },
       orderBy: {
         created_at: 'asc',

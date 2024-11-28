@@ -1,6 +1,7 @@
 const model = require('../models/chatModel');
+const ticketModel = require('../models/ticketModel');
 const ticketCore = require('../core/ticketCore');
-const { chat_status, socket_rooms, socket_events } = require('../lib/ws_events');
+const { chat_status, ticket_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, chatPlaceholder } = require('../lib/ws_helpers');
 
 async function handleConnection(io, socket) {
@@ -65,7 +66,6 @@ async function handleMessage(io, socket, message) {
     // Save message (users)
     const newMessage = await model.addMessage({
       chatId: message.chatId,
-      ticketId: message.ticketId,
       senderId: socket.userId, // This senderId can be String or Integer
       content: message.content,
       senderType: socket.userType,
@@ -146,7 +146,7 @@ async function handleMessage(io, socket, message) {
 async function notifySupportMember(io, socket, message) {
   try {
     // update chat status
-    await model.updateChatStatus(message.chatId, socket.userId, chat_status.pending_support);
+    await model.updateChatStatus(message.chatId, chat_status.pending_support);
 
     const systemMessage = await model.addMessage({
       chatId: message.chatId,
@@ -212,6 +212,47 @@ async function suggestTicketCreation(io, socket, message) {
   }
 }
 
+/**
+ * This function handles the creation of a new ticket in the chatHandler
+ *
+ * @param {*} io
+ * @param {*} socket
+ * @param {*} ticketData
+ */
+async function handleNewTicket(io, socket, ticketData) {
+  try {
+    const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
+
+    const ticket = await ticketModel.createTicket({
+      ticket_uuid: uniqueIdentifier,
+      email: ticketData.email,
+      title: ticketData.title,
+      description: ticketData.description,
+      priority: ticketData.priority.toUpperCase(),
+      status_name: ticket_status.open,
+    });
+
+    // Notify support about new ticket
+    io.to(socket_rooms.support).emit(socket_events.new_ticket, {
+      ...ticket,
+      timestamp: new Date().toISOString(),
+    });
+
+    const botMessage = await model.addMessage({
+      chatId: socket,
+      content: `Ticket created successfully!\nTicket ID: ${ticket.ticket_uuid}\nWe'll get back to you soon. How else can I help you?`,
+      senderType: 'bot',
+    });
+
+    socket.emit('chat_message', messagePlaceholder(botMessage));
+  } catch (error) {
+    console.error('Create ticket error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error creating ticket',
+    });
+  }
+}
+
 async function handlePickChat(io, socket, chatId) {
   try {
     const user_id = parseInt(socket.userId);
@@ -258,7 +299,7 @@ async function handlePickChat(io, socket, chatId) {
     );
 
     // Update chat status
-    await model.updateChatStatus(chat_id, socket.userId, chat_status.in_progress);
+    await model.updateChatStatus(chat_id, chat_status.in_progress);
   } catch (error) {
     console.error('Chat message error:', error);
     socket.emit(socket_events.error, {
@@ -303,17 +344,25 @@ async function handleChatClosed(io, socket, chatId) {
     io.to(`${socket_rooms.user}:${chatId}`).emit(socket_events.chat_message, messagePlaceholder(systemMessage));
 
     // Update chat status
-    await model.updateChatStatus(chatId, socket.userId, chat_status.closed);
+    await model.updateChatStatus(chatId, chat_status.closed);
 
     // Notify all participants
     io.to(`${socket_rooms.user}:${chatId}`).emit('chat_closed', { chatId });
 
-    // Update support's active chats list
-    const activeChats = await model.getActiveSupportChats();
-    io.to(socket_rooms.support).emit(
-      socket_events.chat_message,
-      activeChats.map((c) => chatPlaceholder(c))
-    );
+    console.log('Chat: ', chat);
+
+    if (chat) {
+      await model.deleteChat(chat.chat_id);
+      console.log('Chat Deleted');
+
+      const activeChats = await model.getActiveSupportChats();
+      io.to(socket_rooms.support).emit(
+        socket_events.active_chats,
+        activeChats.map((c) => chatPlaceholder(c))
+      );
+    } else {
+      throw new Error('No chat found for guest user');
+    }
   } catch (error) {
     console.error('Chat message error:', error);
     socket.emit(socket_events.error, {
@@ -350,6 +399,13 @@ async function handleDisconnection(io, socket) {
         throw new Error('No chat found for guest user');
       }
     }
+
+    // Update other support about chat events
+    const activeChats = await model.getActiveSupportChats();
+    io.to(socket_rooms.support).emit(
+      socket_events.active_chats,
+      activeChats.map((c) => chatPlaceholder(c))
+    );
   } catch (error) {
     console.error('Chat message error:', error);
     socket.emit(socket_events.error, {
@@ -363,6 +419,7 @@ module.exports = {
   handleMessage,
   handlePickChat,
   handleChatHistory,
+  handleNewTicket,
   handleChatClosed,
   handleDisconnection,
 };

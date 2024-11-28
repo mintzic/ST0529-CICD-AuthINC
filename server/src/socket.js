@@ -41,6 +41,11 @@ function main(server) {
       );
 
       socket.on(
+        socket_events.create_ticket,
+        async (ticketData) => await chatHandler.handleNewTicket(chatNamespace, socket, ticketData)
+      );
+
+      socket.on(
         socket_events.chat_history,
         async (chatId) => await chatHandler.handleChatHistory(chatNamespace, socket, chatId)
       );

@@ -10,6 +10,7 @@ module.exports.createTicket = async function (data) {
 
     const ticket = await prisma.um_ticket.create({
       data: {
+        ticket_uuid: data.ticket_uuid,
         title: data.title,
         description: data.description,
         email: data.email || '',
@@ -191,6 +192,55 @@ module.exports.createTicketMessage = async function (ticketId, senderId, content
   } catch (error) {
     console.error('Error creating ticket message:', error);
     throw new Error('Failed to create ticket message');
+  }
+};
+
+module.exports.getActiveSupportTickets = async function (user_id) {
+  try {
+    const status = await getOrCreateStatus(ticket_status.open);
+    let userTickets = [];
+
+    if (user_id) {
+      userTickets = await prisma.um_ticket.findMany({
+        where: {
+          assigned_to: user_id,
+        },
+        include: {
+          um_status: true,
+          um_ticket_message: {
+            orderBy: {
+              created_at: 'desc',
+            },
+            include: {
+              um_ticket_asset: true,
+            },
+            take: 1,
+          },
+        },
+      });
+    }
+
+    const openTickets = await prisma.um_ticket.findMany({
+      where: {
+        status_id: status?.status_id,
+      },
+      include: {
+        um_status: true,
+        um_ticket_message: {
+          orderBy: {
+            created_at: 'desc',
+          },
+          include: {
+            um_ticket_asset: true,
+          },
+          take: 1,
+        },
+      },
+    });
+
+    return [...userTickets, ...openTickets];
+  } catch (error) {
+    console.error('Error fetching active support tickets:', error);
   }
 };
 
