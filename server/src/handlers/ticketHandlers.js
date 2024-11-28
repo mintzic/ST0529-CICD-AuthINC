@@ -129,13 +129,15 @@ async function handleAssignTicket(io, socket, ticketId) {
 
     const ticket = await model.getTicketById(ticket_id);
 
-    if (!ticket || ticket.assigned_to) {
+    if (!ticket || !ticket.assigned_to === parseInt(socket.userId)) {
       throw new Error('Invalid ticket or already assigned');
     }
 
-    await model.assignSupportToTicket(ticket_id, user_id);
+    if (!ticket.assigned_to) {
+      await model.assignSupportToTicket(ticket_id, user_id);
 
-    socket.join(`${socket_rooms.ticket}:${ticket_id}`);
+      socket.join(`${socket_rooms.ticket}:${ticket_id}`);
+    }
 
     const ticketHistory = await model.getTicketMessageHistory(ticket_id);
     socket.emit(
