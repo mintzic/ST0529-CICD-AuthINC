@@ -1,56 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-const TextArea = React.forwardRef(({ 
-  className, 
-  value,
-  onChange,
-  onKeyDown,
-  placeholder,
-  disabled,
-  required,
-  rows = 3,
-  maxRows = 5,
-  autoResize = true,
-  error,
-  ...props 
-}, ref) => {
-  const textareaRef = React.useRef(null);
-  
-  React.useImperativeHandle(ref, () => textareaRef.current);
-
-  const handleAutoResize = React.useCallback(() => {
-    if (autoResize && textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      
-      const lineHeight = parseInt(getComputedStyle(textareaRef.current).lineHeight);
-      const maxHeight = lineHeight * maxRows;
-      const newHeight = Math.min(textareaRef.current.scrollHeight, maxHeight);
-      
-      textareaRef.current.style.height = `${newHeight}px`;
-    }
-  }, [autoResize, maxRows]);
-
-  const handleChange = (e) => {
-    if (onChange) {
-      onChange(e);
-    }
-    handleAutoResize();
-  };
-
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-    }
-    if (onKeyDown) {
-      onKeyDown(e);
-    }
-  };
-
-  React.useEffect(() => {
-    handleAutoResize();
-  }, [value, handleAutoResize]);
-
+const Textarea = React.forwardRef(({ className, ...props }, ref) => {
   return (
     <textarea
       ref={textareaRef}
