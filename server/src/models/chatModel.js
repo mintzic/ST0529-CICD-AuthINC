@@ -3,7 +3,7 @@ const { getOrCreateStatus } = require('../lib/cr_status');
 
 module.exports.deleteChat = async (chat_id) => {
   try {
-    const chat = await prisma.um_support_chat.delete({ where: { chat_id } });
+    const chat = await prisma.um_chat.delete({ where: { chat_id: chat_id } });
     return chat;
   } catch (error) {
     console.error('Error deleteChat: ', error);
@@ -44,13 +44,13 @@ module.exports.disconnectSupport = async (user_id) => {
   }
 };
 
-module.exports.updateChatStatus = async (chat_id, user_id, status_name) => {
+module.exports.updateChatStatus = async (chat_id, status_name) => {
   try {
     const status = await getOrCreateStatus(status_name);
 
     const chat = await prisma.um_chat.update({
       where: {
-        chat_id,
+        chat_id: chat_id,
       },
       data: {
         status_id: status?.status_id,
@@ -90,7 +90,6 @@ module.exports.getChatMsgHistory = async (chat_id) => {
     const messages = await prisma.um_chat_message.findMany({
       where: {
         chat_id,
-        ticket_id: null,
       },
       orderBy: {
         created_at: 'asc',
@@ -175,13 +174,12 @@ module.exports.getActiveSupportChats = async (user_id) => {
   }
 };
 
-module.exports.createChat = async (user_id, site_id, socket_id) => {
+module.exports.createChat = async (user_id, site_id, socket_id, statusName) => {
   try {
-    const now = new Date().toISOString();
     if (!user_id && !site_id && !socket_id) {
       throw new Error('Impossible to have no socket_Id');
     }
-    const status = await getOrCreateStatus('Pending');
+    const status = await getOrCreateStatus(statusName);
 
     const newChat = await prisma.um_chat.create({
       data: {
@@ -189,8 +187,6 @@ module.exports.createChat = async (user_id, site_id, socket_id) => {
         site_id: site_id,
         status_id: status?.status_id,
         socket_id: socket_id,
-        created_at: now,
-        updated_at: now,
       },
     });
     return newChat;
@@ -200,7 +196,7 @@ module.exports.createChat = async (user_id, site_id, socket_id) => {
   }
 };
 
-module.exports.addMessage = async ({ chatId, senderId, ticketId, content, senderType }) => {
+module.exports.addMessage = async ({ chatId, senderId, content, senderType }) => {
   try {
     const sender = !isNaN(senderId) ? parseInt(senderId) : null;
     const socket = typeof senderId === 'string' ? senderId : null;
@@ -214,10 +210,8 @@ module.exports.addMessage = async ({ chatId, senderId, ticketId, content, sender
         chat_id: chatId,
         sender_id: sender,
         socket_id: socket,
-        ticket_id: ticketId,
         content: content,
         sender_type: senderType,
-        created_at: new Date().toISOString(),
       },
     });
 
@@ -230,7 +224,12 @@ module.exports.addMessage = async ({ chatId, senderId, ticketId, content, sender
 
 module.exports.getChatById = async (chat_id) => {
   try {
-    const chat = await prisma.um_chat.findFirst({ where: { chat_id } });
+    const chat = await prisma.um_chat.findFirst({
+      where: { chat_id },
+      include: {
+        um_status: true,
+      },
+    });
     return chat;
   } catch (error) {
     console.error('Error getChatByID: ', error);

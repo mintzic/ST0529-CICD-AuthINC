@@ -1,5 +1,5 @@
 const prisma = require('../models/prisma');
-const logger = require('../Logger');
+const logger = require('../logger');
 
 module.exports.logRequestMiddleware = async (req, res, next) => {
   const { user_id, site_id } = req.locals || {};

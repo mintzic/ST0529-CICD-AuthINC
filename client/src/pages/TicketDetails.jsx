@@ -1,301 +1,256 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import TicketFormModal from "../Common/Components/TicketFormModal";
-import { Clock, Paperclip, Send, ArrowLeft, UserCircle2, MessageSquare, Clock4, X, PlusCircle } from "lucide-react";
-import { io } from "socket.io-client";
+import { Clock, Paperclip, Send, X, UserCircle2 } from "lucide-react";
 import { format } from "date-fns";
 
-const TicketDetails = ({ token }) => {
-  const [messages, setMessages] = useState([
-    // {
-    //     chatId: 1,
-    //     ticketId: 2,
-    //     contentId: 1,
-    //     content: "dfas",
-    //     senderType: "bot",
-    //     senderId: 2,
-    //     timestamp: "dfsafsa"
-    //   },
-  ]);
+// Status and Priority badges remain unchanged...
+const STATUS_BADGES = {
+  ticket_open: "bg-orange-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+  ticket_in_progress: "bg-blue-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+  ticket_resolved: "bg-green-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+  ticket_closed: "bg-gray-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+  ticket_pending_user: "bg-yellow-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+};
+
+const PRIORITY_BADGES = {
+  URGENT: "bg-red-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+  HIGH: "bg-pink-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+  MEDIUM: "bg-orange-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+  LOW: "bg-green-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+};
+
+const Message = ({ message, formattedTimestamp }) => {
+  const isSupport = message.senderType === "support";
+  const isSystem = message.senderType === "system";
+
+  if (isSystem) {
+    return (
+      <div className="flex justify-center my-2">
+        <div className="bg-gray-100 text-gray-600 px-4 py-2 rounded-full text-xs">{message.content}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`relative mb-8 flex ${isSupport ? "justify-end" : "justify-start"}`}>
+      <div
+        className={`relative max-w-[70%] px-4 py-2 rounded-2xl ${
+          isSupport ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-800"
+        }`}
+      >
+        <p className="text-sm">{message.content}</p>
+        {message.attachments?.map((attachment, index) => (
+          <div key={index} className="mt-2 p-2 bg-black bg-opacity-10 rounded">
+            <a
+              href={attachment.url}
+              className="text-xs flex items-center gap-2"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Paperclip className="h-3 w-3" />
+              {attachment.name}
+            </a>
+          </div>
+        ))}
+        <span className={`absolute -bottom-5 ${isSupport ? "right-0" : "left-0"} text-[11px] text-gray-500`}>
+          {formattedTimestamp}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+const TicketDetails = ({ ticket, token, onClose, socket }) => {
+  const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState([]);
-  const socketRef = useRef(null);
-  const ticketId = useRef(null);
+  const [ticketDetails, setTicketDetails] = useState(ticket);
   const messagesEndRef = useRef(null);
-  // const [showModal, setShowModal] = useState(false);
-
-  const location = useLocation();
-  const ticket = location.state;
-  const navigate = useNavigate();
-
-  // used to scroll to the bottom
-  useEffect(() => {
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [messages]);
+  const messagesContainerRef = useRef(null);
 
   useEffect(() => {
-    if (ticket) {
-      console.log(ticket);
-    }
+    if (socket && ticket.ticketId) {
+      socket.emit("assign_ticket", ticket.ticketId);
 
-    socketRef.current = io("http://localhost:3000", {
-      auth: {
-        token: location.token,
-      },
-    });
-
-    socketRef.current.on("connect", () => {
-      console.log("Connected to TicketDetails Socket.IO server");
-    });
-
-    socketRef.current.on("chat_message", (message) => {
-      console.log("Received message:", message);
-      if (message.ticketId === ticketId) {
-        setMessages((prev) => [...prev, message]);
-      }
-    });
-
-    socketRef.current.on("chat_history", (messageArray) => {
-      console.log("Received message history", messageArray);
-      const filteredMessages = messageArray.filter((message) => message.ticketId === ticketId);
-      console.log("Received Filtered Message:", filteredMessages);
-      setMessages(filteredMessages);
-    });
-
-    return () => {
-      socketRef.current.disconnect();
-    };
-  }, [ticket, location.token]);
-
-  const getStatusColor = (status) => {
-    const colors = {
-      open: "bg-orange-500",
-      "in-progress": "bg-blue-600",
-      resolved: "bg-teal-500",
-      closed: "bg-gray-600",
-    };
-    return colors[status] || "bg-gray-600";
-  };
-
-  const getPriorityColor = (priority) => {
-    const colors = {
-      high: "bg-red-600",
-      medium: "bg-amber-500",
-      low: "bg-lime-500",
-    };
-    return colors[priority] || "bg-gray-600";
-  };
-
-  const sendMessage = () => {
-    if (input.trim() && socketRef.current?.connected) {
-      const message = {
-        chatId: ticket.chatId,
-        ticketId: ticket.ticketId,
-        content: input,
-        senderType: "support",
-        timestamp: new Date().toISOString(),
+      const handleTicketMessage = (message) => {
+        if (message.ticketId === ticket.ticketId) {
+          setMessages((prev) => [...prev, message]);
+          // Delay scroll to ensure new message is rendered
+          setTimeout(scrollToBottom, 100);
+        }
       };
 
-      socketRef.current.emit("chat_message", message);
-      setMessages((prev) => [...prev, message]);
-      setInput("");
-    } else {
-      console.error("Socket not connected or message is empty");
+      const handleTicketHistory = (messageHistory) => {
+        setMessages(messageHistory);
+        // Delay scroll to ensure messages are rendered
+        setTimeout(scrollToBottom, 100);
+      };
+
+      const handleTicketUpdate = (updatedTicket) => {
+        if (updatedTicket.ticketId === ticket.ticketId) {
+          setTicketDetails(updatedTicket);
+        }
+      };
+
+      socket.on("ticket_message", handleTicketMessage);
+      socket.on("ticket_history", handleTicketHistory);
+      socket.on("ticket_updated", handleTicketUpdate);
+
+      return () => {
+        socket.off("ticket_message", handleTicketMessage);
+        socket.off("ticket_history", handleTicketHistory);
+        socket.off("ticket_updated", handleTicketUpdate);
+      };
     }
+  }, [socket, ticket]);
+
+  const scrollToBottom = () => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
+    }
+  };
+
+  const handleSendMessage = () => {
+    if (!input.trim() && attachments.length === 0) return;
+
+    const messageData = {
+      ticketId: ticket.ticketId,
+      senderType: "support",
+      content: input.trim(),
+    };
+
+    if (attachments.length > 0) {
+      messageData.file = attachments.map((file) => ({
+        name: file.name,
+        senderType: "support",
+        url: URL.createObjectURL(file),
+      }));
+    }
+
+    socket.emit("ticket_message", messageData);
+    setInput("");
+    setAttachments([]);
+    setMessages((prev) => [...prev, messageData]);
   };
 
   const handleFileUpload = (e) => {
-    const files = Array.from(e.target.files);
-    if (files.length + attachments.length <= 5) {
-      setAttachments((prev) => [...prev, ...files]);
-    } else {
-      console.error("Maximum of 5 attachments allowed");
-    }
+    const files = Array.from(e.target.files || []).filter((file) => file.size <= 5 * 1024 * 1024);
+    setAttachments((prev) => [...prev, ...files]);
   };
 
-  const handleFileRemove = (index) => {
-    setAttachments((prev) => prev.filter((_, i) => i !== index));
+  const handleCloseTicket = () => {
+    socket.emit("ticket_closed", ticket.ticketId);
   };
 
-  const handleModalSubmit = (formData) => {
-    console.log("Form submitted:", formData);
-  };
-
-  const renderMessage = (msg) => {
-    const isUser = msg.senderType === "support";
-    const timestamp = new Date(msg.timestamp);
-    const formattedTimestamp = format(timestamp, "h:mm a");
-
-    return (
-      <div>
-        <div
-          className={`p-3 rounded-3xl max-w-[90%] ${
-            isUser ? "bg-blue-500 text-white" : "bg-gray-300 text-black-600"
-          } shadow-sm`}
-          style={{
-            borderBottomRightRadius: isUser ? "0" : "1.5rem",
-            borderBottomLeftRadius: isUser ? "1.5rem" : "0",
-          }}
-        >
-          <p>
-            {msg.content} {msg.message}
-          </p>
-          <span className={`text-xs ${isUser ? "text-blue-100" : "text-gray-500"} mt-1 block`}>
-            {formattedTimestamp}
-          </span>
-        </div>
-      </div>
-    );
-  };
+  const isTicketActive = ticketDetails.status !== "ticket_closed" && ticketDetails.status !== "ticket_resolved";
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <button onClick={() => navigate("/sp")} className="flex items-center gap-2 text-blue-500 hover:text-blue-700">
-          <ArrowLeft className="h-5 w-5" />
-          Back to Dashboard
+    <div className="flex flex-col h-screen max-h-[90vh]">
+      <div className="flex justify-between items-center px-6 py-4 border-b">
+        <h2 className="text-xl font-semibold">Ticket Details</h2>
+        <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
+          <X className="h-5 w-5" />
         </button>
-        <h1 className="text-2xl font-bold">{ticket.title}</h1>
       </div>
 
-      {/* show modal button */}
-      {/* <div className="fixed bottom-8 right-8">
-        <button
-          onClick={() => setShowModal(true)}
-          className="bg-blue-500 hover:bg-blue-600 text-white rounded-full p-4 shadow-lg"
-          aria-label="Create or Edit ticket"
-        >
-          <PlusCircle className="h-6 w-6" />
-        </button>
-      </div> */}
-
-      <div className="flex gap-6">
-        {/* ticket details */}
-        <div className="bg-white rounded-lg shadow p-4 w-1/3 h-full">
-          <h2 className="text-lg font-semibold">Ticket Details: {ticket.title} </h2>
-          <br />
-          <div className="grid grid-cols-1 gap-4">
-            <div>
-              <p className="text-gray-500">Status</p>
-              <span className={`px-2 py-1 rounded-full text-xs text-white ${getStatusColor(ticket.status)}`}>
-                {ticket.status}
-              </span>
-            </div>
-            <div>
-              <p className="text-gray-500">Priority</p>
-              <span className={`px-2 py-1 rounded-full text-xs text-white ${getPriorityColor(ticket.priority)}`}>
-                {ticket.priority}
-              </span>
-            </div>
-            <div>
-              <p className="text-gray-500">Customer</p>
-              <div className="flex items-center gap-2">
-                <UserCircle2 className="h-6 w-6" />
-                <span>{ticket.customer}</span>
-              </div>
-            </div>
-            <div>
-              <p className="text-gray-500">Category</p>
-              <div className="flex items-center gap-2">
-                <MessageSquare className="h-6 w-6" />
-                <span>{ticket.category}</span>
-              </div>
-            </div>
-            <div>
-              <p className="text-gray-500">Created</p>
-              <div className="flex items-center gap-2">
-                <Clock className="h-6 w-6" />
-                <span>{ticket.created}</span>
-              </div>
-            </div>
-            <div>
-              <p className="text-gray-500">Last Updated</p>
-              <div className="flex items-center gap-2">
-                <Clock4 className="h-6 w-6" />
-                <span>{ticket.lastUpdate}</span>
-              </div>
-            </div>
-
-            <button onClick={() => setShowModal(true)} className="mt-4 bg-blue-500 text-white py-2 px-4 rounded">
-              Edit Ticket
-            </button>
+      <div className="flex flex-1 min-h-0">
+        <div className="w-1/4 border-r p-6 space-y-6 overflow-y-auto">
+          <div>
+            <p className="text-sm text-gray-500 mb-2">Status</p>
+            <span className={STATUS_BADGES[ticketDetails.status]}>
+              {ticketDetails.status.replace("ticket_", "").replace("_", " ")}
+            </span>
           </div>
+
+          <div>
+            <p className="text-sm text-gray-500 mb-2">Priority</p>
+            <span className={PRIORITY_BADGES[ticketDetails.priority]}>{ticketDetails.priority}</span>
+          </div>
+
+          <div>
+            <p className="text-sm text-gray-500 mb-2">Customer Email</p>
+            <div className="flex items-center gap-2 text-sm">
+              <UserCircle2 className="h-4 w-4 text-gray-400" />
+              <span>{ticketDetails.email || "Anonymous"}</span>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-sm text-gray-500 mb-2">Created</p>
+            <div className="flex items-center gap-2 text-sm">
+              <Clock className="h-4 w-4 text-gray-400" />
+              <span>{ticketDetails.created_at}</span>
+            </div>
+          </div>
+
+          {ticketDetails.status !== "ticket_closed" && (
+            <button
+              onClick={handleCloseTicket}
+              className="w-full px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 text-sm transition-colors"
+            >
+              Close Ticket
+            </button>
+          )}
         </div>
 
-        {/* conversation */}
-        <div className="bg-white rounded-lg shadow-lg w-2/3 flex flex-col h-[85vh] mb-4 p-3">
-          <h2 className="text-xl font-semibold mb-4 p-4">Conversation with {ticket.email}</h2>
-
-          {/* message container */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 flex flex-col min-h-0">
+          <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-6 space-y-4">
             {messages.map((message, index) => (
-              <div key={index} className={`flex ${message.senderType === "support" ? "justify-end" : "justify-start"}`}>
-                {renderMessage(message)}
-              </div>
+              <Message key={index} message={message} formattedTimestamp={message.timestamp} />
             ))}
-            {/* used to scroll to latest message */}
             <div ref={messagesEndRef} />
           </div>
 
-          {/* input fields */}
-          <div>
-            {(ticket?.status === "TICKET_OPEN" && (
-              <div className="border-t border-gray-200 p-4 flex flex-col gap-4">
-                <div className="flex items-center space-x-2">
-                  <label className="flex items-center cursor-pointer">
-                    <Paperclip className="h-5 w-10 text-gray-500 hover:text-blue-500" />
-                    <input type="file" className="hidden" onChange={handleFileUpload} />
-                  </label>
-                  <div className="flex items-center space-x-2">
-                    {attachments.length > 0 ? (
-                      attachments.map((file, index) => (
-                        <div key={index} className="bg-gray-200 rounded-lg px-2 py-1 text-xs flex items-center">
-                          {file.name}
-                          <button
-                            className="ml-2 text-gray-500 hover:text-gray-700"
-                            onClick={() => handleFileRemove(index)}
-                          >
-                            <X className="h-4 w-4" />
-                          </button>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-gray-500">No files currently attached</div>
-                    )}
-                  </div>
+          {ticketDetails.status !== "ticket_closed" && (
+            <div className="p-4 border-t bg-white">
+              {attachments.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-2">
+                  {attachments.map((file, index) => (
+                    <div key={index} className="bg-gray-100 rounded px-2 py-1 text-xs flex items-center">
+                      {file.name}
+                      <button
+                        onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== index))}
+                        className="ml-2 text-gray-500 hover:text-gray-700"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  ))}
                 </div>
-                <div className="flex items-center space-x-2">
+              )}
+
+              <div className="flex items-center gap-2">
+                <label className="cursor-pointer">
                   <input
-                    type="text"
-                    value={input}
-                    onChange={(e) => setInput(e.target.value)}
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-                    placeholder="Type your message..."
-                    onKeyPress={(e) => e.key === "Enter" && sendMessage()}
+                    type="file"
+                    className="hidden"
+                    onChange={handleFileUpload}
+                    multiple
+                    accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
                   />
-                  <button
-                    onClick={sendMessage}
-                    className="px-4 py-2 bg-blue-400 text-white rounded-lg hover:bg-blue-500 transition-colors duration-200"
-                  >
-                    <Send className="h-5 w-5" />
-                  </button>
-                </div>
+                  <Paperclip className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                </label>
+
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  className="flex-1 px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Type your message..."
+                  onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
+                />
+
+                <button
+                  onClick={handleSendMessage}
+                  disabled={!input.trim() && attachments.length === 0}
+                  className="p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50 disabled:hover:bg-blue-500"
+                >
+                  <Send className="h-5 w-5" />
+                </button>
               </div>
-            )) ||
-              "Ticket has been resolved"}
-          </div>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* ticket form modal */}
-      {/* <TicketFormModal
-        isOpen={showModal}
-        onClose={() => setShowModal(false)}
-        ticket={ticket}
-        onSubmit={handleModalSubmit}
-      /> */}
     </div>
   );
 };

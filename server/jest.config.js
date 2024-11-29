@@ -8,7 +8,7 @@ const config = {
   testEnvironment: 'node',
   coveragePathIgnorePatterns: ['/node_modules/'],
   moduleFileExtensions: ['js', 'json', 'jsx', 'ts', 'tsx', 'node'],
-  setupFilesAfterEnv: ['<rootDir>/tests/setup.js'],
+  // setupFilesAfterEnv: ['<rootDir>/tests/setup.js'],
   reporters: [
     'default',
     [
