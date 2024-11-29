@@ -1,13 +1,7 @@
 const model = require('../models/ticketModel');
 const { ticket_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, ticketPlaceholder } = require('../lib/ws_helpers');
-const { console } = require('inspector');
-
-async function fileUploadCallback(req, res) {
-  if (!req.file) {
-    return res.status(400).json({ error: 'No file uploaded' });
-  }
-}
+const messageStore = require('../shared/messageStore');
 
 // handle connection
 async function handleConnection(io, socket) {
@@ -16,39 +10,55 @@ async function handleConnection(io, socket) {
     const actualUserType = socket.userType;
 
     if (actualUserType === 'support') {
-      try {
-        socket.join(socket_rooms.support);
-        socket.join(`${socket_rooms.support}:${socket.userId}`);
-
-        const tickets = await model.getTicketByUserId(socket.userId);
-        socket.emit(socket_events.ticket_list, tickets);
-        tickets.forEach((ticket) => {
-          socket.join(`ticket:${ticket.ticket_id}`);
-        });
-      } catch (error) {
-        console.error('Error fetching tickets:', error);
-        io.emit('error', { message: 'Failed to get agent tickets' });
-      }
+      console.log('Initializing support ticket');
+      await supportTicketInit(io, socket);
     } else if (actualUserType === 'user') {
-      socket.join(`${socket_rooms.user}:${socket.userId}`); // user:
-
-      const tickets = await model.getTicketByUserId(socket.userId);
-      tickets.forEach((ticket) => {
-        socket.join(`ticket:${ticket.ticket_id}`);
-      });
-    } else if (actualUserType === 'guest') {
-      socket.join(`${socket_rooms.user}:${socket.userId}`);
-
-      const tickets = await model.getTicketByUserId(socket.userId);
-      tickets.forEach((ticket) => {
-        socket.join(`ticket:${ticket.ticket_id}`);
-      });
+      console.log('Initializing client ticket');
+      await clientTicketInit(io, socket, socket.userId);
     } else {
       throw new Error('Invalid user type');
     }
   } catch (error) {
     console.error('Connection handler error:', error);
     socket.emit('error', { message: 'Connection error occurred' });
+  }
+}
+
+async function supportTicketInit(io, socket) {
+  try {
+    socket.join(socket_rooms.support);
+    socket.join(`${socket_rooms.support}:${socket.userId}`);
+
+    const activeTickets = await model.getActiveSupportTickets(parseInt(socket.userId));
+    socket.emit(
+      socket_events.ticket_list,
+      activeTickets.map((c) => ticketPlaceholder(c))
+    );
+  } catch (error) {
+    console.error('Support ticket init error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error retrieving active tickets',
+    });
+  }
+}
+
+async function clientTicketInit(io, socket, userId) {
+  try {
+    const tickets = await model.getTicketsByUserId(parseInt(userId));
+
+    tickets.forEach((ticket) => {
+      socket.join(`${socket_rooms.ticket}:${ticket.ticket_id}`);
+    });
+
+    socket.emit(
+      socket_events.ticket_list,
+      tickets.map((c) => ticketPlaceholder(c))
+    );
+  } catch (error) {
+    console.error('Client ticket init error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error retrieving tickets',
+    });
   }
 }
 
@@ -61,14 +71,26 @@ async function handleTicketMessage(io, socket, message) {
       throw new Error('Invalid message format');
     }
 
-    const ticketMessage = await model.addTicketMessage({
-      ticketId: message.ticketId,
-      content: message.content,
-      senderId: socket.userId,
-      senderType: socket.userType,
-      file: message.file,
-    });
+    let ticketMessage;
+    if (message.content !== 'file') {
+      ticketMessage = await model.addTicketMessage({
+        ticketId: message.ticketId,
+        content: message.content,
+        senderId: socket.userId,
+        senderType: socket.userType,
+      });
+    } else if (message.content === 'file') {
+      ticketMessage = await model.addTicketMessage({
+        ticketId: message.ticketId,
+        content: message.content,
+        senderId: socket.userId,
+        senderType: socket.userType,
+      });
 
+      messageStore.setCurrentMessageId(ticketMessage.message_id);
+      new Promise((r) => setTimeout(r, 3000));
+      ticketMessage = await model.getTicketMessageById(ticketMessage.message_id);
+    }
     socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
   } catch (error) {
     console.error('Ticket message error:', error);
@@ -96,62 +118,46 @@ async function handleTicketHistory(io, socket, ticketId) {
   }
 }
 
-// handle new ticket
-async function handleNewTicket(io, socket, ticketData) {
-  try {
-    const ticket = await model.createTicket({
-      title: ticketData.title,
-      description: ticketData.description,
-      email: ticketData.email,
-      priority: ticketData.priority || 'MEDIUM',
-      userId: socket.userId,
-      status_id: ticket_status.open,
-    });
-
-    socket.join(`ticket:${ticket.ticket_id}`);
-
-    const systemMessage = await model.addTicketMessage({
-      ticketId: ticket.ticket_id,
-      content: 'Ticket created successfully. Our support team will review it shortly.',
-      senderType: 'system',
-    });
-
-    socket.emit(socket_events.ticket_created, ticketPlaceholder(ticket));
-    socket.emit(socket_events.ticket_message, messagePlaceholder(systemMessage));
-
-    io.to(socket_rooms.support).emit(socket_events.new_ticket, ticketPlaceholder(ticket));
-  } catch (error) {
-    console.error('Create ticket error:', error);
-    socket.emit(socket_events.error, {
-      message: 'Error creating ticket',
-    });
-  }
-}
-
-async function handlePickTicket(io, socket, ticketId) {
+async function handleAssignTicket(io, socket, ticketId) {
+  console.log('Picking up ticket', ticketId);
   try {
     const user_id = parseInt(socket.userId);
     const ticket_id = parseInt(ticketId);
 
     const ticket = await model.getTicketById(ticket_id);
 
-    if (!ticket || ticket.user_id !== user_id) {
-      throw new Error('Invalid ticket or unauthorized');
+    if (!ticket || !ticket.assigned_to === parseInt(socket.userId)) {
+      throw new Error('Invalid ticket or already assigned');
     }
 
-    await model.assignSupportToTicket(ticket_id, user_id);
+    if (!ticket.assigned_to) {
+      await model.assignSupportToTicket(ticket_id, user_id);
 
-    socket.join(`ticket:${ticket_id}`);
+      socket.join(`${socket_rooms.ticket}:${ticket_id}`);
+    }
 
     const ticketHistory = await model.getTicketMessageHistory(ticket_id);
     socket.emit(
       socket_events.ticket_history,
       ticketHistory.map((msg) => messagePlaceholder(msg))
     );
+
+    // Update other support members
+    const activeTickets = await model.getActiveSupportTickets(user_id);
+    socket.emit(
+      socket_events.ticket_list,
+      activeTickets.map((c) => ticketPlaceholder(c))
+    );
+    socket.broadcast.to(socket_rooms.support).emit(
+      socket_events.ticket_list,
+      activeTickets.map((c) => ticketPlaceholder(c))
+    );
+
+    await model.updateTicketStatus(ticket_id, ticket_status.in_progress);
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
-      message: 'Error sending message',
+      message: 'Error Picking Ticket',
     });
   }
 }
@@ -159,36 +165,28 @@ async function handlePickTicket(io, socket, ticketId) {
 // handle ticket closed
 async function handleTicketClosed(io, socket, ticketId) {
   try {
-    const ticket = await model.getTicketById(ticketId);
+    const ticket = await model.getTicketById(parseInt(ticketId));
     if (!ticket || ticket.um_status.status_name === ticket_status.closed) {
       throw new Error('Invalid ticket or already closed');
     }
 
-    if (socket.userType !== 'support' && socket.userId !== ticket.user_id) {
-      throw new Error('Unauthorized to close ticket');
-    }
-
     const systemMessage = await model.addTicketMessage({
-      ticketId,
+      ticketId: ticketId,
       content: 'Ticket has been closed',
       senderType: 'system',
     });
 
-    const updatedTicket = await model.updateTicketStatus(ticketId, ticket_status.closed);
+    io.to(`${socket_rooms.ticket}:${ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(systemMessage));
 
-    io.to(`ticket:${ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(systemMessage));
-    io.to(`ticket:${ticketId}`).emit(socket_events.ticket_closed, ticketPlaceholder(updatedTicket));
-    io.to(socket_rooms.support).emit(socket_events.ticket_updated, ticketPlaceholder(updatedTicket));
+    await model.updateTicketStatus(ticketId, ticket_status.closed);
 
-    // clear room
-    const room = io.in(`ticket:${ticketId}`);
-    const sockets = await room.allSockets();
-    sockets.forEach((socketId) => {
-      const socket = io.sockets.get(socketId);
-      if (socket) {
-        socket.leave(`ticket:${ticketId}`);
-      }
-    });
+    io.to(`ticket:${ticketId}`).emit(socket_events.ticket_closed, { ticketId });
+
+    const activeTickets = await model.getActiveSupportTickets();
+    io.to(socket_rooms.support).emit(
+      socket_events.active_chats,
+      activeTickets.map((c) => ticketPlaceholder(c))
+    );
   } catch (error) {
     console.error('Close ticket error:', error);
     socket.emit(socket_events.error, {
@@ -210,17 +208,16 @@ async function handleTicketDisconnection(io, socket) {
   } catch (error) {
     console.error('Chat message error:', error);
     socket.emit(socket_events.error, {
-      message: 'Error sending message',
+      message: 'Error Disconnecting',
     });
   }
 }
 
 module.exports = {
+  handleAssignTicket,
   handleConnection,
   handleTicketMessage,
   handleTicketHistory,
-  handleNewTicket,
   handleTicketClosed,
   handleTicketDisconnection,
-  fileUploadCallback,
 };

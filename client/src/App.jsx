@@ -7,6 +7,10 @@ import SupportDashboard from "./pages/SupportDashboard.jsx";
 import ActivityPage from "./pages/ActivityPage.jsx"; // Add this import
 import AdminPage from "./pages/AdminPage.jsx";
 import ClientSideTicket from "./pages/ClientSideTicket.jsx";
+import EmailPage from "./pages/EmailPage.jsx"; 
+import TemplateGalleryPage from "./pages/TemplateGalleryPage.jsx";
+
+
 
 function App() {
   return (
@@ -18,7 +22,14 @@ function App() {
         <Route path="/td/:ticket_id" element={<TicketDetails />} />
         <Route path="/activity" element={<ActivityPage />} /> {/* Add this route */}
         <Route path="/admin" element={<AdminPage />} /> {/* Add this route */}
-        <Route path="t" element={<ClientSideTicket />} />
+        <Route path="e" element={<EmailPage />} />
+        <Route path="template" element={<TemplateGalleryPage />} />
+        <Route
+          path="t"
+          element={
+            <ClientSideTicket token={"eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE3MzE0MzQ2MjcsImV4cCI6MTc2Mjk3MDYyNywiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiI1In0.RXMN5VuoWE_vxNq8IoqIJBDPRWrHMrPWFd7FP7RTKIU"} />
+          }
+        />
       </Routes>
     </Router>
   );

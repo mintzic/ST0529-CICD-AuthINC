@@ -116,6 +116,14 @@ const handleTicketCreation = async (io, socket, message) => {
       activeSessions.set(chatId, session);
       console.log('Creating new TicketCreationSession', activeSessions.size, session.getCurrentStep());
 
+      if (!isNaN(socket.userId)) {
+        console.log('UserId in ticketCore: ', socket.userId);
+        const userData = await chatModel.getUserData(parseInt(socket.userId));
+        if (userData && userData.email) {
+          session.ticketData.email = userData.email;
+          session.currentStep = TICKET_CREATION_STEPS.EMAIL;
+        }
+      }
       // Send initial prompt
       const initialPrompt = session.getCurrentPrompt();
       await sendBotMessage(io, socket, chatId, initialPrompt);
@@ -125,15 +133,6 @@ const handleTicketCreation = async (io, socket, message) => {
     if (session.getCurrentStep() === TICKET_CREATION_STEPS.INIT && ['yes', 'no'].includes(message.content)) {
       console.log('Skipped');
       return;
-    }
-
-    // Get user email from chat if user_id is available
-    if (!isNaN(socket.userId)) {
-      const userData = await chatModel.getUserData(parseInt(socket.userId));
-      if (userData && userData.email) {
-        session.ticketData.email = userData.email;
-        session.currentStep = TICKET_CREATION_STEPS.EMAIL;
-      }
     }
 
     // Process user response
@@ -157,6 +156,8 @@ const handleTicketCreation = async (io, socket, message) => {
     if (session.isComplete()) {
       const ticketData = session.getTicketData();
       const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
+      const userId = !isNaN(socket.userId) ? parseInt(socket.userId) : null;
+      const socketId = typeof socket.userId === 'string' ? socket.userId : null;
 
       console.log(ticketData);
 
@@ -168,6 +169,8 @@ const handleTicketCreation = async (io, socket, message) => {
         title: ticketData.title,
         description: ticketData.description,
         priority: ticketData.priority.toUpperCase(),
+        userId: userId,
+        socketId: socketId,
         status_name: ticket_status.open,
       });
 

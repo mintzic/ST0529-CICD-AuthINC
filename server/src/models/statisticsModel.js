@@ -308,7 +308,8 @@ function getDatesInRange(startDate, endDate) {
             console.error('Model Error getting AllTask:', error);
             throw new Error('Failed to get  task statistics');
         }
-    }
+    };
+
     module.exports.getDailyTask = async (date) => {
         try {
             console.log('Getting daily task stats for:', date);
