@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    if: github.repository == 'mintzic/authinc-group2_fork'
+    if: github.repository == 'mintzic/authinc-group2_forked'
     runs-on: ubuntu-latest
     
     steps:
