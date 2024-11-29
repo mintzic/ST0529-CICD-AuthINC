@@ -24,33 +24,35 @@ const Message = ({ message, formattedTimestamp }) => {
   if (isSystem) {
     return (
       <div className="flex justify-center my-2">
-        <div className="bg-gray-100 text-gray-600 px-4 py-2 rounded-full text-xs">{message.content}</div>
+        <div className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full text-xs">
+          {message.content}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={`relative mb-8 flex ${isSupport ? "justify-end" : "justify-start"}`}>
-      <div
-        className={`relative max-w-[70%] px-4 py-2 rounded-2xl ${
+    <div className={`flex ${isSupport ? "justify-end" : "justify-start"} mb-6`}>
+      <div className={`max-w-[70%] group relative`}>
+        <div className={`px-4 py-2 rounded-2xl ${
           isSupport ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-800"
-        }`}
-      >
-        <p className="text-sm">{message.content}</p>
-        {message.attachments?.map((attachment, index) => (
-          <div key={index} className="mt-2 p-2 bg-black bg-opacity-10 rounded">
-            <a
-              href={attachment.url}
-              className="text-xs flex items-center gap-2"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Paperclip className="h-3 w-3" />
-              {attachment.name}
-            </a>
-          </div>
-        ))}
-        <span className={`absolute -bottom-5 ${isSupport ? "right-0" : "left-0"} text-[11px] text-gray-500`}>
+        }`}>
+          <p className="text-sm">{message.content}</p>
+          {message.attachments?.map((attachment, index) => (
+            <div key={index} className="mt-2 p-2 bg-black/10 rounded">
+              <a href={attachment.url} 
+                 className="text-xs flex items-center gap-2" 
+                 target="_blank" 
+                 rel="noopener noreferrer">
+                <Paperclip className="h-3 w-3" />
+                {attachment.name}
+              </a>
+            </div>
+          ))}
+        </div>
+        <span className={`text-[11px] text-gray-500 mt-1 block ${
+          isSupport ? "text-right" : "text-left"
+        }`}>
           {formattedTimestamp}
         </span>
       </div>
@@ -144,9 +146,6 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
     <div className="flex flex-col h-screen max-h-[90vh]">
       <div className="flex justify-between items-center px-6 py-4 border-b">
         <h2 className="text-xl font-semibold">Ticket Details</h2>
-        <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
-          <X className="h-5 w-5" />
-        </button>
       </div>
 
       <div className="flex flex-1 min-h-0">
