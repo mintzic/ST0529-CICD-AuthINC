@@ -7,6 +7,10 @@ import SupportDashboard from "./pages/SupportDashboard.jsx";
 import ActivityPage from "./pages/ActivityPage.jsx"; // Add this import
 import AdminPage from "./pages/AdminPage.jsx";
 import ClientSideTicket from "./pages/ClientSideTicket.jsx";
+import EmailPage from "./pages/EmailPage.jsx"; 
+import TemplateGalleryPage from "./pages/TemplateGalleryPage.jsx";
+
+
 
 function App() {
   return (
@@ -18,6 +22,8 @@ function App() {
         <Route path="/td/:ticket_id" element={<TicketDetails />} />
         <Route path="/activity" element={<ActivityPage />} /> {/* Add this route */}
         <Route path="/admin" element={<AdminPage />} /> {/* Add this route */}
+        <Route path="e" element={<EmailPage />} />
+        <Route path="template" element={<TemplateGalleryPage />} />
         <Route
           path="t"
           element={
