@@ -2,7 +2,6 @@ import { useState, useRef, useEffect } from "react";
 import { Clock, Paperclip, Send, X, UserCircle2 } from "lucide-react";
 import { format } from "date-fns";
 
-// Status and Priority badges remain unchanged...
 const STATUS_BADGES = {
   ticket_open: "bg-orange-500 text-white px-3 py-1 rounded-full text-xs uppercase",
   ticket_in_progress: "bg-blue-500 text-white px-3 py-1 rounded-full text-xs uppercase",
@@ -74,14 +73,12 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
       const handleTicketMessage = (message) => {
         if (message.ticketId === ticket.ticketId) {
           setMessages((prev) => [...prev, message]);
-          // Delay scroll to ensure new message is rendered
           setTimeout(scrollToBottom, 100);
         }
       };
 
       const handleTicketHistory = (messageHistory) => {
         setMessages(messageHistory);
-        // Delay scroll to ensure messages are rendered
         setTimeout(scrollToBottom, 100);
       };
 

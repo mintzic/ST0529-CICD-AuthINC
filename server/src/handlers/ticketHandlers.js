@@ -79,8 +79,6 @@ async function handleTicketMessage(io, socket, message) {
         senderId: socket.userId,
         senderType: socket.userType,
       });
-
-      socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
     } else if (message.content === 'file') {
       ticketMessage = await model.addTicketMessage({
         ticketId: message.ticketId,
@@ -91,10 +89,9 @@ async function handleTicketMessage(io, socket, message) {
 
       messageStore.setCurrentMessageId(ticketMessage.message_id);
       new Promise((r) => setTimeout(r, 3000));
-      const newTicketMessage = await model.getTicketMessageById(ticketMessage.message_id);
-
-      socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(newTicketMessage));
+      ticketMessage = await model.getTicketMessageById(ticketMessage.message_id);
     }
+    socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {

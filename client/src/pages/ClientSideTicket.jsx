@@ -115,7 +115,7 @@ const ClientSupportDashboard = ({ token }) => {
   }, [tickets, activeFilter, searchQuery]);
 
   useEffect(() => {
-    const socket = io(`${SOCKET_URL}/tk`, {
+    socketRef.current = io(`${SOCKET_URL}/tk`, {
       auth: { token },
       reconnection: true,
       reconnectionAttempts: 5,
@@ -124,21 +124,23 @@ const ClientSupportDashboard = ({ token }) => {
       transports: ["websocket", "polling"],
     });
 
-    socket.on("connect", () => {
+    socketRef.current.on("connect", () => {
       console.log("Connected to Ticket Socket.IO server");
       setIsConnecting(false);
     });
 
-    socket.on("disconnect", () => {
+    socketRef.current.on("disconnect", () => {
       setIsConnecting(true);
     });
 
-    socket.on("ticket_list", (ticketList) => {
+    socketRef.current.on("ticket_list", (ticketList) => {
       console.log("Received tickets:", ticketList);
       setTickets(ticketList);
     });
 
-    socket.on("ticket_message", (message) => {
+    socketRef.current.on("ticket_message", (message) => {
+      console.log("Received message:", message);
+      console.log("Selected Ticket: ", selectedTicket);
       if (message.ticketId === selectedTicket?.ticketId) {
         setMessages((prev) => [...prev, message]);
         if (messagesEndRef.current) {
@@ -147,7 +149,7 @@ const ClientSupportDashboard = ({ token }) => {
       }
     });
 
-    socket.on("ticket_history", (messageArray) => {
+    socketRef.current.on("ticket_history", (messageArray) => {
       console.log(messageArray);
 
       setMessages(messageArray);
@@ -156,21 +158,21 @@ const ClientSupportDashboard = ({ token }) => {
       }
     });
 
-    socket.on("ticket_updated", (updatedTicket) => {
-      setTickets((prev) => prev.map((ticket) => (ticket.ticketId === updatedTicket.ticketId ? updatedTicket : ticket)));
-      if (selectedTicket?.ticketId === updatedTicket.ticketId) {
-        setSelectedTicket(updatedTicket);
-      }
-    });
+    // socket.on("ticket_updated", (updatedTicket) => {
+    //   setTickets((prev) => prev.map((ticket) => (ticket.ticketId === updatedTicket.ticketId ? updatedTicket : ticket)));
+    //   if (selectedTicket?.ticketId === updatedTicket.ticketId) {
+    //     setSelectedTicket(updatedTicket);
+    //   }
+    // });
 
-    socket.on("error", (error) => {
+    socketRef.current.on("error", (error) => {
       console.error("Socket error:", error);
     });
 
-    socketRef.current = socket;
-
     return () => {
-      socket.disconnect();
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
     };
   }, [token]);
 
@@ -192,7 +194,7 @@ const ClientSupportDashboard = ({ token }) => {
       }));
     }
 
-    socketRef.current?.emit("ticket_message", messageData);
+    socketRef.current.emit("ticket_message", messageData);
     setInput("");
     setAttachments([]);
     setMessages((prev) => [...prev, messageData]);
