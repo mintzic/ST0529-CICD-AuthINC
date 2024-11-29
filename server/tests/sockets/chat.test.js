@@ -1,6 +1,6 @@
 // tests/sockets/chat.test.js
 require('dotenv').config();
-const { jest, describe, beforeEach, afterEach, test, expect } = require('@jest/globals');
+const { describe, beforeEach, afterEach, test, expect } = require('@jest/globals');
 const jwt = require('jsonwebtoken');
 const { createServer } = require('http');
 const { Server } = require('socket.io');
@@ -14,61 +14,178 @@ describe('Chat Socket Tests', () => {
 
   beforeEach((done) => {
     httpServer = createServer();
-    io = new Server(httpServer);
+
+    io = new Server(httpServer, {
+      cors: {
+        origin: '*',
+        methods: ['GET', 'POST'],
+        credentials: true,
+      },
+      transports: ['websocket'],
+      pingTimeout: 10000,
+      pingInterval: 5000,
+    });
+
+    const chatNamespace = io.of('/chat');
+
+    chatNamespace.use((socket, next) => {
+      console.log('Auth middleware called for socket:', socket.id);
+      const token = socket.handshake.auth.token;
+
+      if (!token) {
+        console.log('No token provided, allowing as guest');
+        socket.userType = 'guest';
+        return next();
+      }
+
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET_KEY);
+        console.log('Token decoded:', decoded);
+        socket.userId = decoded.user_id;
+        socket.userType = decoded.user_id === 1 ? 'support' : 'user';
+        next();
+      } catch (err) {
+        console.error('Token verification failed:', err);
+        next(new Error('Authentication failed'));
+      }
+    });
 
     httpServer.listen(() => {
       const port = httpServer.address().port;
+      console.log('Test server listening on port:', port);
+      const socketUrl = `http://localhost:${port}`;
 
-      guestSocket = new Client(`http://localhost:${port}/chat`, {
+      const clientToken = jwt.sign({ user_id: 5 }, process.env.JWT_ACCESS_SECRET_KEY);
+      const supportToken = jwt.sign({ user_id: 1 }, process.env.JWT_ACCESS_SECRET_KEY);
+
+      guestSocket = new Client(`${socketUrl}/chat`, {
         transports: ['websocket'],
+        forceNew: true,
+        reconnection: false,
+        timeout: 10000,
       });
 
-      clientSocket = new Client(`http://localhost:${port}/chat`, {
+      clientSocket = new Client(`${socketUrl}/chat`, {
         transports: ['websocket'],
-        auth: jwt.sign({ user_id: 5 }, process.env.JWT_ACCESS_SECRET_KEY),
+        forceNew: true,
+        reconnection: false,
+        timeout: 10000,
+        auth: { token: clientToken },
       });
 
-      supportSocket = new Client(`http://localhost:${port}/chat`, {
+      supportSocket = new Client(`${socketUrl}/chat`, {
         transports: ['websocket'],
-        auth: jwt.sign({ user_id: 1 }, process.env.JWT_ACCESS_SECRET_KEY),
+        forceNew: true,
+        reconnection: false,
+        timeout: 10000,
+        auth: { token: supportToken },
       });
 
-      let connectCount = 0;
-      const onConnect = () => {
-        connectCount++;
-        if (connectCount === 3) done();
-      };
+      let connected = { guest: false, client: false, support: false };
 
-      io.on('connection', (socket) => {
+      // error logging
+      guestSocket.on('connect', () => {
+        console.log('Guest socket connected');
+        connected.guest = true;
+        checkAllConnected();
+      });
+
+      clientSocket.on('connect', () => {
+        console.log('Client socket connected');
+        connected.client = true;
+        checkAllConnected();
+      });
+
+      supportSocket.on('connect', () => {
+        console.log('Support socket connected');
+        connected.support = true;
+        checkAllConnected();
+      });
+
+      chatNamespace.on('connection', (socket) => {
+        console.log('Server received connection:', socket.id, 'UserType:', socket.userType);
         serverSocket = socket;
       });
 
-      guestSocket.on('connect', onConnect);
-      clientSocket.on('connect', onConnect);
-      supportSocket.on('connect', onConnect);
+      function checkAllConnected() {
+        console.log('Connection status:', connected);
+        if (connected.guest && connected.client && connected.support) {
+          console.log('All sockets connected successfully');
+          done();
+        }
+      }
+
+      setTimeout(() => {
+        console.log('Final connection status:', connected);
+        if (!connected.guest || !connected.client || !connected.support) {
+          const error = new Error('Connection timeout - not all sockets connected');
+          console.error(error.message, connected);
+          done(error);
+        }
+      }, 10000); 
     });
   });
 
-  afterEach(async () => {
-    io.close();
-    guestSocket.close();
-    clientSocket.close();
-    supportSocket.close();
-    httpServer.close();
+  afterEach((done) => {
+    console.log('Starting cleanup...');
 
-    try {
-      if (clientChatId) {
-        await model.deleteChat(clientChatId);
+    const cleanup = async () => {
+      if (guestSocket?.connected) {
+        console.log('Disconnecting guest socket');
+        guestSocket.disconnect();
       }
-      if (guestChatId) {
-        await model.deleteChat(guestChatId);
+      if (clientSocket?.connected) {
+        console.log('Disconnecting client socket');
+        clientSocket.disconnect();
       }
-    } catch (error) {
-      console.error('Error cleaning up chats:', error);
-    }
+      if (supportSocket?.connected) {
+        console.log('Disconnecting support socket');
+        supportSocket.disconnect();
+      }
+
+      try {
+        if (clientChatId) {
+          console.log('Cleaning up client chat:', clientChatId);
+          await model.deleteChat(clientChatId);
+        }
+        if (guestChatId) {
+          console.log('Cleaning up guest chat:', guestChatId);
+          await model.deleteChat(guestChatId);
+        }
+      } catch (error) {
+        console.error('Database cleanup error:', error);
+      }
+
+      try {
+        await new Promise((resolve) => {
+          httpServer.close(() => {
+            console.log('HTTP server closed');
+            io.close();
+            console.log('Socket.IO server closed');
+            resolve();
+          });
+        });
+        console.log('Cleanup completed successfully');
+        done();
+      } catch (error) {
+        console.error('Server cleanup error:', error);
+        done(error);
+      }
+    };
+
+    cleanup().catch((error) => {
+      console.error('Cleanup failed:', error);
+      done(error);
+    });
   });
 
-  // Testing handleConnection
+  test('should establish initial connections', (done) => {
+    expect(guestSocket.connected).toBe(true);
+    expect(clientSocket.connected).toBe(true);
+    expect(supportSocket.connected).toBe(true);
+    done();
+  });
+
   test('should handle client connection and welcome message', (done) => {
     let messagesReceived = 0;
     const expectedMessages = 2;
@@ -127,64 +244,187 @@ describe('Chat Socket Tests', () => {
     clientSocket.emit(socket_events.chat_message, testMessage);
   });
 
-  test('should received system message on support joined', (done) => {
-    let messagesReceived = {
-      guest: false,
-      client: false,
-    };
-
-    // Guest listener
-    guestSocket.on(socket_events.chat_message, (msg) => {
-      expect(msg.chatId).toBe(guestChatId);
-      expect(msg.senderType).toBe('system');
-      expect(msg.content).toBe('Support representative has joined the chat');
-      messagesReceived.guest = true;
-      if (messagesReceived.guest && messagesReceived.client) done();
+  test('should receive system message on support joined', async () => {
+    // First ensure we have chat sessions initialized
+    const guestChatPromise = new Promise((resolve) => {
+      guestSocket.once(socket_events.chat_message, (msg) => {
+        if (msg.senderType === 'bot' && msg.content.includes('Welcome')) {
+          guestChatId = msg.chatId;
+          resolve();
+        }
+      });
     });
-
-    // Client listener
-    clientSocket.on(socket_events.chat_message, (msg) => {
-      expect(msg.chatId).toBe(clientChatId);
-      expect(msg.senderType).toBe('system');
-      expect(msg.content).toBe('Support representative has joined the chat');
-      messagesReceived.client = true;
-      if (messagesReceived.guest && messagesReceived.client) done();
+  
+    const clientChatPromise = new Promise((resolve) => {
+      clientSocket.once(socket_events.chat_message, (msg) => {
+        if (msg.senderType === 'bot' && msg.content.includes('Welcome')) {
+          clientChatId = msg.chatId;
+          resolve();
+        }
+      });
     });
-
-    serverSocket.emit(socket_events.pick_chat, guestChatId);
-    serverSocket.emit(socket_events.pick_chat, clientChatId);
-  });
-
-  test('should keep guest and client messages separate', (done) => {
-    let messagesReceived = {
-      guest: false,
-      client: false,
-    };
-
-    // Guest listener
-    guestSocket.on(socket_events.chat_message, (msg) => {
-      expect(msg.chatId).toBe(guestChatId);
-      messagesReceived.guest = true;
-      if (messagesReceived.guest && messagesReceived.client) done();
+  
+    // Wait for both chats to be initialized
+    await Promise.all([guestChatPromise, clientChatPromise]);
+  
+    // Now test the support join messages
+    const supportJoinPromise = new Promise((resolve) => {
+      let messagesReceived = {
+        guest: false,
+        client: false
+      };
+  
+      const checkDone = () => {
+        if (messagesReceived.guest && messagesReceived.client) {
+          resolve();
+        }
+      };
+  
+      guestSocket.once(socket_events.chat_message, (msg) => {
+        expect(msg.chatId).toBe(guestChatId);
+        expect(msg.senderType).toBe('system');
+        expect(msg.content).toBe('Support representative has joined the chat');
+        messagesReceived.guest = true;
+        checkDone();
+      });
+  
+      clientSocket.once(socket_events.chat_message, (msg) => {
+        expect(msg.chatId).toBe(clientChatId);
+        expect(msg.senderType).toBe('system');
+        expect(msg.content).toBe('Support representative has joined the chat');
+        messagesReceived.client = true;
+        checkDone();
+      });
+  
+      // Support joins the chats
+      supportSocket.emit(socket_events.pick_chat, guestChatId);
+      supportSocket.emit(socket_events.pick_chat, clientChatId);
     });
+  
+    // Wait for the support join messages with a timeout
+    await expect(Promise.race([
+      supportJoinPromise,
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Timeout waiting for support join messages')), 5000)
+      )
+    ])).resolves.toBeUndefined();
+  }, 10000);
 
-    // Client listener
-    clientSocket.on(socket_events.chat_message, (msg) => {
-      expect(msg.chatId).toBe(clientChatId);
-      messagesReceived.client = true;
-      if (messagesReceived.guest && messagesReceived.client) done();
+  test('should create different chat IDs for guest and client', async () => {
+    // Wait for guest chat initialization
+    const guestChatPromise = new Promise((resolve) => {
+      guestSocket.once(socket_events.chat_message, (msg) => {
+        if (msg.senderType === 'bot' && msg.content.includes('Welcome')) {
+          guestChatId = msg.chatId;
+          resolve();
+        }
+      });
     });
-
-    serverSocket.emit(socket_events.chat_message, {
-      content: 'Guest message',
-      chatId: guestChatId,
+  
+    // Wait for client chat initialization
+    const clientChatPromise = new Promise((resolve) => {
+      clientSocket.once(socket_events.chat_message, (msg) => {
+        if (msg.senderType === 'bot' && msg.content.includes('Welcome')) {
+          clientChatId = msg.chatId;
+          resolve();
+        }
+      });
     });
-
-    serverSocket.emit(socket_events.chat_message, {
-      content: 'Client message',
-      chatId: clientChatId,
+  
+    // Wait for both chats to be initialized
+    await Promise.all([guestChatPromise, clientChatPromise]);
+  
+    // Now verify the chat IDs are different
+    expect(guestChatId).toBeDefined();
+    expect(clientChatId).toBeDefined();
+    expect(guestChatId).not.toBe(clientChatId);
+  }, 10000);
+  
+  test('should keep guest and client messages separate', async () => {
+    // First ensure we have chat sessions initialized
+    if (!guestChatId || !clientChatId) {
+      const initPromises = [];
+      
+      if (!guestChatId) {
+        initPromises.push(
+          new Promise((resolve) => {
+            guestSocket.once(socket_events.chat_message, (msg) => {
+              if (msg.senderType === 'bot' && msg.content.includes('Welcome')) {
+                guestChatId = msg.chatId;
+                resolve();
+              }
+            });
+          })
+        );
+      }
+      
+      if (!clientChatId) {
+        initPromises.push(
+          new Promise((resolve) => {
+            clientSocket.once(socket_events.chat_message, (msg) => {
+              if (msg.senderType === 'bot' && msg.content.includes('Welcome')) {
+                clientChatId = msg.chatId;
+                resolve();
+              }
+            });
+          })
+        );
+      }
+  
+      await Promise.all(initPromises);
+    }
+  
+    // Now test message separation
+    const messagesPromise = new Promise((resolve) => {
+      const messagesReceived = {
+        guest: false,
+        client: false
+      };
+  
+      const checkDone = () => {
+        if (messagesReceived.guest && messagesReceived.client) {
+          resolve();
+        }
+      };
+  
+      // Guest listener
+      guestSocket.once(socket_events.chat_message, (msg) => {
+        expect(msg.chatId).toBe(guestChatId);
+        expect(msg.content).toBe('Guest message');
+        messagesReceived.guest = true;
+        checkDone();
+      });
+  
+      // Client listener
+      clientSocket.once(socket_events.chat_message, (msg) => {
+        expect(msg.chatId).toBe(clientChatId);
+        expect(msg.content).toBe('Client message');
+        messagesReceived.client = true;
+        checkDone();
+      });
+  
+      // Send messages
+      io.to(`${socket_rooms.chat}:${guestChatId}`).emit(socket_events.chat_message, {
+        content: 'Guest message',
+        chatId: guestChatId,
+        senderType: 'system'
+      });
+  
+      io.to(`${socket_rooms.chat}:${clientChatId}`).emit(socket_events.chat_message, {
+        content: 'Client message',
+        chatId: clientChatId,
+        senderType: 'system'
+      });
     });
-  });
+  
+    // Wait for messages with timeout
+    await expect(Promise.race([
+      messagesPromise,
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('Timeout waiting for messages')), 5000)
+      )
+    ])).resolves.toBeUndefined();
+  }, 10000);
 
   test('should handle FAQ triggered message', (done) => {
     const testMessage = {
