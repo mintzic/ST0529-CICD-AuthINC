@@ -18,7 +18,7 @@ const customLevels = {
     debug: 5,
     trace: 6,    // Least critical
   }
-};
+}
 
 function sanitizeIPAddress(ipAddress) {
   if (ipAddress === '::1') {
@@ -113,7 +113,7 @@ class PrismaTransport extends winston.transports.Stream {
 
     callback();
   }
-};
+}
 
 // Initialize Winston with Prisma and Application Insights transports
 const logger = winston.createLogger({

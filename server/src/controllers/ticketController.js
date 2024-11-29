@@ -1,6 +1,5 @@
 const model = require('../models/ticketModel');
 const messageStore = require('../shared/messageStore');
-const logger = require('../logger.js');
 
 module.exports.createAsset = async (req, res) => {
   try {
