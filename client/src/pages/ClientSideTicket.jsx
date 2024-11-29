@@ -5,6 +5,7 @@ import { io } from "socket.io-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import Navbar from "../Common/Navbar.jsx";
 
 const SOCKET_URL = "http://localhost:3000";
 const TICKETS_PER_PAGE = 5;
@@ -89,7 +90,7 @@ const FileAttachment = ({ file, onRemove, index }) => (
 
 const ClientSupportDashboard = ({ token }) => {
   const [activeFilter, setActiveFilter] = useState("all");
-  const [selectedTicket, setSelectedTicket] = useState(null);
+  const [selectedTicket, setSelectedTicket] = useState({});
   const [tickets, setTickets] = useState([]);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -135,7 +136,13 @@ const ClientSupportDashboard = ({ token }) => {
 
     socketRef.current.on("ticket_list", (ticketList) => {
       console.log("Received tickets:", ticketList);
-      setTickets(ticketList);
+      setTickets(
+        ticketList.map((ticket) => ({
+          ...ticket,
+          name: ticket.ticketNumber,
+          unread: ticket.status === "ticket_open",
+        }))
+      );
     });
 
     socketRef.current.on("ticket_message", (message) => {
@@ -158,13 +165,6 @@ const ClientSupportDashboard = ({ token }) => {
       }
     });
 
-    // socket.on("ticket_updated", (updatedTicket) => {
-    //   setTickets((prev) => prev.map((ticket) => (ticket.ticketId === updatedTicket.ticketId ? updatedTicket : ticket)));
-    //   if (selectedTicket?.ticketId === updatedTicket.ticketId) {
-    //     setSelectedTicket(updatedTicket);
-    //   }
-    // });
-
     socketRef.current.on("error", (error) => {
       console.error("Socket error:", error);
     });
@@ -183,6 +183,7 @@ const ClientSupportDashboard = ({ token }) => {
     const messageData = {
       ticketId: selectedTicket.ticketId,
       content: input.trim(),
+      senderType: "user",
       timestamp: new Date().toISOString(),
     };
 
@@ -205,7 +206,7 @@ const ClientSupportDashboard = ({ token }) => {
 
   const handleTicketSelect = (ticket) => {
     setSelectedTicket(ticket);
-    socketRef.current.emit("ticket_history", ticket.ticketId);
+    socketRef.current.emit("ticket_history", ticket.ticketId);   
   };
 
   const handleFileUpload = (e) => {
@@ -236,6 +237,7 @@ const ClientSupportDashboard = ({ token }) => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
+      <Navbar />
       <Card className="flex h-[80vh] bg-gray-50">
         {/* Ticket List Panel */}
         <div className="w-96 bg-white border-r border-gray-200 flex flex-col">
@@ -299,7 +301,7 @@ const ClientSupportDashboard = ({ token }) => {
                     {selectedTicket.ticket_uuid?.charAt(0) || "T"}
                   </div>
                   <div>
-                    <h2 className="font-medium text-gray-800">Ticket #{selectedTicket.ticket_uuid}</h2>
+                    <h2 className="font-medium text-gray-800">Ticket #{selectedTicket.ticket_uuid || selectedTicket.ticket_id }</h2>
                     <p className="text-sm text-gray-500">{selectedTicket.title}</p>
                   </div>
                 </div>
