@@ -1,8 +1,7 @@
-import winston from 'winston';
-import { PrismaClient } from '@prisma/client';
-import axios from 'axios';
-import dotenv from 'dotenv';
-
+const winston = require('winston');
+const { PrismaClient } = require('@prisma/client');
+const axios = require('axios');
+const dotenv = require('dotenv');
 const prisma = new PrismaClient();
 
 dotenv.config();
@@ -19,7 +18,7 @@ const customLevels = {
     debug: 5,
     trace: 6,    // Least critical
   }
-}
+};
 
 function sanitizeIPAddress(ipAddress) {
   if (ipAddress === '::1') {
@@ -114,7 +113,7 @@ class PrismaTransport extends winston.transports.Stream {
 
     callback();
   }
-}
+};
 
 // Initialize Winston with Prisma and Application Insights transports
 const logger = winston.createLogger({
@@ -129,4 +128,4 @@ const logger = winston.createLogger({
   ],
 });
 
-export default logger;
+module.exports = logger;
