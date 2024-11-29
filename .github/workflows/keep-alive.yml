@@ -1,0 +1,14 @@
+name: Keep Alive Azure
+
+on:
+  # schedule:
+  #   - cron: "*/60 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Ping Production
+        run: |
+          curl -X GET https://authinc-group2-hkemhda0d6csevbb.southeastasia-01.azurewebsites.net/health

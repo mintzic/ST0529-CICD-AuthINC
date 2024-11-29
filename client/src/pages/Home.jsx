@@ -19,10 +19,6 @@ function Home() {
 
   const navigate = useNavigate();
 
-  // base url
-  useEffect(() => {
-    api_group_1.defaults.baseURL = "https://authinc-inc2024-group1-wfqq.onrender.com";
-  }, []);
 
   // extracting mock username
   const usernameFromEmail = async (data) => {
@@ -130,7 +126,10 @@ function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-gray-100">
       <Navbar />
-      <ClientChat />
+      <ClientChat
+        token="eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE3MzE0MzQ2MjcsImV4cCI6MTc2Mjk3MDYyNywiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiI1In0.RXMN5VuoWE_vxNq8IoqIJBDPRWrHMrPWFd7FP7RTKIU"
+        socketUrl={import.meta.env.VITE_G2_SOCKET_API_URL}
+      />
       <div className="container flex flex-col min-h-[50vh] items-center justify-center px-4 sm:px-6 lg:px-8">
         <div className="justify-center flex flex-col lg:flex-row w-full gap-6">
           <h1 className="text-3xl font-semibold text-gray-800 mb-6 sm:text-4xl lg:text-5xl">Welcome, {username}!</h1>

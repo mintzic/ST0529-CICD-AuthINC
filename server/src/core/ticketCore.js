@@ -1,6 +1,6 @@
 const model = require('../models/ticketModel');
 const chatModel = require('../models/chatModel');
-const { TICKET_STATUS, SOCKET_EVENTS } = require('../lib/ws_events');
+const { ticket_status, socket_events, socket_rooms } = require('../lib/ws_events');
 const { messagePlaceholder } = require('../lib/ws_helpers');
 const validator = require('validator');
 
@@ -116,6 +116,14 @@ const handleTicketCreation = async (io, socket, message) => {
       activeSessions.set(chatId, session);
       console.log('Creating new TicketCreationSession', activeSessions.size, session.getCurrentStep());
 
+      if (!isNaN(socket.userId)) {
+        console.log('UserId in ticketCore: ', socket.userId);
+        const userData = await chatModel.getUserData(parseInt(socket.userId));
+        if (userData && userData.email) {
+          session.ticketData.email = userData.email;
+          session.currentStep = TICKET_CREATION_STEPS.EMAIL;
+        }
+      }
       // Send initial prompt
       const initialPrompt = session.getCurrentPrompt();
       await sendBotMessage(io, socket, chatId, initialPrompt);
@@ -125,15 +133,6 @@ const handleTicketCreation = async (io, socket, message) => {
     if (session.getCurrentStep() === TICKET_CREATION_STEPS.INIT && ['yes', 'no'].includes(message.content)) {
       console.log('Skipped');
       return;
-    }
-
-    // Get user email from chat if user_id is available
-    if (!isNaN(socket.userId)) {
-      const userData = await chatModel.getUserData(parseInt(socket.userId));
-      if (userData && userData.email) {
-        session.ticketData.email = userData.email;
-        session.currentStep = TICKET_CREATION_STEPS.EMAIL;
-      }
     }
 
     // Process user response
@@ -157,6 +156,8 @@ const handleTicketCreation = async (io, socket, message) => {
     if (session.isComplete()) {
       const ticketData = session.getTicketData();
       const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
+      const userId = !isNaN(socket.userId) ? parseInt(socket.userId) : null;
+      const socketId = typeof socket.userId === 'string' ? socket.userId : null;
 
       console.log(ticketData);
 
@@ -168,24 +169,26 @@ const handleTicketCreation = async (io, socket, message) => {
         title: ticketData.title,
         description: ticketData.description,
         priority: ticketData.priority.toUpperCase(),
-        status_name: TICKET_STATUS.OPEN,
+        userId: userId,
+        socketId: socketId,
+        status_name: ticket_status.open,
       });
 
       // Process any attached files in the message
-      if (message.files && message.files.length > 0) {
-        const filePromises = message.files.map((file) =>
-          model.createTicketAsset({
-            message_id: message.messageId,
-            file_name: file.name,
-            file_type: file.type,
-            file_size: file.size,
-          })
-        );
-        await Promise.all(filePromises);
-      }
+      // if (message.files && message.files.length > 0) {
+      //   const filePromises = message.files.map((file) =>
+      //     model.createTicketAsset({
+      //       message_id: message.messageId,
+      //       file_name: file.name,
+      //       file_type: file.type,
+      //       file_size: file.size,
+      //     })
+      //   );
+      //   await Promise.all(filePromises);
+      // }
 
       // Notify support about new ticket
-      io.to('support').emit(SOCKET_EVENTS.NEW_TICKET, {
+      io.to(socket_rooms.support).emit(socket_events.new_ticket, {
         ...ticket,
         timestamp: new Date().toISOString(),
       });
@@ -220,13 +223,13 @@ const handleTicketStatusUpdate = async (io, socket, data) => {
     const { ticketId, status } = data;
     const ticket = await model.updateTicketStatus(ticketId, status);
 
-    io.to(`ticket:${ticketId}`).emit(SOCKET_EVENTS.TICKET_UPDATED, {
+    io.to(`ticket:${ticketId}`).emit(socket_events.ticket_updated, {
       ...ticket,
       timestamp: new Date().toISOString(),
     });
 
     // If status is resolved, send notification to user
-    if (status === TICKET_STATUS.RESOLVED) {
+    if (status === ticket_status.resolved) {
       await sendBotMessage(
         io,
         socket,
@@ -248,7 +251,7 @@ const handleTicketAssignment = async (io, socket, data) => {
     const { ticketId, agentId } = data;
     const ticket = await model.assignTicket(ticketId, agentId);
 
-    io.to(`ticket:${ticketId}`).emit(SOCKET_EVENTS.TICKET_ASSIGNED, {
+    io.to(`ticket:${ticketId}`).emit(socket_events.ticket_assigned, {
       ...ticket,
       timestamp: new Date().toISOString(),
     });

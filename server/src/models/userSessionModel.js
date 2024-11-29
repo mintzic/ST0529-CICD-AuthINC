@@ -12,4 +12,4 @@ module.exports.findUserSession = async (userId, siteId, refreshToken) => {
           um_user: true,
         },
       });
-}
+};

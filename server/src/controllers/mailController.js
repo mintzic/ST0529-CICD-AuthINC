@@ -4,6 +4,7 @@ const ExcelJS = require('exceljs');
 const validator = require('validator');
 const fs = require('fs');
 const path = require('path');
+const logger = require('../logger.js');
 
 const templates = {
   invite: fs.readFileSync(path.join(__dirname, '../templates/inviteTemplate/invite.html'), 'utf-8'),
@@ -417,6 +418,18 @@ module.exports.getEmails = async function (req, res, next) {
   }
 
   if (!req.file || req.file.mimetype !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
+    logger.warning('Request logged', {
+      request_method: req.method,
+      api_requested: req.originalUrl,
+      body: req.body,
+      headers: req.headers,
+      user_ip: req.headers['x-forwarded-for'] || req.ip,
+      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
+      error_message: 'Invalid File Format, Excel only!',
+      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
+      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
+    });
+
     return res.status(400).send('Invalid file format. Please upload an Excel file.');
   }
 
@@ -434,6 +447,18 @@ module.exports.getEmails = async function (req, res, next) {
     });
     console.log(columnMappings);
     if (!columnMappings['email']) {
+      logger.warning('Request logged', {
+        request_method: req.method,
+        api_requested: req.originalUrl,
+        body: req.body,
+        headers: req.headers,
+        user_ip: req.headers['x-forwarded-for'] || req.ip,
+        user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
+        error_message: 'No emails found in column!',
+        site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
+        user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
+      });
+
       return res.status(400).send('No email column found in the file.');
     }
 
@@ -464,6 +489,17 @@ module.exports.getEmails = async function (req, res, next) {
     });
 
     if (result.validContacts.length === 0) {
+      logger.warning('Request logged', {
+        request_method: req.method,
+        api_requested: req.originalUrl,
+        body: req.body,
+        headers: req.headers,
+        user_ip: req.headers['x-forwarded-for'] || req.ip,
+        user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
+        error_message: 'No Valid Email Address Found!',
+        site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
+        user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
+      });
       return res.status(400).send('No valid email addresses found in the file.');
     }
     res.locals.contact = result;
