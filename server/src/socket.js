@@ -10,7 +10,7 @@ function main(server) {
 
   const io = new Server(server, {
     cors: {
-      origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CUSTOM_DOMAIN_FRONTEND_URL],
+      origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CONSOLE_FRONTEND_URL],
       methods: ['GET', 'POST'],
       credentials: true,
     },
