@@ -162,6 +162,26 @@ async function handleAssignTicket(io, socket, ticketId) {
   }
 }
 
+async function handleSelectTicket(io, socket, ticketId) {
+  try {
+    const ticket = await model.getTicketById(parseInt(ticketId));
+    if (!ticket) {
+      throw new Error('Invalid ticket');
+    }
+
+    const ticketHistory = await model.getTicketMessageHistory(ticketId);
+    socket.emit(
+      socket_events.ticket_history,
+      ticketHistory.map((msg) => messagePlaceholder(msg))
+    );
+  } catch (error) {
+    console.error('Select ticket error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error selecting ticket',
+    });
+  }
+}
+
 // handle ticket closed
 async function handleTicketClosed(io, socket, ticketId) {
   try {
@@ -214,6 +234,7 @@ async function handleTicketDisconnection(io, socket) {
 }
 
 module.exports = {
+  handleSelectTicket,
   handleAssignTicket,
   handleConnection,
   handleTicketMessage,
