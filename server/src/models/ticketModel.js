@@ -62,12 +62,12 @@ module.exports.getTicketsByUserId = async function (userId) {
 // update ticket status
 module.exports.updateTicketStatus = async function (ticketId, status) {
   try {
-    const statusId = await getStatusId(status);
+    const statusId = await getOrCreateStatus(status);
 
     return await prisma.um_ticket.update({
       where: { ticket_id: ticketId },
       data: {
-        status_id: statusId,
+        status_id: statusId.status_id,
       },
     });
   } catch (error) {
@@ -183,18 +183,6 @@ module.exports.deleteTicketAsset = async function (id) {
   }
 };
 
-async function getStatusId(statusName) {
-  try {
-    const status = await prisma.um_status.findUnique({
-      where: { status_name: statusName },
-    });
-    if (!status) throw new Error(`Status "${statusName}" not found`);
-    return status.status_id;
-  } catch (error) {
-    throw new Error(`Failed to get status ID: ${error.message}`);
-  }
-}
-
 // create ticket message
 module.exports.createTicketMessage = async function (ticketId, senderId, content, senderType, file = null) {
   try {
@@ -300,7 +288,7 @@ module.exports.disconnectSupport = async function (user_id) {
 };
 
 // ==============================================
-//                 REST API 
+//                 REST API
 //================================================
 module.exports.getAllTickets = async function () {
   try {
