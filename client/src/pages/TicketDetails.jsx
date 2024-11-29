@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Clock, Paperclip, Send, X, UserCircle2 } from "lucide-react";
 import { format } from "date-fns";
+import axios from "axios";
 
 const STATUS_BADGES = {
   ticket_open: "bg-orange-500 text-white px-3 py-1 rounded-full text-xs uppercase",
@@ -24,9 +25,7 @@ const Message = ({ message, formattedTimestamp }) => {
   if (isSystem) {
     return (
       <div className="flex justify-center my-2">
-        <div className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full text-xs">
-          {message.content}
-        </div>
+        <div className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full text-xs">{message.content}</div>
       </div>
     );
   }
@@ -34,25 +33,23 @@ const Message = ({ message, formattedTimestamp }) => {
   return (
     <div className={`flex ${isSupport ? "justify-end" : "justify-start"} mb-6`}>
       <div className={`max-w-[70%] group relative`}>
-        <div className={`px-4 py-2 rounded-2xl ${
-          isSupport ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-800"
-        }`}>
+        <div className={`px-4 py-2 rounded-2xl ${isSupport ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-800"}`}>
           <p className="text-sm">{message.content}</p>
           {message.attachments?.map((attachment, index) => (
             <div key={index} className="mt-2 p-2 bg-black/10 rounded">
-              <a href={attachment.url} 
-                 className="text-xs flex items-center gap-2" 
-                 target="_blank" 
-                 rel="noopener noreferrer">
+              <a
+                href={attachment.url}
+                className="text-xs flex items-center gap-2"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <Paperclip className="h-3 w-3" />
                 {attachment.name}
               </a>
             </div>
           ))}
         </div>
-        <span className={`text-[11px] text-gray-500 mt-1 block ${
-          isSupport ? "text-right" : "text-left"
-        }`}>
+        <span className={`text-[11px] text-gray-500 mt-1 block ${isSupport ? "text-right" : "text-left"}`}>
           {formattedTimestamp}
         </span>
       </div>
@@ -127,13 +124,28 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
 
     socket.emit("ticket_message", messageData);
     setInput("");
-    setAttachments([]);
     setMessages((prev) => [...prev, messageData]);
   };
 
-  const handleFileUpload = (e) => {
-    const files = Array.from(e.target.files || []).filter((file) => file.size <= 5 * 1024 * 1024);
-    setAttachments((prev) => [...prev, ...files]);
+  const handleFileUpload = async (files) => {
+    const formData = new FormData();
+    Array.from(files).forEach((file) => {
+      formData.append("files", file);
+    });
+
+    // Upload files first
+    const response = await axios.post("/api/tickets/upload", formData);
+    const fileUrls = response.data;
+
+    // Then send message with file references
+    const messageData = {
+      ticketId: ticket.ticketId,
+      content: input.trim(),
+      files: fileUrls,
+      senderType: "support",
+    };
+
+    socket.emit("ticket_message", messageData);
   };
 
   const handleCloseTicket = () => {

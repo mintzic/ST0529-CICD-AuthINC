@@ -91,19 +91,42 @@ module.exports.getTicketMessageById = async function (id) {
 };
 
 // add ticket message
-module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType }) {
+module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType, files }) {
   try {
-    return await prisma.um_ticket_message.create({
+    const message = await prisma.um_ticket_message.create({
       data: {
         ticket_id: ticketId,
         sender_type: senderType,
         sender_id: senderId,
         content: content,
       },
-      include: {
-        um_ticket_asset: true,
-      },
     });
+
+    // If files exist, create assets for them
+    if (files && files.length > 0) {
+      await prisma.um_ticket_asset.createMany({
+        data: files.map((file) => ({
+          message_id: message.message_id,
+          file_name: file.originalName,
+          file_type: file.mimetype,
+          file_size: file.size,
+          path: file.path,
+          metadata: {
+            uploadedBy: senderId,
+            uploadedAt: new Date(),
+          },
+        })),
+      });
+
+      return await prisma.um_ticket_message.findUnique({
+        where: { message_id: message.message_id },
+        include: {
+          um_ticket_asset: true,
+        },
+      });
+    }
+
+    return message;
   } catch (error) {
     throw new Error(`Failed to add ticket message: ${error.message}`);
   }
