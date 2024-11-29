@@ -1,9 +1,23 @@
 import { useState, useEffect, useRef } from "react";
-import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, Search, X } from "lucide-react";
+import {
+  Filter,
+  CheckCircle2,
+  AlertCircle,
+  Clock4,
+  Inbox,
+  Search,
+  X,
+} from "lucide-react";
 import { io } from "socket.io-client";
 import Pagination from "../Common/Components/Pagination";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import TicketDetails from "./TicketDetails";
 
 const SOCKET_URL = "http://localhost:3000";
@@ -17,8 +31,10 @@ const TICKET_STATUS = {
 
 const STATUS_COLORS = {
   [TICKET_STATUS.OPEN]: "bg-amber-50 text-amber-600 border border-amber-100",
-  [TICKET_STATUS.IN_PROGRESS]: "bg-blue-50 text-blue-600 border border-blue-100",
-  [TICKET_STATUS.RESOLVED]: "bg-emerald-50 text-emerald-600 border border-emerald-100",
+  [TICKET_STATUS.IN_PROGRESS]:
+    "bg-blue-50 text-blue-600 border border-blue-100",
+  [TICKET_STATUS.RESOLVED]:
+    "bg-emerald-50 text-emerald-600 border border-emerald-100",
 };
 
 const PRIORITY_COLORS = {
@@ -57,10 +73,18 @@ const TicketCard = ({ ticket, onViewDetails }) => (
     <div className="flex justify-between items-center">
       <div className="flex items-center gap-2">
         <h3 className="font-medium text-gray-800">{ticket.title}</h3>
-        <span className={`px-2 py-1 rounded-md text-xs ${STATUS_COLORS[ticket.status] || "bg-gray-100"}`}>
+        <span
+          className={`px-2 py-1 rounded-md text-xs ${
+            STATUS_COLORS[ticket.status] || "bg-gray-100"
+          }`}
+        >
           {ticket.status?.replace("ticket_", "").replace("_", " ")}
         </span>
-        <span className={`px-2 py-1 rounded-md text-xs ${PRIORITY_COLORS[ticket.priority] || "bg-gray-100"}`}>
+        <span
+          className={`px-2 py-1 rounded-md text-xs ${
+            PRIORITY_COLORS[ticket.priority] || "bg-gray-100"
+          }`}
+        >
           {ticket.priority}
         </span>
       </div>
@@ -75,8 +99,12 @@ const TicketCard = ({ ticket, onViewDetails }) => (
     <p className="text-gray-600 mt-2">{ticket.description}</p>
     <div className="mt-3 space-y-1">
       <p className="text-sm text-gray-500">Ticket UUID: {ticket.ticket_uuid}</p>
-      <p className="text-sm text-gray-500">Customer: {ticket.email || "Anonymous"}</p>
-      <p className="text-sm text-gray-500">Created: {new Date(ticket.created_at).toLocaleString()}</p>
+      <p className="text-sm text-gray-500">
+        Customer: {ticket.email || "Anonymous"}
+      </p>
+      <p className="text-sm text-gray-500">
+        Created: {new Date(ticket.created_at).toLocaleString()}
+      </p>
     </div>
   </div>
 );
@@ -159,7 +187,9 @@ const TicketingSupport = ({ token }) => {
 
   const filteredAndSearchedTickets = tickets.filter((ticket) => {
     const matchesFilter =
-      selectedFilter === "all" || ticket.status === TICKET_STATUS[selectedFilter.toUpperCase().replace("-", "_")];
+      selectedFilter === "all" ||
+      ticket.status ===
+        TICKET_STATUS[selectedFilter.toUpperCase().replace("-", "_")];
 
     const searchLower = searchQuery.toLowerCase();
     const matchesSearch =
@@ -180,7 +210,8 @@ const TicketingSupport = ({ token }) => {
   const stats = {
     total: tickets.length,
     open: tickets.filter((t) => t.status === TICKET_STATUS.OPEN).length,
-    inProgress: tickets.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS).length,
+    inProgress: tickets.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS)
+      .length,
     resolved: tickets.filter((t) => t.status === TICKET_STATUS.RESOLVED).length,
   };
 
@@ -206,10 +237,30 @@ const TicketingSupport = ({ token }) => {
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <StatusCard title="Total Tickets" count={stats.total} icon={Inbox} iconColor="text-indigo-500" />
-        <StatusCard title="Open" count={stats.open} icon={AlertCircle} iconColor="text-amber-500" />
-        <StatusCard title="In Progress" count={stats.inProgress} icon={Clock4} iconColor="text-sky-500" />
-        <StatusCard title="Resolved" count={stats.resolved} icon={CheckCircle2} iconColor="text-emerald-500" />
+        <StatusCard
+          title="Total Tickets"
+          count={stats.total}
+          icon={Inbox}
+          iconColor="text-indigo-500"
+        />
+        <StatusCard
+          title="Open"
+          count={stats.open}
+          icon={AlertCircle}
+          iconColor="text-amber-500"
+        />
+        <StatusCard
+          title="In Progress"
+          count={stats.inProgress}
+          icon={Clock4}
+          iconColor="text-sky-500"
+        />
+        <StatusCard
+          title="Resolved"
+          count={stats.resolved}
+          icon={CheckCircle2}
+          iconColor="text-emerald-500"
+        />
       </div>
 
       {/* Filters and Search */}
@@ -218,7 +269,12 @@ const TicketingSupport = ({ token }) => {
           <Filter className="h-5 w-5 text-gray-500" />
           <div className="space-x-2">
             {["all", "open", "in-progress", "resolved"].map((filter) => (
-              <FilterButton key={filter} filter={filter} selectedFilter={selectedFilter} onClick={setSelectedFilter} />
+              <FilterButton
+                key={filter}
+                filter={filter}
+                selectedFilter={selectedFilter}
+                onClick={setSelectedFilter}
+              />
             ))}
           </div>
         </div>
@@ -238,7 +294,9 @@ const TicketingSupport = ({ token }) => {
       {/* Tickets List */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
         <div className="p-4 border-b border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-800">Support Tickets</h2>
+          <h2 className="text-xl font-semibold text-gray-800">
+            Support Tickets
+          </h2>
         </div>
         <div className="p-4">
           {currentTickets.length > 0 ? (
@@ -252,7 +310,9 @@ const TicketingSupport = ({ token }) => {
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-gray-500">No tickets found</div>
+            <div className="text-center py-8 text-gray-500">
+              No tickets found
+            </div>
           )}
         </div>
       </div>
@@ -270,7 +330,9 @@ const TicketingSupport = ({ token }) => {
         <DialogContent className="max-w-6xl h-[90vh] p-0">
           <DialogHeader className="sr-only">
             <DialogTitle>Ticket Details</DialogTitle>
-            <DialogDescription>View and manage support ticket details</DialogDescription>
+            <DialogDescription>
+              View and manage support ticket details
+            </DialogDescription>
           </DialogHeader>
           {selectedTicket && (
             <TicketDetails
