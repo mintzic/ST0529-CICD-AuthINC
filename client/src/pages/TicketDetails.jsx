@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect } from "react";
 import { Clock, Paperclip, Send, X, UserCircle2 } from "lucide-react";
-import { format } from "date-fns";
 import axios from "axios";
 
 const STATUS_BADGES = {
