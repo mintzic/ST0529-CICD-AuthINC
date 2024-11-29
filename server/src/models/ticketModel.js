@@ -313,8 +313,6 @@ module.exports.getTicketById = async function (ticketId) {
       },
       include: {
         um_status: true,
-        client_id: true,
-        support_id: true,
       },
     });
   } catch (error) {
