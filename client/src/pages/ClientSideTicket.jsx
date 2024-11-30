@@ -47,7 +47,11 @@ const FilterButton = ({ id, label, activeFilter, onClick }) => (
 );
 
 const Message = ({ message }) => (
-  <div className={`mb-4 flex ${message.senderType !== "support" ? "justify-end" : "justify-start"}`}>
+  <div
+    className={`mb-4 flex ${
+      message.senderType !== "support" ? "justify-end" : "justify-start"
+    }`}
+  >
     <div
       className={`max-w-[70%] p-3 rounded-lg shadow-sm ${
         message.senderType === "system"
@@ -72,7 +76,11 @@ const Message = ({ message }) => (
             </a>
           </div>
         ))}
-      <span className={`text-xs ${message.senderType !== "support" ? "text-blue-100" : "text-gray-500"} mt-1 block`}>
+      <span
+        className={`text-xs ${
+          message.senderType !== "support" ? "text-blue-100" : "text-gray-500"
+        } mt-1 block`}
+      >
         {new Date(message.timestamp).toLocaleTimeString()}
       </span>
     </div>
@@ -82,7 +90,10 @@ const Message = ({ message }) => (
 const FileAttachment = ({ file, onRemove, index }) => (
   <div className="bg-gray-100 rounded-lg px-2 py-1 text-xs flex items-center border border-gray-200">
     <span className="truncate max-w-[150px]">{file.name}</span>
-    <button className="ml-2 text-gray-500 hover:text-gray-700" onClick={() => onRemove(index)}>
+    <button
+      className="ml-2 text-gray-500 hover:text-gray-700"
+      onClick={() => onRemove(index)}
+    >
       <X className="h-4 w-4" />
     </button>
   </div>
@@ -90,7 +101,7 @@ const FileAttachment = ({ file, onRemove, index }) => (
 
 const ClientSupportDashboard = ({ token }) => {
   const [activeFilter, setActiveFilter] = useState("all");
-  const [selectedTicket, setSelectedTicket] = useState({});
+  const [selectedTicket, setSelectedTicket] = useState(null);
   const [tickets, setTickets] = useState([]);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -104,7 +115,8 @@ const ClientSupportDashboard = ({ token }) => {
   const filteredTickets = useMemo(() => {
     return tickets
       .filter((ticket) => {
-        if (activeFilter === "resolved") return ticket.status === "ticket_resolved";
+        if (activeFilter === "resolved")
+          return ticket.status === "ticket_resolved";
         if (activeFilter === "unread") return ticket.unread;
         return true;
       })
@@ -114,6 +126,11 @@ const ClientSupportDashboard = ({ token }) => {
           ticket.ticket_uuid?.toLowerCase().includes(searchQuery.toLowerCase())
       );
   }, [tickets, activeFilter, searchQuery]);
+
+  const unreadCount = tickets.filter((ticket) => ticket.unread).length;
+  const resolvedCount = tickets.filter(
+    (ticket) => ticket.status === "ticket_resolved"
+  ).length;
 
   useEffect(() => {
     socketRef.current = io(`${SOCKET_URL}/tk`, {
@@ -206,7 +223,16 @@ const ClientSupportDashboard = ({ token }) => {
 
   const handleTicketSelect = (ticket) => {
     setSelectedTicket(ticket);
-    socketRef.current.emit("ticket_history", ticket.ticketId);   
+    socketRef.current.emit("ticket_history", ticket.ticketId);
+
+    if (ticket.unread) {
+      setTickets((prevTickets) =>
+        prevTickets.map((t) =>
+          t.ticketId === ticket.ticketId ? { ...t, unread: false } : t
+        )
+      );
+    }
+    scrollToBottom();
   };
 
   const handleFileUpload = (e) => {
@@ -218,6 +244,19 @@ const ClientSupportDashboard = ({ token }) => {
       setAttachments((prev) => [...prev, ...files]);
     }
   };
+
+  const scrollToBottom = () => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
+    }
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   const paginatedTickets = useMemo(() => {
     const startIndex = (currentPage - 1) * TICKETS_PER_PAGE;
@@ -239,7 +278,7 @@ const ClientSupportDashboard = ({ token }) => {
     <div className="p-6 max-w-7xl mx-auto">
       <Navbar />
       <Card className="flex h-[80vh] bg-gray-50">
-        {/* Ticket List Panel */}
+        {/* ticket list panel */}
         <div className="w-96 bg-white border-r border-gray-200 flex flex-col">
           <SearchBar value={searchQuery} onChange={setSearchQuery} />
 
@@ -248,7 +287,13 @@ const ClientSupportDashboard = ({ token }) => {
               <FilterButton
                 key={button.id}
                 id={button.id}
-                label={button.label}
+                label={`${button.label} (${
+                  button.id === "unread"
+                    ? unreadCount
+                    : button.id === "resolved"
+                    ? resolvedCount
+                    : tickets.length
+                })`}
                 activeFilter={activeFilter}
                 onClick={setActiveFilter}
               />
@@ -261,27 +306,43 @@ const ClientSupportDashboard = ({ token }) => {
                 key={ticket.ticketId}
                 onClick={() => handleTicketSelect(ticket)}
                 className={`flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-50 
-                          ${selectedTicket?.ticketId === ticket.ticketId ? "bg-gray-50" : ""}
-                          ${ticket.status === "ticket_resolved" ? "opacity-70" : ""}`}
+                          ${
+                            selectedTicket?.ticketId === ticket.ticketId
+                              ? "bg-gray-50"
+                              : ""
+                          }
+                          ${
+                            ticket.status === "ticket_resolved"
+                              ? "opacity-70"
+                              : ""
+                          }`}
               >
                 <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center text-blue-600">
                   {ticket.ticket_uuid?.charAt(0) || "T"}
                 </div>
                 <div className="flex-1">
                   <div className="flex justify-between">
-                    <h3 className="font-medium text-gray-800">#{ticket.ticket_uuid || ticket.ticketNumber}</h3>
+                    <h3 className="font-medium text-gray-800">
+                      #{ticket.ticket_uuid || ticket.ticketNumber}
+                    </h3>
                     <span className="text-sm text-gray-500">
-                      {new Date(ticket.created_at || ticket.createdAt).toLocaleDateString()}
+                      {new Date(
+                        ticket.created_at || ticket.createdAt
+                      ).toLocaleDateString()}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-500 truncate">{ticket.title || "No title"}</p>
+                  <p className="text-sm text-gray-500 truncate">
+                    {ticket.title || "No title"}
+                  </p>
                 </div>
-                {ticket.unread && <div className="w-2 h-2 bg-blue-500 rounded-full" />}
+                {ticket.unread && (
+                  <div className="w-2 h-2 bg-blue-500 rounded-full" />
+                )}
               </div>
             ))}
           </div>
 
-          <div className="p-4 border-t border-gray-200">
+          <div className="p-3 border-t border-gray-200">
             <Pagination
               currentPage={currentPage}
               totalItems={filteredTickets.length}
@@ -291,7 +352,7 @@ const ClientSupportDashboard = ({ token }) => {
           </div>
         </div>
 
-        {/* Message Panel */}
+        {/* message panel */}
         <div className="flex-1 flex flex-col">
           {selectedTicket ? (
             <>
@@ -301,8 +362,13 @@ const ClientSupportDashboard = ({ token }) => {
                     {selectedTicket.ticket_uuid?.charAt(0) || "T"}
                   </div>
                   <div>
-                    <h2 className="font-medium text-gray-800">Ticket #{selectedTicket.ticket_uuid || selectedTicket.ticket_id }</h2>
-                    <p className="text-sm text-gray-500">{selectedTicket.title}</p>
+                    <h2 className="font-medium text-gray-800">
+                      Ticket #
+                      {selectedTicket.ticket_uuid || selectedTicket.ticket_id}
+                    </h2>
+                    <p className="text-sm text-gray-500">
+                      {selectedTicket.title}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -333,7 +399,11 @@ const ClientSupportDashboard = ({ token }) => {
                         key={index}
                         file={file}
                         index={index}
-                        onRemove={(index) => setAttachments((prev) => prev.filter((_, i) => i !== index))}
+                        onRemove={(index) =>
+                          setAttachments((prev) =>
+                            prev.filter((_, i) => i !== index)
+                          )
+                        }
                       />
                     ))}
                   </div>
@@ -363,7 +433,10 @@ const ClientSupportDashboard = ({ token }) => {
                   />
                   <Button
                     onClick={handleSendMessage}
-                    disabled={selectedTicket.status === "ticket_resolved" || (!input.trim() && !attachments.length)}
+                    disabled={
+                      selectedTicket.status === "ticket_resolved" ||
+                      (!input.trim() && !attachments.length)
+                    }
                   >
                     <Send className="h-5 w-5" />
                   </Button>
