@@ -55,19 +55,6 @@ const StatusCard = ({ title, count, icon: Icon, iconColor }) => (
   </div>
 );
 
-const FilterButton = ({ filter, selectedFilter, onClick }) => (
-  <button
-    onClick={() => onClick(filter)}
-    className={`px-3 py-1.5 rounded-md capitalize transition-colors ${
-      selectedFilter === filter
-        ? "bg-blue-50 text-blue-600 border border-blue-100"
-        : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
-    }`}
-  >
-    {filter.replace("-", " ")}
-  </button>
-);
-
 const TicketCard = ({ ticket, onViewDetails }) => (
   <div className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors">
     <div className="flex justify-between items-center">
@@ -78,7 +65,10 @@ const TicketCard = ({ ticket, onViewDetails }) => (
             STATUS_COLORS[ticket.status] || "bg-gray-100"
           }`}
         >
-          {ticket.status?.replace("ticket_", "").replace("_", " ")}
+          {ticket.status
+            ?.replace("ticket_", "")
+            .replace("_", " ")
+            .toUpperCase()}
         </span>
         <span
           className={`px-2 py-1 rounded-md text-xs ${
@@ -116,10 +106,10 @@ const FilterAndSearchSection = ({
   onSearchChange,
 }) => {
   const filters = [
-    { id: "all", label: "All" },
-    { id: "open", label: "Open" },
-    { id: "in-progress", label: "In Progress" },
-    { id: "resolved", label: "Resolved" },
+    { id: "all", label: "ALL" },
+    { id: "open", label: "OPEN" },
+    { id: "in-progress", label: "IN PROGRESS" },
+    { id: "resolved", label: "RESOLVED" },
   ];
 
   return (
