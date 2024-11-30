@@ -132,6 +132,16 @@ const ChatSupport = ({ socketUrl, token, onCreateTicket }) => {
     setTimeout(() => setNotification(null), 3000);
   };
 
+  const scrollToBottom = () => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, isTyping]);
+
   const handleClose = () => {
     setIsOpen(false);
     setMessages([]);
