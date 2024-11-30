@@ -1,5 +1,5 @@
 const model = require('../models/ticketModel');
-const controller = require('../controllers/ticketController');
+const { handleSocketFileUpload, cleanupOnError } = require('../middleware/uploadMiddleware');
 const { ticket_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, ticketPlaceholder } = require('../lib/ws_helpers');
 
@@ -66,16 +66,55 @@ async function handleTicketMessage(io, socket, message) {
   try {
     console.log('Ticket message:', message);
 
-    if (!message.ticketId) {
-      throw new Error('Invalid message format');
+    if (!message.ticketId && (!message.content || !message.file)) {
+      throw new Error('Message must contain content or file');
     }
 
-    const ticketMessage = await controller.handleTicketMessage(io, socket, message);
+    const ticketMessage = model.addTicketMessage({
+      ticketId: message.ticketId,
+      content: message.content || '',
+      senderId: socket.userId,
+      senderType: socket.userType,
+    });
+
     socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
       message: 'Error sending ticket message',
+    });
+  }
+}
+
+async function handleTicketAttachment(io, socket, message) {
+  try {
+    console.log('Ticket attachment:', message);
+
+    if (!message.ticketId || !message.file) {
+      throw new Error('Message must contain ticketId and file');
+    }
+
+    const file = await handleSocketFileUpload(message.file);
+
+    const ticketAttachment = model.addTicketMessage({
+      ticketId: message.ticketId,
+      content: message.content || '',
+      senderId: socket.userId,
+      senderType: socket.userType,
+      file: {
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        metadata: file.metadata,
+      },
+    });
+
+    socket.to(`ticket:${message.ticketId}`).emit(socket_events.file_uploaded, ticketAttachment);
+  } catch (error) {
+    cleanupOnError(message.file);
+    console.error('Ticket attachment error:', error);
+    socket.emit(socket_events.file_upload_error, {
+      message: 'Error sending ticket attachment',
     });
   }
 }
@@ -215,6 +254,7 @@ async function handleTicketDisconnection(io, socket) {
 
 module.exports = {
   handleSelectTicket,
+  handleTicketAttachment,
   handleAssignTicket,
   handleConnection,
   handleTicketMessage,
