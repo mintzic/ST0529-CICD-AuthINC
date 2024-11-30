@@ -276,7 +276,7 @@ async function handlePickChat(io, socket, chatId) {
 
     const chat = await model.getChatById(chat_id);
 
-    if (!chat || chat.support_id) {
+    if (!chat || chat?.support_id) {
       throw new Error(chat.support_id ? 'Chat already picked by another support member' : 'Invalid chat ID');
     }
 

@@ -70,7 +70,7 @@ async function handleTicketMessage(io, socket, message) {
       throw new Error('Message must contain content or file');
     }
 
-    const ticketMessage = model.addTicketMessage({
+    const ticketMessage = await model.addTicketMessage({
       ticketId: message.ticketId,
       content: message.content || '',
       senderId: socket.userId,
@@ -151,9 +151,9 @@ async function handleAssignTicket(io, socket, ticketId) {
 
     if (!ticket.assigned_to) {
       await model.assignSupportToTicket(ticket_id, user_id);
-
-      socket.join(`${socket_rooms.ticket}:${ticket_id}`);
     }
+
+    socket.join(`${socket_rooms.ticket}:${ticket_id}`);
 
     const ticketHistory = await model.getTicketMessageHistory(ticket_id);
     socket.emit(
@@ -193,6 +193,8 @@ async function handleSelectTicket(io, socket, ticketId) {
       socket_events.ticket_history,
       ticketHistory.map((msg) => messagePlaceholder(msg))
     );
+
+    console.log('Socket Id:', socket.userId, 'Rooms:', socket.rooms);
   } catch (error) {
     console.error('Select ticket error:', error);
     socket.emit(socket_events.error, {
