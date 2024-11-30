@@ -16,6 +16,19 @@ async function findReportFiles(directory) {
   }
 }
 
+async function copyDirectory(src, dest) {
+  try {
+    if (!existsSync(dest)) {
+      mkdirSync(dest, { recursive: true });
+    }
+    await fs.cp(src, dest, { recursive: true });
+    return true;
+  } catch (error) {
+    console.error(`Error copying directory from ${src} to ${dest}:`, error);
+    return false;
+  }
+}
+
 async function mergeReports() {
   console.log("Starting report merge process...");
 
@@ -60,13 +73,32 @@ async function mergeReports() {
   }
 
   try {
-    console.log("Merging reports from:", validDirs);
+    console.log("Found reports in:", validDirs);
     console.log("Output directory:", combinedDir);
 
-    await mergeHTMLReports({
-      inputDirectories: validDirs,
-      outputDirectory: combinedDir,
-    });
+    // If only one report directory exists, copy it directly
+    if (validDirs.length === 1) {
+      console.log("Single report directory found. Copying files directly...");
+      const sourceDir = validDirs[0];
+
+      // Clear the combined directory first
+      if (existsSync(combinedDir)) {
+        await fs.rm(combinedDir, { recursive: true, force: true });
+      }
+
+      // Copy the report files
+      const success = await copyDirectory(sourceDir, combinedDir);
+      if (!success) {
+        throw new Error("Failed to copy report files");
+      }
+    } else {
+      // Multiple directories - perform merge
+      console.log("Multiple report directories found. Merging reports...");
+      await mergeHTMLReports({
+        inputDirectories: validDirs,
+        outputDirectory: combinedDir,
+      });
+    }
 
     // Copy coverage reports if they exist
     const combinedCoverageDir = join(combinedDir, "coverage");
@@ -88,11 +120,11 @@ async function mergeReports() {
       await fs.cp(jestCoverage, join(combinedCoverageDir, "backend"), { recursive: true });
     }
 
-    console.log("\nReports merged successfully! 🎉");
-    console.log(`View the combined report by running: npm run test:view`);
+    console.log("\nReports processed successfully! 🎉");
+    console.log(`View the report by running: npm run test:view`);
     console.log(`Or open: ${join(combinedDir, "index.html")}`);
   } catch (error) {
-    console.error("Error merging reports:", error);
+    console.error("Error processing reports:", error);
     process.exit(1);
   }
 }
