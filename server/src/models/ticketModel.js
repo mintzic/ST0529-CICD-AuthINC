@@ -90,8 +90,8 @@ module.exports.getTicketMessageById = async function (id) {
   }
 };
 
-// add ticket message
-module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType, files }) {
+// Socket-related models
+module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType, file }) {
   try {
     const message = await prisma.um_ticket_message.create({
       data: {
@@ -103,19 +103,15 @@ module.exports.addTicketMessage = async function ({ ticketId, senderId, content,
     });
 
     // If files exist, create assets for them
-    if (files && files.length > 0) {
-      await prisma.um_ticket_asset.createMany({
-        data: files.map((file) => ({
+    if (file) {
+      await prisma.um_ticket_asset.create({
+        data: {
           message_id: message.message_id,
-          file_name: file.originalName,
-          file_type: file.mimetype,
+          file_name: file.name,
+          file_type: file.type,
           file_size: file.size,
-          path: file.path,
-          metadata: {
-            uploadedBy: senderId,
-            uploadedAt: new Date(),
-          },
-        })),
+          metadata: file.metadata,
+        },
       });
 
       return await prisma.um_ticket_message.findUnique({
