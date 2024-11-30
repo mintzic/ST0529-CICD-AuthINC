@@ -1,0 +1,19 @@
+{
+  "name": "authinc-group2",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:server && npm run test:client && npm run test:report",
+    "test:client": "cd client && npm run test",
+    "test:server": "cd server && npm run test",
+    "test:report": "node scripts/merge-reports.js",
+    "test:view-report": "npx http-server test-reports/combined -o"
+  },
+  "devDependencies": {
+    "http-server": "^14.1.1",
+    "playwright-merge-html-reports": "^0.2.8"
+  },
+  "dependencies": {
+    "authinc-group2": "file:"
+  }
+}
