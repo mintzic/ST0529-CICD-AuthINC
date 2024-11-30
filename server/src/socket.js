@@ -20,8 +20,8 @@ function main(server) {
   const ticketNamespace = io.of('/tk');
 
   // Authentication Middleware
-  chatNamespace.use(middleware.authMiddlewareChatbot);
-  ticketNamespace.use(middleware.authMiddleWareTicket);
+  chatNamespace.use(middleware.authMiddleware);
+  ticketNamespace.use(middleware.authMiddleware);
 
   // Chat Namespace Handlers
   chatNamespace.on(socket_events.connect, async (socket) => {

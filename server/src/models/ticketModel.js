@@ -336,8 +336,6 @@ module.exports.getTicketById = async function (ticketId) {
       },
       include: {
         um_status: true,
-        client_id: true,
-        support_id: true,
       },
     });
   } catch (error) {
@@ -354,7 +352,6 @@ module.exports.updateTicket = async function (ticketId, data) {
       },
       data: {
         ...data,
-        updated_at: new Date(),
       },
     });
   } catch (error) {
