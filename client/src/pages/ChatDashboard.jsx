@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import TextArea from "@/components/ui/textArea";
+import { Textarea } from '/src/components/ui/textarea.jsx';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const SOCKET_URL = "http://localhost:3000";
@@ -77,7 +77,7 @@ const TicketDialog = ({ isOpen, onClose, onSubmit, seletedChat, userType }) => {
             <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           )}
           <Input placeholder="Ticket Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
-          <TextArea
+          <Textarea
             placeholder="Describe the issue..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -136,7 +136,11 @@ const ChatDashboard = ({ token }) => {
       setChats(
         activeChats.map((chat) => ({
           ...chat,
-          name: chat.userId || chat.socketId,
+          name: chat.userId
+            ? `User: ${chat.userId}`
+            : chat.socketId
+            ? `Guest: ${chat.socketId.slice(0, 5)}`
+            : "Unknown User",
           unread: chat.status === "Pending",
         }))
       );

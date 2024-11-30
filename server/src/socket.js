@@ -82,6 +82,11 @@ function main(server) {
       );
 
       socket.on(
+        socket_events.select_ticket,
+        async (ticketId) => await ticketHandler.handleSelectTicket(ticketNamespace, socket, ticketId)
+      );
+
+      socket.on(
         socket_events.assign_ticket,
         async (ticketId) => await ticketHandler.handleAssignTicket(ticketNamespace, socket, ticketId)
       );

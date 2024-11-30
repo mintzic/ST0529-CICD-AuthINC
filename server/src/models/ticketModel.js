@@ -5,8 +5,7 @@ const { getOrCreateStatus } = require('../lib/cr_status');
 // create ticket
 module.exports.createTicket = async function (data) {
   try {
-    const statusId = await getStatusId(ticket_status.open);
-    const now = new Date();
+    const statusId = await getOrCreateStatus(ticket_status.open);
 
     const ticket = await prisma.um_ticket.create({
       data: {
@@ -15,15 +14,9 @@ module.exports.createTicket = async function (data) {
         description: data.description,
         email: data.email || '',
         priority: data.priority,
-        status_id: statusId,
+        status_id: statusId.status_id,
         user_id: data.userId,
-        created_at: now,
-        updated_at: now,
-      },
-      include: {
-        um_status: true,
-        client_id: true,
-        support_id: true,
+        socket_id: data.socketId,
       },
     });
 
@@ -69,16 +62,31 @@ module.exports.getTicketsByUserId = async function (userId) {
 // update ticket status
 module.exports.updateTicketStatus = async function (ticketId, status) {
   try {
-    const statusId = await getStatusId(status);
+    const statusId = await getOrCreateStatus(status);
 
     return await prisma.um_ticket.update({
       where: { ticket_id: ticketId },
       data: {
-        status_id: statusId,
+        status_id: statusId.status_id,
       },
     });
   } catch (error) {
     throw new Error(`Failed to update ticket status: ${error.message}`);
+  }
+};
+
+module.exports.getTicketMessageById = async function (id) {
+  try {
+    return await prisma.um_ticket_message.findFirst({
+      where: {
+        message_id: id,
+      },
+      include: {
+        um_ticket_asset: true,
+      },
+    });
+  } catch (error) {
+    throw new Error(`Failed to get ticket message: ${error.message}`);
   }
 };
 
@@ -134,7 +142,7 @@ module.exports.getTicketMessageHistory = async function (ticketId) {
 };
 
 // add ticket asset
-module.exports.addTicketAsset = async function ({ contentId, fileName, fileType, fileSize, filePath }) {
+module.exports.addTicketAsset = async function ({ contentId, fileName, fileType, fileSize, filePath, metaData }) {
   try {
     return await prisma.um_ticket_asset.create({
       data: {
@@ -143,6 +151,7 @@ module.exports.addTicketAsset = async function ({ contentId, fileName, fileType,
         file_type: fileType,
         file_size: fileSize,
         path: filePath,
+        metadata: metaData,
       },
     });
   } catch (error) {
@@ -150,17 +159,29 @@ module.exports.addTicketAsset = async function ({ contentId, fileName, fileType,
   }
 };
 
-async function getStatusId(statusName) {
+module.exports.getTicketAssetById = async function (id) {
   try {
-    const status = await prisma.um_status.findUnique({
-      where: { status_name: statusName },
+    return await prisma.um_ticket_asset.findFirst({
+      where: {
+        asset_id: id,
+      },
     });
-    if (!status) throw new Error(`Status "${statusName}" not found`);
-    return status.status_id;
   } catch (error) {
-    throw new Error(`Failed to get status ID: ${error.message}`);
+    throw new Error(`Failed to get ticket asset by id: ${error.message}`);
   }
-}
+};
+
+module.exports.deleteTicketAsset = async function (id) {
+  try {
+    return await prisma.um_ticket_asset.delete({
+      where: {
+        asset_id: id,
+      },
+    });
+  } catch (error) {
+    throw new Error(`Fail to delete ticket asset: ${error.message}`);
+  }
+};
 
 // create ticket message
 module.exports.createTicketMessage = async function (ticketId, senderId, content, senderType, file = null) {
@@ -263,5 +284,69 @@ module.exports.disconnectSupport = async function (user_id) {
   } catch (error) {
     console.error('Error disconnectSupport: ', error);
     throw error;
+  }
+};
+
+// ==============================================
+//                 REST API
+//================================================
+module.exports.getAllTickets = async function () {
+  try {
+    return await prisma.um_ticket.findMany({
+      include: {
+        um_status: true,
+        client_id: true,
+        support_id: true,
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching tickets:', error);
+    throw new Error('Failed to get tickets');
+  }
+};
+
+module.exports.getTicketById = async function (ticketId) {
+  try {
+    return await prisma.um_ticket.findFirst({
+      where: {
+        ticket_id: ticketId,
+      },
+      include: {
+        um_status: true,
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching ticket:', error);
+    throw new Error('Failed to get ticket');
+  }
+};
+
+module.exports.updateTicket = async function (ticketId, data) {
+  try {
+    return await prisma.um_ticket.update({
+      where: {
+        ticket_id: ticketId,
+      },
+      data: {
+        ...data,
+        updated_at: new Date(),
+      },
+    });
+  } catch (error) {
+    console.error('Error updating ticket:', error);
+    throw new Error('Failed to update ticket');
+  }
+};
+
+module.exports.deleteTicket = async function (ticketId) {
+  try {
+    return await prisma.um_ticket.delete({
+      where: {
+        ticket_id: ticketId,
+      },
+    });
+  } catch (error) {
+    console.error('Error deleting ticket:', error);
+    throw new Error('Failed to delete ticket');
   }
 };

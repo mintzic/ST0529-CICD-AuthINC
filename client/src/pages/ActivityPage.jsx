@@ -10,7 +10,7 @@ const ActivityPage = () => {
       </h1>
       <div className="space-y-6">  {/* Added wrapper div with spacing */}
         <ActivityChart />
-        <TicketDisplay />  {/* Changed to capital T */}
+        {/* <TicketDisplay />  Changed to capital T */}
       </div>
     </div>
   );

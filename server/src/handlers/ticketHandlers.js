@@ -1,6 +1,7 @@
 const model = require('../models/ticketModel');
 const { ticket_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, ticketPlaceholder } = require('../lib/ws_helpers');
+const messageStore = require('../shared/messageStore');
 
 // handle connection
 async function handleConnection(io, socket) {
@@ -70,14 +71,26 @@ async function handleTicketMessage(io, socket, message) {
       throw new Error('Invalid message format');
     }
 
-    const ticketMessage = await model.addTicketMessage({
-      ticketId: message.ticketId,
-      content: message.content,
-      senderId: socket.userId,
-      senderType: socket.userType,
-      file: message.file,
-    });
+    let ticketMessage;
+    if (message.content !== 'file') {
+      ticketMessage = await model.addTicketMessage({
+        ticketId: message.ticketId,
+        content: message.content,
+        senderId: socket.userId,
+        senderType: socket.userType,
+      });
+    } else if (message.content === 'file') {
+      ticketMessage = await model.addTicketMessage({
+        ticketId: message.ticketId,
+        content: message.content,
+        senderId: socket.userId,
+        senderType: socket.userType,
+      });
 
+      messageStore.setCurrentMessageId(ticketMessage.message_id);
+      new Promise((r) => setTimeout(r, 3000));
+      ticketMessage = await model.getTicketMessageById(ticketMessage.message_id);
+    }
     socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
   } catch (error) {
     console.error('Ticket message error:', error);
@@ -113,13 +126,15 @@ async function handleAssignTicket(io, socket, ticketId) {
 
     const ticket = await model.getTicketById(ticket_id);
 
-    if (!ticket || ticket.assigned_to) {
+    if (!ticket || !ticket.assigned_to === parseInt(socket.userId)) {
       throw new Error('Invalid ticket or already assigned');
     }
 
-    await model.assignSupportToTicket(ticket_id, user_id);
+    if (!ticket.assigned_to) {
+      await model.assignSupportToTicket(ticket_id, user_id);
 
-    socket.join(`${socket_rooms.ticket}:${ticket_id}`);
+      socket.join(`${socket_rooms.ticket}:${ticket_id}`);
+    }
 
     const ticketHistory = await model.getTicketMessageHistory(ticket_id);
     socket.emit(
@@ -143,6 +158,26 @@ async function handleAssignTicket(io, socket, ticketId) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
       message: 'Error Picking Ticket',
+    });
+  }
+}
+
+async function handleSelectTicket(io, socket, ticketId) {
+  try {
+    const ticket = await model.getTicketById(parseInt(ticketId));
+    if (!ticket) {
+      throw new Error('Invalid ticket');
+    }
+
+    const ticketHistory = await model.getTicketMessageHistory(ticketId);
+    socket.emit(
+      socket_events.ticket_history,
+      ticketHistory.map((msg) => messagePlaceholder(msg))
+    );
+  } catch (error) {
+    console.error('Select ticket error:', error);
+    socket.emit(socket_events.error, {
+      message: 'Error selecting ticket',
     });
   }
 }
@@ -199,6 +234,7 @@ async function handleTicketDisconnection(io, socket) {
 }
 
 module.exports = {
+  handleSelectTicket,
   handleAssignTicket,
   handleConnection,
   handleTicketMessage,
