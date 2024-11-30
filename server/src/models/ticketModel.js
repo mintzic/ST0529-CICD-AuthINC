@@ -62,12 +62,12 @@ module.exports.getTicketsByUserId = async function (userId) {
 // update ticket status
 module.exports.updateTicketStatus = async function (ticketId, status) {
   try {
-    const statusId = await getStatusId(status);
+    const statusId = await getOrCreateStatus(status);
 
     return await prisma.um_ticket.update({
       where: { ticket_id: ticketId },
       data: {
-        status_id: statusId,
+        status_id: statusId.status_id,
       },
     });
   } catch (error) {
@@ -90,20 +90,39 @@ module.exports.getTicketMessageById = async function (id) {
   }
 };
 
-// add ticket message
-module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType }) {
+// Socket-related models
+module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType, file }) {
   try {
-    return await prisma.um_ticket_message.create({
+    const message = await prisma.um_ticket_message.create({
       data: {
         ticket_id: ticketId,
         sender_type: senderType,
         sender_id: senderId,
         content: content,
       },
-      include: {
-        um_ticket_asset: true,
-      },
     });
+
+    // If files exist, create assets for them
+    if (file) {
+      await prisma.um_ticket_asset.create({
+        data: {
+          message_id: message.message_id,
+          file_name: file.name,
+          file_type: file.type,
+          file_size: file.size,
+          metadata: file.metadata,
+        },
+      });
+
+      return await prisma.um_ticket_message.findUnique({
+        where: { message_id: message.message_id },
+        include: {
+          um_ticket_asset: true,
+        },
+      });
+    }
+
+    return message;
   } catch (error) {
     throw new Error(`Failed to add ticket message: ${error.message}`);
   }
@@ -182,18 +201,6 @@ module.exports.deleteTicketAsset = async function (id) {
     throw new Error(`Fail to delete ticket asset: ${error.message}`);
   }
 };
-
-async function getStatusId(statusName) {
-  try {
-    const status = await prisma.um_status.findUnique({
-      where: { status_name: statusName },
-    });
-    if (!status) throw new Error(`Status "${statusName}" not found`);
-    return status.status_id;
-  } catch (error) {
-    throw new Error(`Failed to get status ID: ${error.message}`);
-  }
-}
 
 // create ticket message
 module.exports.createTicketMessage = async function (ticketId, senderId, content, senderType, file = null) {
@@ -300,7 +307,7 @@ module.exports.disconnectSupport = async function (user_id) {
 };
 
 // ==============================================
-//                 REST API 
+//                 REST API
 //================================================
 module.exports.getAllTickets = async function () {
   try {
@@ -325,8 +332,6 @@ module.exports.getTicketById = async function (ticketId) {
       },
       include: {
         um_status: true,
-        client_id: true,
-        support_id: true,
       },
     });
   } catch (error) {
@@ -343,7 +348,6 @@ module.exports.updateTicket = async function (ticketId, data) {
       },
       data: {
         ...data,
-        updated_at: new Date(),
       },
     });
   } catch (error) {

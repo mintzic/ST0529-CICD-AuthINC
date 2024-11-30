@@ -23,11 +23,12 @@ const socket_events = {
   update_ticket: 'update_ticket',
   ticket_updated: 'ticket_updated',
   assign_ticket: 'assign_ticket',
+  select_ticket: 'select_ticket',
   ticket_assigned: 'ticket_assigned',
   ticket_list: 'ticket_list',
   file_upload: 'file_upload',
   file_uploaded: 'file_uploaded',
-  ticket_disconnect: 'disconnect',
+  file_upload_error: 'file_upload_error',
 };
 
 const socket_rooms = {

@@ -144,7 +144,6 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
 
     socket.emit("ticket_message", messageData);
     setInput("");
-    setAttachments([]);
     setMessages((prev) => [...prev, messageData]);
   };
 
