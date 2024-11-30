@@ -1,28 +1,6 @@
 const ticketModel = require('../models/ticketModel');
 const { ticket_status } = require('../lib/ws_events');
 
-// Socket-related controllers
-module.exports.handleTicketMessage = async (io, socket, message) => {
-  try {
-    if (!message.content && (!message.files || message.files.length === 0)) {
-      throw new Error('Message must contain content or files');
-    }
-
-    const ticketMessage = await ticketModel.addTicketMessage({
-      ticketId: message.ticketId,
-      content: message.content || '',
-      senderId: socket.userId,
-      senderType: socket.userType,
-      files: message.files || [],
-    });
-
-    return ticketMessage;
-  } catch (error) {
-    console.error('Ticket message error:', error);
-    throw error;
-  }
-};
-
 // REST API controllers
 module.exports.createTicket = async (req, res) => {
   try {
@@ -117,16 +95,15 @@ module.exports.handleFileUpload = async (req, res) => {
       return res.status(400).json({ error: 'No files uploaded' });
     }
 
-    const fileUrls = req.files.map((file) => ({
-      url: `/uploads/tickets/${file.filename}`,
-      originalName: file.originalname,
-      filename: file.filename,
-      mimetype: file.mimetype,
-      size: file.size,
-      path: file.path,
-    }));
-
-    res.json(fileUrls);
+    req.files.map(async (file) => {
+      await ticketModel.addTicketMessage({
+        ticketId: req.body.ticketId,
+        senderId: req.user?.user_id,
+        content: file.originalname,
+        senderType: 'user',
+        file: file,
+      });
+    });
   } catch (error) {
     console.error('File upload error:', error);
     res.status(500).json({ error: 'Failed to upload files' });
