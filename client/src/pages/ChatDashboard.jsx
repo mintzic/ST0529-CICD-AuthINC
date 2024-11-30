@@ -3,21 +3,10 @@ import { Search, Send, X, Plus, ChevronDown } from "lucide-react";
 import { io } from "socket.io-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "/src/components/ui/textarea.jsx";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const SOCKET_URL = "http://localhost:3000";
 const CHATS_PER_PAGE = 5;
@@ -58,12 +47,8 @@ const ChatListItem = ({ chat, isSelected, onClick }) => (
         </span>
       </div>
       <div className="flex items-center justify-between mt-1">
-        <p className="text-sm text-gray-500 truncate pr-4">
-          {chat.lastMessage || "No messages yet"}
-        </p>
-        {chat.unread && (
-          <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />
-        )}
+        <p className="text-sm text-gray-500 truncate pr-4">{chat.lastMessage || "No messages yet"}</p>
+        {chat.unread && <div className="w-2 h-2 bg-blue-500 rounded-full flex-shrink-0" />}
       </div>
     </div>
   </div>
@@ -103,19 +88,9 @@ const TicketDialog = ({ isOpen, onClose, onSubmit, seletedChat, userType }) => {
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           {type === "guest" && (
-            <Input
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
+            <Input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           )}
-          <Input
-            placeholder="Ticket Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-          />
+          <Input placeholder="Ticket Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
           <Textarea
             placeholder="Describe the issue..."
             value={description}
@@ -183,20 +158,13 @@ const ChatDashboard = ({ token }) => {
           unread: chat.status === "Pending",
         }))
       );
+      console.log("Chats", chats);
       setUserType(
         activeChats.map((chat) => ({
           chatId: chat.chatId,
           userType: chat.userId ? "user" : "guest",
         }))
       );
-    });
-
-    socketRef.current.on("chat_message", (message) => {
-      console.log("Received message:", message);
-      if (selectedChat?.chatId === message.chatId) {
-        setMessages((prev) => [...prev, message]);
-        scrollToBottom();
-      }
     });
 
     socketRef.current.on("chat_history", (history) => {
@@ -215,6 +183,17 @@ const ChatDashboard = ({ token }) => {
       }
     };
   }, [token]);
+
+  useEffect(() => {
+    socketRef.current.on("chat_message", (message) => {
+      console.log("Received message:", message);
+      console.log("Selected chat:", selectedChat);
+      if (selectedChat?.chatId === message.chatId) {
+        setMessages((prev) => [...prev, message]);
+        scrollToBottom();
+      }
+    });
+  }, [selectedChat]);
 
   const scrollToBottom = () => {
     if (messagesEndRef.current) {
@@ -258,9 +237,7 @@ const ChatDashboard = ({ token }) => {
   const handleCloseChat = () => {
     if (selectedChat) {
       socketRef.current.emit("chat_closed", selectedChat.chatId);
-      setChats((prevChats) =>
-        prevChats.filter((chat) => chat.chatId !== selectedChat.chatId)
-      );
+      setChats((prevChats) => prevChats.filter((chat) => chat.chatId !== selectedChat.chatId));
       setSelectedChat(null);
       setMessages([]);
     }
@@ -271,14 +248,10 @@ const ChatDashboard = ({ token }) => {
     .filter(
       (chat) =>
         chat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (chat.lastMessage &&
-          chat.lastMessage.toLowerCase().includes(searchQuery.toLowerCase()))
+        (chat.lastMessage && chat.lastMessage.toLowerCase().includes(searchQuery.toLowerCase()))
     );
 
-  const currentChats = filteredChats.slice(
-    (currentPage - 1) * CHATS_PER_PAGE,
-    currentPage * CHATS_PER_PAGE
-  );
+  const currentChats = filteredChats.slice((currentPage - 1) * CHATS_PER_PAGE, currentPage * CHATS_PER_PAGE);
   const unreadCount = chats.filter((chat) => chat.unread).length;
 
   return (
@@ -297,9 +270,7 @@ const ChatDashboard = ({ token }) => {
             size="sm"
             onClick={() => setActiveFilter("all")}
             className={`flex-1 rounded-lg ${
-              activeFilter === "all"
-                ? "bg-blue-200 text-gray-900 hover:bg-gray-100"
-                : "hover:bg-gray-50"
+              activeFilter === "all" ? "bg-blue-200 text-gray-900 hover:bg-gray-100" : "hover:bg-gray-50"
             }`}
           >
             All ({chats.length})
@@ -309,9 +280,7 @@ const ChatDashboard = ({ token }) => {
             size="sm"
             onClick={() => setActiveFilter("unread")}
             className={`flex-1 rounded-lg ${
-              activeFilter === "unread"
-                ? "bg-blue-200 text-gray-900 hover:bg-gray-100"
-                : "hover:bg-gray-50"
+              activeFilter === "unread" ? "bg-blue-200 text-gray-900 hover:bg-gray-100" : "hover:bg-gray-50"
             }`}
           >
             Unread ({unreadCount})
@@ -377,21 +346,12 @@ const ChatDashboard = ({ token }) => {
                     {selectedChat.name[0].toUpperCase()}
                   </div>
                   <div>
-                    <h2 className="font-medium text-gray-900">
-                      {selectedChat.name}
-                    </h2>
-                    <span className="text-sm text-gray-500">
-                      {selectedChat.status}
-                    </span>
+                    <h2 className="font-medium text-gray-900">{selectedChat.name}</h2>
+                    <span className="text-sm text-gray-500">{selectedChat.status}</span>
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowTicketDialog(true)}
-                    className="rounded-lg"
-                  >
+                  <Button variant="outline" size="sm" onClick={() => setShowTicketDialog(true)} className="rounded-lg">
                     <Plus className="h-4 w-4 mr-1" /> Create Ticket
                   </Button>
                   <Button
@@ -410,11 +370,7 @@ const ChatDashboard = ({ token }) => {
               {messages.map((message, index) => (
                 <div
                   key={message.contentId || index}
-                  className={`flex ${
-                    message.senderType === "support"
-                      ? "justify-end"
-                      : "justify-start"
-                  }`}
+                  className={`flex ${message.senderType === "support" ? "justify-end" : "justify-start"}`}
                 >
                   <div
                     className={`max-w-[75%] rounded-lg px-4 py-2 ${
@@ -425,9 +381,7 @@ const ChatDashboard = ({ token }) => {
                         : "bg-white border border-gray-200"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap text-sm">
-                      {message.content}
-                    </p>
+                    <p className="whitespace-pre-wrap text-sm">{message.content}</p>
                     <span className="text-[10px] opacity-70 mt-1 block">
                       {new Date(message.timestamp).toLocaleTimeString()}
                     </span>
@@ -442,18 +396,11 @@ const ChatDashboard = ({ token }) => {
                 <Input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyPress={(e) =>
-                    e.key === "Enter" && !e.shiftKey && sendMessage()
-                  }
+                  onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && sendMessage()}
                   placeholder="Type a message..."
                   className="flex-1 rounded-lg"
                 />
-                <Button
-                  onClick={sendMessage}
-                  disabled={!input.trim()}
-                  size="icon"
-                  className="rounded-lg"
-                >
+                <Button onClick={sendMessage} disabled={!input.trim()} size="icon" className="rounded-lg">
                   <Send className="h-4 w-4" />
                 </Button>
               </div>
