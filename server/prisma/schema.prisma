@@ -608,7 +608,7 @@ model um_ticket {
   socket_id                              String?
   assigned_to                            Int?
   created_at                             DateTime            @default(now())
-  updated_at                             DateTime
+  updated_at                             DateTime            @updatedAt
   resolved_at                            DateTime?
   um_user_um_ticket_assigned_toToum_user um_user?            @relation("um_ticket_assigned_toToum_user", fields: [assigned_to], references: [user_id])
   um_status                              um_status           @relation(fields: [status_id], references: [status_id])
