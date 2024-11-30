@@ -109,6 +109,53 @@ const TicketCard = ({ ticket, onViewDetails }) => (
   </div>
 );
 
+const FilterAndSearchSection = ({
+  selectedFilter,
+  onFilterChange,
+  searchQuery,
+  onSearchChange,
+}) => {
+  const filters = [
+    { id: "all", label: "All" },
+    { id: "open", label: "Open" },
+    { id: "in-progress", label: "In Progress" },
+    { id: "resolved", label: "Resolved" },
+  ];
+
+  return (
+    <div className="w-full flex items-center gap-4 px-2 py-1 bg-white rounded-lg">
+      <div className="flex items-center gap-3">
+        <Filter className="h-4 w-4 text-gray-500" />
+        <div className="flex gap-2">
+          {filters.map(({ id, label }) => (
+            <button
+              key={id}
+              onClick={() => onFilterChange(id)}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                selectedFilter === id
+                  ? "bg-blue-50 text-blue-600 border border-blue-100"
+                  : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center flex-1 max-w-2xl mx-auto relative gap-2">
+        <Search className="h-4 w-4 text-gray-400" />
+        <Input
+          type="text"
+          value={searchQuery}
+          onChange={onSearchChange}
+          placeholder="Search tickets..."
+          className="w-full pl-3 pr-3 py-1.5 h-9 text-sm border border-gray-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        />
+      </div>
+    </div>
+  );
+};
+
 const TicketingSupport = ({ token }) => {
   const [tickets, setTickets] = useState([]);
   const [selectedFilter, setSelectedFilter] = useState("all");
@@ -235,7 +282,7 @@ const TicketingSupport = ({ token }) => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Stats Cards */}
+      {/* statistic cards*/}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <StatusCard
           title="Total Tickets"
@@ -263,35 +310,17 @@ const TicketingSupport = ({ token }) => {
         />
       </div>
 
-      {/* Filters and Search */}
+      {/* filters and search */}
       <div className="flex flex-col sm:flex-row justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <Filter className="h-5 w-5 text-gray-500" />
-          <div className="space-x-2">
-            {["all", "open", "in-progress", "resolved"].map((filter) => (
-              <FilterButton
-                key={filter}
-                filter={filter}
-                selectedFilter={selectedFilter}
-                onClick={setSelectedFilter}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="relative w-full sm:w-64">
-          <Input
-            type="text"
-            placeholder="Search tickets..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
-          <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
-        </div>
+        <FilterAndSearchSection
+          selectedFilter={selectedFilter}
+          onFilterChange={setSelectedFilter}
+          searchQuery={searchQuery}
+          onSearchChange={(e) => setSearchQuery(e.target.value)}
+        />
       </div>
 
-      {/* Tickets List */}
+      {/* ticket list */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
         <div className="p-4 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-800">
@@ -317,7 +346,7 @@ const TicketingSupport = ({ token }) => {
         </div>
       </div>
 
-      {/* Pagination */}
+      {/* pagination */}
       <Pagination
         currentPage={currentPage}
         totalItems={filteredAndSearchedTickets.length}
@@ -325,7 +354,6 @@ const TicketingSupport = ({ token }) => {
         onPageChange={setCurrentPage}
       />
 
-      {/* Replace the existing Dialog in TicketingSupport.jsx */}
       <Dialog open={showTicketModal} onOpenChange={setShowTicketModal}>
         <DialogContent className="max-w-6xl h-[90vh] p-0">
           <DialogHeader className="sr-only">
