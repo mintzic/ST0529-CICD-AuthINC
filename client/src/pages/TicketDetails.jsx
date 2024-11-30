@@ -1,55 +1,74 @@
 import { useState, useRef, useEffect } from "react";
-import { Clock, Paperclip, Send, X, UserCircle2 } from "lucide-react";
-import axios from "axios";
+import { Send, Paperclip, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 const STATUS_BADGES = {
-  ticket_open: "bg-orange-500 text-white px-3 py-1 rounded-full text-xs uppercase",
-  ticket_in_progress: "bg-blue-500 text-white px-3 py-1 rounded-full text-xs uppercase",
-  ticket_resolved: "bg-green-500 text-white px-3 py-1 rounded-full text-xs uppercase",
-  ticket_closed: "bg-gray-500 text-white px-3 py-1 rounded-full text-xs uppercase",
-  ticket_pending_user: "bg-yellow-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+  ticket_open: "text-orange-500 bg-white border border-orange-200",
+  ticket_in_progress: "text-blue-500 bg-white border border-blue-200",
+  ticket_resolved: "text-emerald-500 bg-white border border-emerald-200",
+  ticket_closed: "text-gray-500 bg-white border border-gray-200",
+  ticket_pending_user: "text-yellow-500 bg-white border border-yellow-200",
 };
 
 const PRIORITY_BADGES = {
-  URGENT: "bg-red-500 text-white px-3 py-1 rounded-full text-xs uppercase",
-  HIGH: "bg-pink-500 text-white px-3 py-1 rounded-full text-xs uppercase",
-  MEDIUM: "bg-orange-500 text-white px-3 py-1 rounded-full text-xs uppercase",
-  LOW: "bg-green-500 text-white px-3 py-1 rounded-full text-xs uppercase",
+  URGENT: "text-red-500 bg-white border border-red-200",
+  HIGH: "text-rose-500 bg-white border border-rose-200",
+  MEDIUM: "text-orange-500 bg-white border border-orange-200",
+  LOW: "text-emerald-500 bg-white border border-emerald-200",
 };
 
 const Message = ({ message, formattedTimestamp }) => {
   const isSupport = message.senderType === "support";
   const isSystem = message.senderType === "system";
 
+  const getFormattedTime = (timestamp) => {
+    if (!timestamp) return "";
+    const date = new Date(timestamp);
+    return !isNaN(date) ? date.toLocaleTimeString() : "";
+  };
+
   if (isSystem) {
     return (
       <div className="flex justify-center my-2">
-        <div className="bg-gray-100 text-gray-600 px-3 py-1.5 rounded-full text-xs">{message.content}</div>
+        <div className="bg-gray-100 text-gray-700 text-center text-sm mx-auto px-3 py-1.5 rounded-md">
+          {message.content}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={`flex ${isSupport ? "justify-end" : "justify-start"} mb-6`}>
-      <div className={`max-w-[70%] group relative`}>
-        <div className={`px-4 py-2 rounded-2xl ${isSupport ? "bg-blue-500 text-white" : "bg-gray-100 text-gray-800"}`}>
-          <p className="text-sm">{message.content}</p>
-          {message.attachments?.map((attachment, index) => (
-            <div key={index} className="mt-2 p-2 bg-black/10 rounded">
-              <a
-                href={attachment.url}
-                className="text-xs flex items-center gap-2"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <Paperclip className="h-3 w-3" />
-                {attachment.name}
-              </a>
-            </div>
-          ))}
-        </div>
-        <span className={`text-[11px] text-gray-500 mt-1 block ${isSupport ? "text-right" : "text-left"}`}>
-          {formattedTimestamp}
+    <div className={`flex ${isSupport ? "justify-end" : "justify-start"} mb-3`}>
+      <div
+        className={`max-w-[75%] rounded-lg px-4 py-2 ${
+          isSupport
+            ? "bg-blue-500 text-white"
+            : "bg-white border border-gray-200"
+        }`}
+      >
+        <p className="whitespace-pre-wrap text-sm">{message.content}</p>
+        {message.attachments?.map((attachment, index) => (
+          <div
+            key={index}
+            className={`mt-2 p-2 ${
+              isSupport ? "bg-blue-400" : "bg-gray-50"
+            } rounded`}
+          >
+            <a
+              href={attachment.url}
+              className={`text-xs flex items-center gap-2 ${
+                isSupport ? "text-white" : "text-gray-700"
+              }`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Paperclip className="h-3 w-3" />
+              {attachment.name}
+            </a>
+          </div>
+        ))}
+        <span className="text-[10px] opacity-70 mt-1 block">
+          {getFormattedTime(message.timestamp)}
         </span>
       </div>
     </div>
@@ -62,7 +81,6 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
   const [attachments, setAttachments] = useState([]);
   const [ticketDetails, setTicketDetails] = useState(ticket);
   const messagesEndRef = useRef(null);
-  const messagesContainerRef = useRef(null);
 
   useEffect(() => {
     if (socket && ticket.ticketId) {
@@ -100,7 +118,10 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
 
   const scrollToBottom = () => {
     if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: "smooth", block: "end" });
+      messagesEndRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
     }
   };
 
@@ -126,136 +147,168 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
     setMessages((prev) => [...prev, messageData]);
   };
 
-  const handleFileUpload = async (files) => {
-    const formData = new FormData();
-    Array.from(files).forEach((file) => {
-      formData.append("files", file);
-    });
-
-    // Upload files first
-    const response = await axios.post("/api/tickets/upload", formData);
-    const fileUrls = response.data;
-
-    // Then send message with file references
-    const messageData = {
-      ticketId: ticket.ticketId,
-      content: input.trim(),
-      files: fileUrls,
-      senderType: "support",
-    };
-
-    socket.emit("ticket_message", messageData);
+  const handleFileUpload = (e) => {
+    const files = Array.from(e.target.files || []).filter(
+      (file) => file.size <= 5 * 1024 * 1024
+    );
+    setAttachments((prev) => [...prev, ...files]);
   };
 
   const handleCloseTicket = () => {
     socket.emit("ticket_closed", ticket.ticketId);
   };
 
-  const isTicketActive = ticketDetails.status !== "ticket_closed" && ticketDetails.status !== "ticket_resolved";
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   return (
-    <div className="flex flex-col h-screen max-h-[90vh]">
-      <div className="flex justify-between items-center px-6 py-4 border-b">
-        <h2 className="text-xl font-semibold">Ticket Details</h2>
+    <div className="grid grid-cols-[350px_1fr] h-[85vh]">
+      {/* ticket details */}
+      <div className="bg-white overflow-y-auto">
+        <div className="p-6 space-y-6">
+          <div>
+            <h2 className="text-xl font-medium text-gray-900">
+              {ticketDetails.title}
+            </h2>
+          </div>
+          <div className="space-y-6">
+            <div>
+              <p className="text-sm text-gray-600 mb-2">Ticket Status</p>
+              <div
+                className={`inline-block px-3 py-1 rounded-md text-sm uppercase ${
+                  STATUS_BADGES[ticketDetails.status]
+                }`}
+              >
+                {ticketDetails.status.replace("ticket_", "").replace("_", " ")}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-600 mb-2">Priority</p>
+              <div
+                className={`inline-block px-3 py-1 rounded-md text-sm uppercase ${
+                  PRIORITY_BADGES[ticketDetails.priority]
+                }`}
+              >
+                {ticketDetails.priority}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm text-gray-600 mb-2">Description</p>
+              <p className="text-sm text-gray-800 bg-gray-50 p-3 rounded-md">
+                {ticketDetails.description}
+              </p>
+            </div>
+
+            <div className="space-y-1">
+              <p className="text-sm text-gray-600">
+                Ticket ID: {ticketDetails.ticketId}
+              </p>
+              <p className="text-sm text-gray-600">
+                Created: {new Date(ticketDetails.created_at).toLocaleString()}
+              </p>
+            </div>
+
+            {ticketDetails.status !== "ticket_resolved" && (
+              <button
+                onClick={handleCloseTicket}
+                className="w-full mt-4 px-4 py-2 bg-emerald-50 text-emerald-600 
+                         hover:bg-emerald-100 rounded-md transition-colors text-sm"
+              >
+                Resolve Ticket
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
-      <div className="flex flex-1 min-h-0">
-        <div className="w-1/4 border-r p-6 space-y-6 overflow-y-auto">
-          <div>
-            <p className="text-sm text-gray-500 mb-2">Status</p>
-            <span className={STATUS_BADGES[ticketDetails.status]}>
-              {ticketDetails.status.replace("ticket_", "").replace("_", " ")}
-            </span>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-500 mb-2">Priority</p>
-            <span className={PRIORITY_BADGES[ticketDetails.priority]}>{ticketDetails.priority}</span>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-500 mb-2">Customer Email</p>
-            <div className="flex items-center gap-2 text-sm">
-              <UserCircle2 className="h-4 w-4 text-gray-400" />
-              <span>{ticketDetails.email || "Anonymous"}</span>
-            </div>
-          </div>
-
-          <div>
-            <p className="text-sm text-gray-500 mb-2">Created</p>
-            <div className="flex items-center gap-2 text-sm">
-              <Clock className="h-4 w-4 text-gray-400" />
-              <span>{ticketDetails.created_at}</span>
-            </div>
-          </div>
-
-          {ticketDetails.status !== "ticket_closed" && (
-            <button
-              onClick={handleCloseTicket}
-              className="w-full px-4 py-2 bg-red-500 text-white rounded-md hover:bg-red-600 text-sm transition-colors"
+      {/* chating window */}
+      <div className="flex flex-col bg-gray-100 h-full overflow-hidden">
+        <div className="px-6 py-4 bg-white border-b border-gray-200">
+          <div className="flex items-center gap-3">
+            <div
+              className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-400 to-blue-600 
+                          flex items-center justify-center text-white font-medium"
             >
-              Close Ticket
-            </button>
-          )}
+              {ticketDetails.email ? ticketDetails.email[0].toUpperCase() : "A"}
+            </div>
+            <div>
+              <h2 className="font-medium text-gray-900">
+                {ticketDetails.email || "Anonymous"}
+              </h2>
+              <span className="text-sm text-gray-500 uppercase">
+                {ticketDetails.status.replace("ticket_", "").replace("_", " ")}
+              </span>
+            </div>
+          </div>
         </div>
-
-        <div className="flex-1 flex flex-col min-h-0">
-          <div ref={messagesContainerRef} className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex flex-col space-y-3">
             {messages.map((message, index) => (
-              <Message key={index} message={message} formattedTimestamp={message.timestamp} />
+              <Message
+                key={index}
+                message={message}
+                formattedTimestamp={new Date(
+                  message.timestamp
+                ).toLocaleTimeString()}
+              />
             ))}
             <div ref={messagesEndRef} />
           </div>
+        </div>
 
-          {ticketDetails.status !== "ticket_closed" && (
-            <div className="p-4 border-t bg-white">
-              {attachments.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {attachments.map((file, index) => (
-                    <div key={index} className="bg-gray-100 rounded px-2 py-1 text-xs flex items-center">
-                      {file.name}
-                      <button
-                        onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== index))}
-                        className="ml-2 text-gray-500 hover:text-gray-700"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex items-center gap-2">
-                <label className="cursor-pointer">
-                  <input
-                    type="file"
-                    className="hidden"
-                    onChange={handleFileUpload}
-                    multiple
-                    accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
-                  />
-                  <Paperclip className="h-5 w-5 text-gray-400 hover:text-gray-600" />
-                </label>
-
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  className="flex-1 px-4 py-2 border rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="Type your message..."
-                  onKeyPress={(e) => e.key === "Enter" && handleSendMessage()}
-                />
-
-                <button
-                  onClick={handleSendMessage}
-                  disabled={!input.trim() && attachments.length === 0}
-                  className="p-2 bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50 disabled:hover:bg-blue-500"
+        <div className="p-2 bg-white border-t border-gray-200"> 
+          {attachments.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-2 px-2">
+              {attachments.map((file, index) => (
+                <div
+                  key={index}
+                  className="flex items-center gap-2 bg-gray-50 px-2 py-1 rounded-md"
                 >
-                  <Send className="h-5 w-5" />
-                </button>
-              </div>
+                  <span className="text-xs text-gray-600 truncate max-w-[150px]">
+                    {file.name}
+                  </span>
+                  <button
+                    onClick={() => setAttachments(prev => prev.filter((_, i) => i !== index))}
+                    className="text-gray-400 hover:text-gray-600"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ))}
             </div>
           )}
+
+          <div className="flex gap-2">
+            <label className="cursor-pointer">
+              <input
+                type="file"
+                className="hidden"
+                onChange={handleFileUpload}
+                multiple
+                accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
+              />
+              <Paperclip className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+            </label>
+
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
+              placeholder="Type a message..."
+              className="flex-1 rounded-lg"
+            />
+            <button
+              onClick={handleSendMessage}
+              disabled={!input.trim() && attachments.length === 0}
+              className="p-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 
+                       disabled:opacity-50 disabled:hover:bg-blue-500"
+            >
+              <Send className="h-4 w-4" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
