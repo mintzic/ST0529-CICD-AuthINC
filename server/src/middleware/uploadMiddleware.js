@@ -3,64 +3,99 @@ const path = require('path');
 const fs = require('fs').promises;
 const crypto = require('crypto');
 
-// Ensure upload directory exists
-const createUploadDir = async () => {
-  const uploadDir = path.join(process.cwd(), 'uploads', 'tickets');
-  try {
-    await fs.access(uploadDir);
-  } catch {
-    await fs.mkdir(uploadDir, { recursive: true });
-  }
-  return uploadDir;
+// Shared config
+const uploadConfig = {
+  limits: {
+    fileSize: 25 * 1024 * 1024, // 25MB
+    totalSize: 125 * 1024 * 1024, // 125MB
+    files: 5,
+  },
+  allowedTypes: {
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'application/pdf': '.pdf',
+    'application/msword': '.doc',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+    'text/plain': '.txt',
+  },
+  uploadDir: path.join(process.cwd(), 'uploads', 'tickets'),
 };
 
-// Configure multer storage
+// Ensure upload directory exists
+const ensureUploadDir = async () => {
+  try {
+    await fs.access(uploadConfig.uploadDir);
+  } catch {
+    await fs.mkdir(uploadConfig.uploadDir, { recursive: true });
+  }
+};
+
+// Generate unique filename
+const generateFilename = (originalname) => {
+  const uniqueId = crypto.randomBytes(8).toString('hex');
+  const ext = path.extname(originalname);
+  return `${Date.now()}-${uniqueId}${ext}`;
+};
+
+// Multer storage config
 const storage = multer.diskStorage({
   destination: async (req, file, cb) => {
-    const uploadDir = await createUploadDir();
-    cb(null, uploadDir);
+    await ensureUploadDir();
+    cb(null, uploadConfig.uploadDir);
   },
   filename: (req, file, cb) => {
-    // Generate unique filename
-    const uniqueId = crypto.randomBytes(8).toString('hex');
-    const ext = path.extname(file.originalname);
-    cb(null, `${Date.now()}-${uniqueId}${ext}`);
+    cb(null, generateFilename(file.originalname));
   },
 });
 
 // File filter
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = [
-    'image/jpeg',
-    'image/png',
-    'image/gif',
-    'application/pdf',
-    'text/plain',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  ];
-
-  if (allowedTypes.includes(file.mimetype)) {
-    cb(null, true);
-  } else {
-    cb(new Error(`File type ${file.mimetype} not allowed`), false);
+  if (!uploadConfig.allowedTypes[file.mimetype]) {
+    return cb(new Error('Invalid file type'), false);
   }
+  cb(null, true);
 };
 
-// Export configured multer middleware
+// REST API upload middleware
 const upload = multer({
   storage,
   fileFilter,
-  limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
-    files: 5,
-  },
-});
+  limits: uploadConfig.limits,
+}).array('files', uploadConfig.limits.files);
 
-// Clean up files on error
+// Socket file upload handler
+const handleSocketFileUpload = async (file) => {
+  try {
+    await ensureUploadDir();
+
+    if (!uploadConfig.allowedTypes[file.type]) {
+      throw new Error('Invalid file type');
+    }
+
+    if (file.size > uploadConfig.limits.fileSize) {
+      throw new Error('File too large');
+    }
+
+    const filename = generateFilename(file.name);
+    const filepath = path.join(uploadConfig.uploadDir, filename);
+
+    await fs.writeFile(filepath, Buffer.from(file.buffer));
+
+    return {
+      filename,
+      originalname: file.name,
+      mimetype: file.type,
+      size: file.size,
+      path: filepath,
+    };
+  } catch (error) {
+    throw new Error(`File upload failed: ${error.message}`);
+  }
+};
+
+// Cleanup on error
 const cleanupOnError = async (files) => {
   if (!files) return;
-
   const filesToDelete = Array.isArray(files) ? files : [files];
 
   for (const file of filesToDelete) {
@@ -73,28 +108,8 @@ const cleanupOnError = async (files) => {
 };
 
 module.exports = {
-  uploadTicketFiles: upload.array('files', 5),
+  uploadConfig,
+  upload,
+  handleSocketFileUpload,
   cleanupOnError,
-
-  handleUpload: async (req, res, next) => {
-    try {
-      if (!req.files || req.files.length === 0) {
-        return res.status(400).json({ error: 'No files uploaded' });
-      }
-
-      const fileUrls = req.files.map((file) => ({
-        url: `/uploads/tickets/${file.filename}`,
-        originalName: file.originalname,
-        filename: file.filename,
-        mimetype: file.mimetype,
-        size: file.size,
-        path: file.path,
-      }));
-
-      res.json(fileUrls);
-    } catch (error) {
-      await cleanupOnError(req.files);
-      next(error);
-    }
-  },
 };
