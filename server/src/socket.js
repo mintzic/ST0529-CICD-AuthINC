@@ -9,6 +9,7 @@ function main(server) {
   console.log('Socket server started');
 
   const io = new Server(server, {
+    maxHttpBufferSize: 1e8, // 100MB
     cors: {
       origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CONSOLE_FRONTEND_URL],
       methods: ['GET', 'POST'],
@@ -74,6 +75,11 @@ function main(server) {
       socket.on(
         socket_events.ticket_message,
         async (message) => await ticketHandler.handleTicketMessage(ticketNamespace, socket, message)
+      );
+
+      socket.on(
+        socket_events.file_upload,
+        async (fileData) => await ticketHandler.handleTicketAttachment(ticketNamespace, socket, fileData)
       );
 
       socket.on(
