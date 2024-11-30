@@ -109,7 +109,7 @@ async function handleTicketAttachment(io, socket, message) {
       },
     });
 
-    socket.to(`ticket:${message.ticketId}`).emit(socket_events.file_uploaded, ticketAttachment);
+    socket.to(`ticket:${message.ticketId}`).emit(socket_events.file_uploaded, messagePlaceholder(ticketAttachment));
   } catch (error) {
     cleanupOnError(message.file);
     console.error('Ticket attachment error:', error);
