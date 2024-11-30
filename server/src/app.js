@@ -97,6 +97,14 @@ app.use((req, res, next) => {
 
 app.use('/api', mainRoute);
 
+app.use('/health', (req, res) => {
+  res.status(200).json({
+    status: 'ok',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+  });
+});
+
 app.use(function (req, res, next) {
   return next(createHttpError(404, `Unknown Resource ${req.method} ${req.originalUrl}`));
 });

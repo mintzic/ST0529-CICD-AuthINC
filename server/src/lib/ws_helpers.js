@@ -1,12 +1,20 @@
 function messagePlaceholder(message) {
   return {
-    chatId: message.chat_id,
-    ticketId: message.ticket_id,
+    ...(message.ticket_id && { ticketId: message.ticket_id }),
+    ...(message.chat_id && { chatId: message.chat_id }),
     senderType: message.sender_type,
     contentId: message.message_id,
     content: message.content,
     senderId: message.sender_id,
     timestamp: new Date().toISOString(),
+    ...(message.um_ticket_asset && {
+      file: {
+        uri: `/assets/${message.um_ticket_asset.asset_id}`,
+        name: message.um_ticket_asset.file_name,
+        type: message.um_ticket_asset.file_type,
+        size: message.um_ticket_asset.file_size,
+      },
+    }),
   };
 }
 
@@ -28,12 +36,13 @@ function chatPlaceholder(chat) {
 function ticketPlaceholder(ticket) {
   return {
     ticketId: ticket.ticket_id,
-    chatId: ticket.chat_id,
+    ticketNumber: ticket.ticket_uuid,
+    email: ticket.um_user?.email,
     title: ticket.title,
     description: ticket.description,
-    email: ticket.um_user?.email,
     priority: ticket.priority,
     status: ticket.um_status?.status_name,
+    userId: ticket.user_id,
     assignedTo: ticket.assigned_to,
     createdAt: ticket.created_at,
     updatedAt: ticket.updated_at,

@@ -19,11 +19,11 @@ async function handleConnection(io, socket) {
       );
 
       // Send all tickets list
-      const allTickets = await ticketModel.getAllTickets();
-      socket.emit(
-        'all_tickets',
-        allTickets.map((t) => ticketPlaceholder(t))
-      );
+      // const allTickets = await ticketModel.getAllTickets();
+      // socket.emit(
+      //   'all_tickets',
+      //   allTickets.map((t) => ticketPlaceholder(t))
+      // );
     } else {
       // Find or create chat for user
       const userId = !isNaN() ? socket.userId : null;
@@ -51,11 +51,11 @@ async function handleConnection(io, socket) {
       );
 
       // Send all tickets list to support room
-      const allTickets = await ticketModel.getAllTickets();
-      io.to('support').emit(
-        'all_tickets',
-        allTickets.map((t) => ticketPlaceholder(t))
-      );
+      // const allTickets = await ticketModel.getAllTickets();
+      // io.to('support').emit(
+      //   'all_tickets',
+      //   allTickets.map((t) => ticketPlaceholder(t))
+      // );
 
       // Send active ticket list to support room
       // const activeTickets = await ticketModel.getActiveTickets();
@@ -151,7 +151,7 @@ async function handleMessage(io, socket, message) {
 async function notifySupportMember(io, socket, message) {
   try {
     // update chat status
-    await model.updateChatStatus(message.chatId, CHAT_STATUS.PENDING_SUPPORT);
+    await model.updateChatStatus(message.chatId, socket.userId, CHAT_STATUS.PENDING_SUPPORT);
 
     const systemMessage = await model.addMessage({
       chatId: message.chatId,
@@ -257,7 +257,7 @@ async function handlePickChat(io, socket, chatId) {
     );
 
     // Update chat status
-    await model.updateChatStatus(chat_id, CHAT_STATUS.IN_PROGRESS);
+    await model.updateChatStatus(chat_id, socket.userId, CHAT_STATUS.IN_PROGRESS);
   } catch (error) {
     throw new Error('Pick chat handler failed: ' + error.message);
   }
@@ -296,7 +296,7 @@ async function handleChatClosed(io, socket, chatId) {
     io.to(`chat:${chatId}`).emit('chat_message', messagePlaceholder(systemMessage));
 
     // Update chat status
-    await model.updateChatStatus(chatId, CHAT_STATUS.CLOSED);
+    await model.updateChatStatus(chatId, socket.userId, CHAT_STATUS.CLOSED);
 
     // Notify all participants
     io.to(`chat:${chatId}`).emit('chat_closed', { chatId });
@@ -317,7 +317,17 @@ async function handleDisconnection(io, socket) {
     if (socket.userType === 'support') {
       const user_id = parseInt(socket.userId);
       await model.disconnectSupport(user_id);
+      console.log('Support Disconnected');
     } else {
+      const user_id = parseInt(socket.userId);
+      const chat = await model.getChatByUserId(user_id);
+      console.log(socket.userId);
+      console.log('Chat: ', chat);
+
+      if (chat) {
+        await model.updateChatStatus(socket.chatId, socket.userId, CHAT_STATUS.CLOSED);
+        console.log('Chat Closed');
+      }
     }
   } catch (error) {
     throw new Error('Disconnect handler failed: ' + error.message);
