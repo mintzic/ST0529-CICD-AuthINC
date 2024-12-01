@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Save, Undo, Redo, Code, Monitor, Smartphone } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -10,7 +11,7 @@ const EmailToolbar = ({
   onSave,
   onExport,
   onPreview,
-  onContinue,
+  onSendEmail,
   isPublic,
   onVisibilityChange,
   canUndo,
@@ -20,10 +21,20 @@ const EmailToolbar = ({
   templateName,
   onTemplateNameChange
 }) => {
+  const navigate = useNavigate();
+
+  const handleBack = () => {
+    navigate('/template');
+  };
+
   return (
     <div className="h-14 bg-white border-b flex items-center px-4 justify-between">
       <div className="flex items-center space-x-3">
-        <Button variant="ghost" size="sm">
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          onClick={handleBack}
+        >
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <div className="relative">
@@ -77,11 +88,20 @@ const EmailToolbar = ({
         <Button 
           variant="primary" 
           size="sm" 
-          onClick={onContinue}
+          onClick={onSendEmail}
           disabled={!templateName.trim()}
-          title={!templateName.trim() ? 'Please enter a template name' : 'Continue'}
+          title={!templateName.trim() ? 'Please enter a template name' : 'Send'}
         >
-          Continue
+          Send
+        </Button>
+        <Button 
+          variant="default" 
+          size="sm" 
+          onClick={onSave}
+          disabled={!templateName.trim()}
+          title={!templateName.trim() ? 'Please enter a template name' : 'Save to GitHub'}
+        >
+          Save
         </Button>
         <div className="flex items-center border rounded p-1 bg-gray-50">
           <Button 

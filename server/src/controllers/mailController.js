@@ -200,6 +200,117 @@ module.exports.sendAlert = async (email, payload, callback) => {
   transporter.sendMail(mailOptions, callback);
 };
 
+// module.exports.sendCustomEmail = async (email, template, subject, callback) => {
+//   try {
+//     console.log(email, template, subject);
+
+//     const mailOptions = {
+//       from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
+//       to: email,
+//       subject: subject,
+//       text: 'Please view this email with an HTML email client',
+//       html: template,
+//     };
+
+//     transporter.sendMail(mailOptions, callback);
+//   } catch (error) {
+//     console.error('Error sending custom email:', error);
+//   }
+// };
+
+module.exports.sendCustomEmail = async (email, template, subject, callback) => {
+  try {
+    console.log('Processing email to:', email);
+
+    // Convert base64 images to attachments
+    let modifiedTemplate = template;
+    const attachments = [];
+    let imageCounter = 0;
+
+    // Process all images in the template
+    modifiedTemplate = modifiedTemplate.replace(
+      /<img[^>]*src="data:image\/[^"]+;base64,[^"]*"[^>]*>/g,
+      (match) => {
+        try {
+          // Extract base64 data
+          const base64Match = match.match(/src="data:image\/([^;]+);base64,([^"]+)"/);
+          if (!base64Match) return match;
+
+          const [_, imageType, base64Data] = base64Match;
+          const cid = `image_${imageCounter}`;
+
+          // Add to attachments
+          attachments.push({
+            filename: `image_${imageCounter}.${imageType}`,
+            content: Buffer.from(base64Data, 'base64'),
+            cid: cid,
+            contentType: `image/${imageType}`,
+            contentDisposition: 'inline'
+          });
+
+          imageCounter++;
+          return match.replace(/src="data:image\/[^"]+;base64,[^"]*"/, `src="cid:${cid}"`);
+        } catch (err) {
+          console.error('Error processing image:', err);
+          return match;
+        }
+      }
+    );
+
+    // Prepare email template with proper styling
+    const finalTemplate = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <style>
+            .email-container {
+              max-width: 600px;
+              margin: 0 auto;
+              padding: 20px;
+            }
+            img {
+              max-width: 100%;
+              height: auto;
+              display: block;
+              margin: 10px 0;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="email-container">
+            ${modifiedTemplate}
+          </div>
+        </body>
+      </html>
+    `;
+
+    const mailOptions = {
+      from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
+      to: email,
+      subject: subject,
+      text: 'Please view this email with an HTML email client',
+      html: finalTemplate,
+      attachments: attachments.length > 0 ? attachments : null
+    };
+
+    transporter.sendMail(mailOptions, (error, info) => {
+      if (error) {
+        console.error('Error sending email:', error);
+        callback(error);
+      } else {
+        console.log('Email sent successfully:', info.response);
+        callback(null, info);
+      }
+    });
+  } catch (error) {
+    console.error('Error in sendCustomEmail:', error);
+    callback(error);
+  }
+};
+
+
 module.exports.sendEmail = async (email, payload, callback) => {
   const mailOptions = {
     from: `"${payload.from}" <${process.env.EMAIL_DOMAIN}>`,
@@ -221,6 +332,7 @@ module.exports.createEmailTask = async (req, res, next) => {
       if (!validator.isEmail(email)) {
         res.locals.error = [400, 'Invalid email address', 'Invalid email address'];
         return next();
+
       }
     }
 
