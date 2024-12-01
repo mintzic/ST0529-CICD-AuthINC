@@ -1,6 +1,18 @@
 import { useState, useRef, useEffect } from "react";
 import { Send, Paperclip, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { FileAttachmentDisplay, FileIcon } from "../components/FileAttachmentDisplay";
+
+const MAX_ATTACHMENTS = 5;
+const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB
+const ALLOWED_FILE_TYPES = {
+  "image/jpeg": true,
+  "image/png": true,
+  "application/pdf": true,
+  "application/msword": true,
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": true,
+  "text/plain": true,
+};
 
 const STATUS_BADGES = {
   ticket_open: "text-orange-500 bg-white border border-orange-200",
@@ -45,19 +57,12 @@ const Message = ({ message, formattedTimestamp }) => {
         }`}
       >
         <p className="whitespace-pre-wrap text-sm">{message.content}</p>
-        {message.attachments?.map((attachment, index) => (
-          <div key={index} className={`mt-2 p-2 ${isSupport ? "bg-blue-400" : "bg-gray-50"} rounded`}>
-            <a
-              href={attachment.url}
-              className={`text-xs flex items-center gap-2 ${isSupport ? "text-white" : "text-gray-700"}`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Paperclip className="h-3 w-3" />
-              {attachment.name}
-            </a>
-          </div>
-        ))}
+        {message.file && (
+          <FileAttachmentDisplay attachment={message.file} isSupport={message.senderType === "support"} />
+        )}
+        <span className={`text-xs ${message.senderType !== "support" ? "text-blue-100" : "text-gray-500"} mt-1 block`}>
+          {new Date(message.timestamp).toLocaleTimeString()}
+        </span>
         <span className="text-[10px] opacity-70 mt-1 block">{getFormattedTime(message.timestamp)}</span>
       </div>
     </div>
@@ -71,6 +76,7 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
   const [ticketDetails, setTicketDetails] = useState(ticket);
   const messagesEndRef = useRef(null);
   const assignedRef = useRef(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!socket || !ticket.ticketId) return;
@@ -127,32 +133,66 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
     }
   };
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!input.trim() && attachments.length === 0) return;
 
-    const messageData = {
-      ticketId: ticket.ticketId,
-      senderType: "support",
-      content: input.trim(),
-      timestamp: new Date().toISOString(),
-    };
-
     if (attachments.length > 0) {
-      messageData.file = attachments.map((file) => ({
-        name: file.name,
+      for (const file of attachments) {
+        const buffer = await file.arrayBuffer();
+        const messageData = {
+          ticketId: ticket.ticketId,
+          senderType: "support",
+          timestamp: new Date().toISOString(),
+          file: {
+            name: file.name,
+            type: file.type,
+            size: file.size,
+            buffer: buffer,
+          },
+        };
+
+        socket.emit("ticket_message", messageData);
+        // setMessages((prev) => [...prev, messageData]);
+      }
+
+      setAttachments([]);
+    } else {
+      const messageData = {
+        ticketId: ticket.ticketId,
+        content: input.trim(),
         senderType: "support",
-        url: URL.createObjectURL(file),
-      }));
+        timestamp: new Date().toISOString(),
+      };
+
+      socket.emit("ticket_message", messageData);
+      // setMessages((prev) => [...prev, messageData]);
     }
 
-    socket.emit("ticket_message", messageData);
     setInput("");
-    setMessages((prev) => [...prev, messageData]);
   };
 
   const handleFileUpload = (e) => {
-    const files = Array.from(e.target.files || []).filter((file) => file.size <= 5 * 1024 * 1024);
-    setAttachments((prev) => [...prev, ...files]);
+    const files = Array.from(e.target.files || [])
+      .filter((file) => {
+        if (file.size > MAX_FILE_SIZE) {
+          console.warn(`File ${file.name} exceeds size limit of ${MAX_FILE_SIZE / 1024 / 1024}MB`);
+          return false;
+        }
+        if (!ALLOWED_FILE_TYPES[file.type]) {
+          console.warn(`File type ${file.type} not allowed for ${file.name}`);
+          return false;
+        }
+        return true;
+      })
+      .slice(0, MAX_ATTACHMENTS - attachments.length);
+
+    if (files.length > 0) {
+      setAttachments((prev) => [...prev, ...files]);
+    }
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const handleCloseTicket = () => {
