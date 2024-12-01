@@ -4,23 +4,19 @@ const multer = require('multer');
 
 const mailController = require('../controllers/mailController');
 const notificationController = require('../controllers/notificationController');
-const logRequestMiddleware = require('../middleware/logRequestMiddleware');
+const logRestMiddleware = require('../middleware/logRestMiddleware');
 
 const upload = multer();
 
-router.post(
-  '/m/i',
-  upload.single('file'),
-  mailController.getEmails,
-  mailController.createInviteTask,
-  logRequestMiddleware.logRequestMiddleware
-);
-router.post('/m/c', mailController.createEmailTask, logRequestMiddleware.logRequestMiddleware);
-router.post('/m/r', mailController.createResetPasswordTask, logRequestMiddleware.logRequestMiddleware);
+router.use(logRestMiddleware);
 
-router.post('/m/v', mailController.createVerificationTask, logRequestMiddleware.logRequestMiddleware);
+router.post('/m/i', upload.single('file'), mailController.getEmails, mailController.createInviteTask);
+router.post('/m/c', mailController.createEmailTask);
+router.post('/m/r', mailController.createResetPasswordTask);
 
-router.post('/n', notificationController.createNotificationTask, logRequestMiddleware.logRequestMiddleware);
-router.delete('/n', notificationController.deleteNotification, logRequestMiddleware.logRequestMiddleware);
+router.post('/m/v', mailController.createVerificationTask);
+
+router.post('/n', notificationController.createNotificationTask);
+router.delete('/n', notificationController.deleteNotification);
 
 module.exports = router;

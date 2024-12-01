@@ -161,6 +161,10 @@ async function handleMessage(io, socket, message) {
 
 async function notifySupportMember(io, socket, message) {
   try {
+    const chat = await model.getChatById(message.chatId);
+    if (chat.support_id) {
+      return;
+    }
     // update chat status
     await model.updateChatStatus(message.chatId, chat_status.pending_support);
 
@@ -202,8 +206,6 @@ async function suggestTicketCreation(io, socket, message) {
     // Listen for user's response to ticket suggestion
     const handleTicketResponse = async (response) => {
       if (response.content.toLowerCase() === 'yes') {
-        console.log('User response: ', response);
-
         // Clear the previous content
         await ticketCore.handleTicketCreation(io, socket, message);
       } else {
@@ -389,17 +391,6 @@ async function handleDisconnection(io, socket) {
       const user_id = parseInt(socket.userId);
       await model.disconnectSupport(user_id);
       console.log('Support Disconnected');
-    } else if (socket.userType === 'user') {
-      const user_id = parseInt(socket.userId);
-      const chat = await model.getChatByUserId(user_id);
-      console.log('Chat: ', chat);
-
-      if (chat) {
-        await model.updateChatStatus(chat.chat_id, chat_status.closed);
-        console.log('Chat Closed');
-      } else {
-        throw new Error('No chat found for user');
-      }
     } else {
       const chat = await model.getChatByUserId(socket.userId);
       console.log('Chat: ', chat);

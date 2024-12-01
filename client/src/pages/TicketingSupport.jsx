@@ -147,8 +147,6 @@ const TicketingSupport = ({ token }) => {
         priority: ticket.priority?.toUpperCase() || "MEDIUM",
       }));
 
-      console.log(formattedTickets);
-
       setTickets(formattedTickets);
       setIsLoading(false);
     });
@@ -213,8 +211,10 @@ const TicketingSupport = ({ token }) => {
   };
 
   const handleViewDetails = (ticket) => {
-    setSelectedTicket(ticket);
-    setShowTicketModal(true);
+    if (ticket.status !== "ticket_in_progress") {
+      setSelectedTicket(ticket);
+      setShowTicketModal(true);
+    }
   };
 
   const handleCloseModal = () => {
