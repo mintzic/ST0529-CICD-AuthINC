@@ -60,9 +60,9 @@ const Message = ({ message, formattedTimestamp }) => {
         {message.file && (
           <FileAttachmentDisplay attachment={message.file} isSupport={message.senderType === "support"} />
         )}
-        <span className={`text-xs ${message.senderType !== "support" ? "text-blue-100" : "text-gray-500"} mt-1 block`}>
-          {new Date(message.timestamp).toLocaleTimeString()}
-        </span>
+        <span
+          className={`text-xs ${message.senderType !== "support" ? "text-blue-100" : "text-gray-500"} mt-1 block`}
+        ></span>
         <span className="text-[10px] opacity-70 mt-1 block">{getFormattedTime(message.timestamp)}</span>
       </div>
     </div>
@@ -196,7 +196,8 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
   };
 
   const handleCloseTicket = () => {
-    socket.emit("ticket_closed", ticket.ticketId);
+    socket.emit("close_ticket", ticket.ticketId);
+    onClose();
   };
 
   useEffect(() => {
@@ -238,8 +239,8 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
             </div>
 
             <div className="space-y-1">
-              <p className="text-sm text-gray-600">Ticket ID: {ticketDetails.ticketId}</p>
-              <p className="text-sm text-gray-600">Created: {new Date(ticketDetails.created_at).toLocaleString()}</p>
+              <p className="text-sm text-gray-600">Ticket ID: {ticketDetails.ticketNumber}</p>
+              <p className="text-sm text-gray-600">Created: {new Date(ticketDetails.createdAt).toLocaleString()}</p>
             </div>
 
             {ticketDetails.status !== "ticket_resolved" && (
@@ -311,6 +312,7 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
                 onChange={handleFileUpload}
                 multiple
                 accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
+                disabled={ticket.status === "ticket_resolved"}
               />
               <Paperclip className="h-5 w-5 text-gray-400 hover:text-gray-600" />
             </label>
@@ -320,6 +322,7 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
               placeholder="Type a message..."
+              disabled={ticket.status === "ticket_resolved"}
               className="flex-1 rounded-lg"
             />
             <button

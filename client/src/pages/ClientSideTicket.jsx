@@ -186,7 +186,7 @@ const ClientSupportDashboard = ({ token }) => {
 
   const handleSendMessage = async () => {
     if (!input.trim() && attachments.length === 0) return;
-    if (!selectedTicket || selectedTicket.status === "ticket_resolved") return;
+    if (!selectedTicket || selectedTicket.status === "ticket_closed") return;
 
     if (attachments.length > 0) {
       for (const file of attachments) {
