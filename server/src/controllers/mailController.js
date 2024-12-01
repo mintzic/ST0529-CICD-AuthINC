@@ -201,6 +201,24 @@ module.exports.sendAlert = async (email, payload, callback) => {
   transporter.sendMail(mailOptions, callback);
 };
 
+module.exports.sendCustomEmail = async (email, template, subject, callback) => {
+  try {
+    console.log(email, template, subject);
+
+    const mailOptions = {
+      from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
+      to: email,
+      subject: subject,
+      text: 'Please view this email with an HTML email client',
+      html: template,
+    };
+
+    transporter.sendMail(mailOptions, callback);
+  } catch (error) {
+    console.error('Error sending custom email:', error);
+  }
+};
+
 module.exports.sendEmail = async (email, payload, callback) => {
   const mailOptions = {
     from: `"${payload.from}" <${process.env.EMAIL_DOMAIN}>`,

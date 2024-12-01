@@ -1,28 +1,33 @@
-import React, { useState, useEffect } from 'react';
-import { Search, Plus } from 'lucide-react';
-import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from "react";
+import { Search, Plus } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { useNavigate } from "react-router-dom";
 
-import axios from 'axios';
+import axios from "axios";
 
 const TemplateGallery = () => {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [showEmailDialog, setShowEmailDialog] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState(null);
-  const [recipientEmail, setRecipientEmail] = useState('');
-  const [emailSubject, setEmailSubject] = useState('');
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const [emailSubject, setEmailSubject] = useState("");
   const [userTemplates, setUserTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const suggestedSearches = [
-    'Business', 'Cards', 'Flyers', 'Letters',
-    'Education', 'Resumes and Cover Letters', 'Holiday'
+    "Business",
+    "Cards",
+    "Flyers",
+    "Letters",
+    "Education",
+    "Resumes and Cover Letters",
+    "Holiday",
   ];
 
   useEffect(() => {
@@ -30,16 +35,16 @@ const TemplateGallery = () => {
       try {
         setLoading(true);
         setError(null);
-        const response = await axios.get('http://localhost:3000/api/email/templates', {
+        const response = await axios.get("http://localhost:3000/api/m/templates", {
           params: {
             userId: 1,
-            siteId: 1
-          }
+            siteId: 1,
+          },
         });
         setUserTemplates(response.data);
       } catch (error) {
-        console.error('Error fetching templates:', error);
-        setError('Failed to load templates. Please try again later.');
+        console.error("Error fetching templates:", error);
+        setError("Failed to load templates. Please try again later.");
       } finally {
         setLoading(false);
       }
@@ -49,7 +54,7 @@ const TemplateGallery = () => {
   }, []);
 
   const handleCreateNew = () => {
-    handleTemplateClick({ id: 'blank', title: 'Blank document' });
+    handleTemplateClick({ id: "blank", title: "Blank document" });
   };
 
   const handleTemplateClick = (template) => {
@@ -60,17 +65,17 @@ const TemplateGallery = () => {
   const handleEmailSubmit = (e) => {
     e.preventDefault();
     if (recipientEmail && emailSubject) {
-      navigate('/e', {
+      navigate("/e", {
         state: {
           template: selectedTemplate,
           recipientEmail,
-          emailSubject
-        }
+          emailSubject,
+        },
       });
       setShowEmailDialog(false);
       setSelectedTemplate(null);
-      setRecipientEmail('');
-      setEmailSubject('');
+      setRecipientEmail("");
+      setEmailSubject("");
     }
   };
 
@@ -84,7 +89,7 @@ const TemplateGallery = () => {
 
             {/* Create New Template Card */}
             <div className="grid grid-cols-2 gap-6">
-              <Card 
+              <Card
                 onClick={handleCreateNew}
                 className="group cursor-pointer bg-white hover:shadow-md transition-shadow border-2 border-dashed border-gray-200"
               >
@@ -107,7 +112,7 @@ const TemplateGallery = () => {
                   className="pl-10 w-full bg-white border-gray-300"
                 />
               </div>
-              
+
               <div className="flex flex-wrap gap-2 items-center">
                 <span className="text-sm text-gray-500">Suggested searches:</span>
                 {suggestedSearches.map((search) => (
@@ -126,7 +131,7 @@ const TemplateGallery = () => {
           {/* Right Side - User Templates */}
           <div className="w-1/2 space-y-6">
             <h2 className="text-xl font-semibold text-gray-900">Your Templates</h2>
-            
+
             {loading ? (
               <div className="flex items-center justify-center h-40">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
@@ -134,17 +139,14 @@ const TemplateGallery = () => {
             ) : error ? (
               <div className="text-center py-8 bg-white rounded-lg border-2 border-red-100">
                 <p className="text-red-500">{error}</p>
-                <button
-                  onClick={() => window.location.reload()}
-                  className="mt-2 text-blue-600 hover:underline text-sm"
-                >
+                <button onClick={() => window.location.reload()} className="mt-2 text-blue-600 hover:underline text-sm">
                   Try again
                 </button>
               </div>
             ) : userTemplates.length > 0 ? (
               <div className="grid grid-cols-2 gap-4">
                 {userTemplates.map((template) => (
-                  <Card 
+                  <Card
                     key={template.template_id}
                     onClick={() => handleTemplateClick(template)}
                     className="cursor-pointer hover:shadow-md transition-shadow"
@@ -161,10 +163,7 @@ const TemplateGallery = () => {
             ) : (
               <div className="text-center py-8 bg-white rounded-lg border-2 border-dashed border-gray-200">
                 <p className="text-gray-500">No templates yet</p>
-                <button
-                  onClick={handleCreateNew}
-                  className="mt-2 text-blue-600 hover:underline text-sm"
-                >
+                <button onClick={handleCreateNew} className="mt-2 text-blue-600 hover:underline text-sm">
                   Create your first template
                 </button>
               </div>
@@ -205,9 +204,7 @@ const TemplateGallery = () => {
               <Button type="button" variant="secondary" onClick={() => setShowEmailDialog(false)}>
                 Cancel
               </Button>
-              <Button type="submit">
-                Continue to Editor
-              </Button>
+              <Button type="submit">Continue to Editor</Button>
             </DialogFooter>
           </form>
         </DialogContent>
