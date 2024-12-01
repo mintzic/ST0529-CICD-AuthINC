@@ -7,7 +7,7 @@ const jwtMiddleware = require('../middleware/jwtMiddleware');
 // File routes
 router.post('/upload', jwtMiddleware.verifyToken, uploadMiddleware.upload, ticketController.handleFileUpload);
 
-router.get('/files/:filename', jwtMiddleware.verifyToken, ticketController.getTicketFile);
+router.get('/files/:filename', ticketController.getTicketFile);
 
 // Ticket routes
 router.post('/', jwtMiddleware.verifyToken, ticketController.createTicket);
