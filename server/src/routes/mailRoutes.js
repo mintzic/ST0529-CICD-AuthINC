@@ -34,24 +34,24 @@ router.get('/test', (req, res) => {
 });
 
 // Create a new template
-router.post('/templates', templateController.createTemplate);
+router.post('/templates',  jwtMiddleware.verifyToken, templateController.createTemplate);
 
 // Get all templates for a user and site
-router.get('/templates', templateController.getTemplates);
+router.get('/templates',  jwtMiddleware.verifyToken, templateController.getTemplates);
 
 // Get public templates
-router.get('/templates/public', templateController.getPublicTemplates);
+router.get('/templates/public',  jwtMiddleware.verifyToken, templateController.getPublicTemplates);
 
 // Update template
-router.put('/templates/:templateId', templateController.updateTemplate);
+router.put('/templates/:templateId',  jwtMiddleware.verifyToken, templateController.updateTemplate);
 
 // Delete template
-router.delete('/templates/:templateId', templateController.deleteTemplate);
+router.delete('/templates/:templateId',  jwtMiddleware.verifyToken, templateController.deleteTemplate);
 router.post('/send', mailController.sendCustomEmail);
 
 router.post(
   '/sendC',
-  // jwtMiddleware.verifyToken,
+  jwtMiddleware.verifyToken,
   // siteMiddleware.getSiteIdBySiteApiKey,
   templateController.createCustomEmailTask
   // logRequestMiddleware.logRequestMiddleware
