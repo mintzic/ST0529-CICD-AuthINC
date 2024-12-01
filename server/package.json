@@ -8,7 +8,6 @@
     "build": "prisma generate",
     "eslint": "eslint .",
     "format": "prettier --write .",
-    // "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage"
   },
