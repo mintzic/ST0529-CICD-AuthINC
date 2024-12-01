@@ -13,6 +13,14 @@ const EmailDesigner = () => {
   const navigate = useNavigate();
   const { template, recipientEmail, emailSubject } = location.state || {};
 
+
+  useEffect(() => {
+    if (!recipientEmail) {
+      console.log('No recipient email found, redirecting to templates');
+      navigate('/template');
+    }
+  }, [recipientEmail, navigate]);
+
   const [history, dispatch] = useReducer(historyReducer, {
     past: [],
     present: [],
@@ -29,6 +37,7 @@ const EmailDesigner = () => {
   const [templateName, setTemplateName] = useState(template?.title || "");
 
   useEffect(() => {
+    
     // Test GitHub connection when component mounts
     const testGitHubConnection = async () => {
       try {
