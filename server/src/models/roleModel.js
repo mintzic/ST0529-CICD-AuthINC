@@ -40,9 +40,13 @@ const validateId = (id, fieldName) => {
  * @returns {boolean} Whether the role has admin privileges
  */
 const hasAdminPrivileges = (roleName) => {
+  console.log(roleName);
   if (!roleName) return false;
   const lowercaseRole = roleName.toLowerCase();
-  return Object.values(ADMIN_KEYWORDS).some((keyword) => lowercaseRole.includes(keyword));
+  const adminPrivileges = Object.values(ADMIN_KEYWORDS).some((keyword) => lowercaseRole.includes(keyword));
+  console.log(adminPrivileges);
+
+  return adminPrivileges;
 };
 
 /**

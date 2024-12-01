@@ -73,7 +73,7 @@ model um_chat {
   support_id                          Int?
   status_id                           Int
   created_at                          DateTime          @default(now())
-  updated_at                          DateTime
+  updated_at                          DateTime          @updatedAt
   deleted_at                          DateTime?
   socket_id                           String?
   um_site                             um_site?          @relation(fields: [site_id], references: [site_id], onDelete: Cascade)
