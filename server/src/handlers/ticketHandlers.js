@@ -70,14 +70,32 @@ async function handleTicketMessage(io, socket, message) {
       throw new Error('Message must contain content or file');
     }
 
-    const ticketMessage = await model.addTicketMessage({
+    const newMessage = {
       ticketId: message.ticketId,
       content: message.content || '',
       senderId: socket.userId,
       senderType: socket.userType,
-    });
+    };
+    if (message.file) {
+      const file = await handleSocketFileUpload(message.file);
+      newMessage['file'] = {
+        name: file.filename,
+        type: file.mimetype,
+        size: file.size,
+        path: file.path,
+        metaData: {
+          uniqueName: file.filename,
+          originalName: file.originalname,
+          author: socket.handshake.address,
+        },
+      };
+    }
 
-    socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
+    console.log(newMessage);
+
+    const ticketMessage = await model.addTicketMessage(newMessage);
+
+    io.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
