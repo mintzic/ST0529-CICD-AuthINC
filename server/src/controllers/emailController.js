@@ -1,5 +1,19 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const nodemailer = require('nodemailer');
+const validator = require('validator');
+require('dotenv').config();
+const taskModel = require('../models/tasks');
+
+const transporter = nodemailer.createTransport({
+  host: process.env.EMAIL_HOST,
+  port: process.env.EMAIL_PORT,
+  secure: false, // True for 465, false for other ports
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
 
 const emailController = {
   async createTemplate(req, res) {
@@ -102,6 +116,64 @@ const emailController = {
     } catch (error) {
       console.error('Error deleting template:', error);
       res.status(500).json({ error: 'Failed to delete template' });
+    }
+  },
+
+  async createCustomEmailTask(req, res, next) {
+    if (res.locals.error) {
+      return next();
+    }
+  
+    try {
+      const { user_id, site_id, template } = req.body || res.locals;
+      const { subject , email } = req.body;
+  
+      if (email) {
+        if (!validator.isEmail(email)) {
+          res.locals.error = [400, 'Invalid email address', 'Invalid email address'];
+          return next();
+        }
+      }
+  
+      const data = {
+        taskName: 'sendCustomTask',
+        tableName: user_id ? 'um_user' : null,
+        pkName: user_id ? 'user_id' : null,
+        payload: { data: [email],siteId: site_id, template: template, content: subject },
+        priority: 'High',
+        taskByUser: parseInt(user_id) || null,
+        siteId: parseInt(site_id) || null,
+      };
+  
+      await taskModel.createTaskModel(...Object.values(data));
+      res.status(201).json({ message: 'Custom Email Task created successfully' });
+      // res.locals.success = 'Custom Email Task created successfully';
+      // next();
+    } catch (error) {
+
+      res.status(500).json({ error: 'Failed to create Custom Email Task' });
+      // res.locals.error = [500, 'Error creating Custom Email Task', error];
+      // next();
+    }
+  },
+
+
+
+
+  async sendCustomEmail(email,template,subject,callback) {
+    try {
+      const mailOptions = {
+        from: `"AuthINC 🍃" <${process.env.EMAIL_DOMAIN}>`,
+        to: email,
+        subject: subject,
+        text: 'Please view this email with an HTML email client',
+        html: template
+      };
+
+
+      await transporter.sendMail(mailOptions);
+    } catch (error) {
+      console.error('Error sending custom email:', error);
     }
   }
 };

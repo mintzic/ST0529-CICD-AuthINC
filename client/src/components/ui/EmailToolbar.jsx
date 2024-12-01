@@ -10,7 +10,7 @@ const EmailToolbar = ({
   onSave,
   onExport,
   onPreview,
-  onContinue,
+  onSendEmail,
   isPublic,
   onVisibilityChange,
   canUndo,
@@ -77,11 +77,20 @@ const EmailToolbar = ({
         <Button 
           variant="primary" 
           size="sm" 
-          onClick={onContinue}
+          onClick={onSendEmail}
           disabled={!templateName.trim()}
-          title={!templateName.trim() ? 'Please enter a template name' : 'Continue'}
+          title={!templateName.trim() ? 'Please enter a template name' : 'Send'}
         >
-          Continue
+          Send
+        </Button>
+        <Button 
+          variant="default" 
+          size="sm" 
+          onClick={onSave}
+          disabled={!templateName.trim()}
+          title={!templateName.trim() ? 'Please enter a template name' : 'Save to GitHub'}
+        >
+          Save
         </Button>
         <div className="flex items-center border rounded p-1 bg-gray-50">
           <Button 

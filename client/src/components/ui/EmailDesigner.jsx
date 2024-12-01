@@ -1,4 +1,5 @@
 import React, { useState, useReducer, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import EmailToolbox from './EmailToolbox';
 import EmailCanvas from './EmailCanvas';
 import EmailProperties from './EmailProperties';
@@ -8,6 +9,10 @@ import { historyReducer } from '../history';
 import { githubService } from '@/services/githubService';
 
 const EmailDesigner = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { template, recipientEmail, emailSubject } = location.state || {};
+
   const [history, dispatch] = useReducer(historyReducer, {
     past: [],
     present: [],
@@ -21,7 +26,7 @@ const EmailDesigner = () => {
   const [backgroundColor, setBackgroundColor] = useState('#FFFFFF');
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
-  const [templateName, setTemplateName] = useState('');
+  const [templateName, setTemplateName] = useState(template?.title || '');
 
   useEffect(() => {
     // Test GitHub connection when component mounts
@@ -89,15 +94,85 @@ const EmailDesigner = () => {
     }
   };
 
-  const handleSave = () => {
-    const template = {
-      elements: history.present,
-      id: Date.now(),
-      name: `Template ${Date.now()}`
-    };
-    
-    const savedTemplates = JSON.parse(localStorage.getItem('emailTemplates') || '[]');
-    localStorage.setItem('emailTemplates', JSON.stringify([...savedTemplates, template]));
+  const handleSave = async () => {
+    try {
+      if (!templateName.trim()) {
+        alert('Please enter a template name');
+        return;
+      }
+
+      const html = generateTemplateHtml();
+      const fileName = templateName.trim().replace(/\s+/g, '_').toLowerCase();
+
+      // Save to appropriate GitHub repository based on visibility
+      await githubService.saveTemplate(fileName, html, isPublic);
+
+      // Save to database
+      const response = await fetch('http://localhost:3000/api/email/templates', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          userId: 1,
+          siteId: 1,
+          template_url: `templates/${fileName}.html`,
+          template_name: templateName.trim(),
+          visibility: isPublic
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to save template to database');
+      }
+
+      const data = await response.json();
+      console.log('Template saved:', data);
+      alert(`Template saved successfully to ${isPublic ? 'public' : 'private'} repository!`);
+    } catch (error) {
+      console.error('Error saving template:', error);
+      alert(`Failed to save template: ${error.message}`);
+    }
+  };
+
+  const handleSendEmail = async () => {
+    try {
+      if (!templateName.trim()) {
+        alert('Please enter a template name');
+        return;
+      }
+
+      const html = generateTemplateHtml();
+      const fileName = templateName.trim().replace(/\s+/g, '_').toLowerCase();
+
+      // Save to appropriate GitHub repository based on visibility
+      await githubService.saveTemplate(fileName, html, isPublic);
+
+      // Send email
+      const response = await fetch('http://localhost:3000/api/email/sendC', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: recipientEmail,
+          subject: emailSubject,
+          template: html
+        })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to send email');
+      }
+
+      alert('Email sent successfully!');
+      navigate('/templates');
+    } catch (error) {
+      console.error('Error sending email:', error);
+      alert(`Failed to send email: ${error.message}`);
+    }
   };
 
   const handleExport = () => {
@@ -114,7 +189,7 @@ const EmailDesigner = () => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${templateName.trim()}.html`; // Use template name for file
+    a.download = `${templateName.trim()}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -193,48 +268,6 @@ const EmailDesigner = () => {
     `;
   };
 
-  const handleContinue = async () => {
-    try {
-      if (!templateName.trim()) {
-        alert('Please enter a template name');
-        return;
-      }
-
-      const html = generateTemplateHtml();
-      const fileName = templateName.trim().replace(/\s+/g, '_').toLowerCase();
-
-      // Save to appropriate GitHub repository based on visibility
-      await githubService.saveTemplate(fileName, html, isPublic);
-
-      // Save to database
-      const response = await fetch('/api/email/templates', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          userId: 1,
-          siteId: 1,
-          template_url: `templates/${fileName}.html`,
-          template_name: templateName.trim(),
-          visibility: isPublic
-        })
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to save template to database');
-      }
-
-      const data = await response.json();
-      console.log('Template saved:', data);
-      alert(`Template saved successfully to ${isPublic ? 'public' : 'private'} repository!`);
-    } catch (error) {
-      console.error('Error saving template:', error);
-      alert(`Failed to save template: ${error.message}`);
-    }
-  };
-
   return (
     <div className="flex flex-col h-screen">
       <EmailToolbar
@@ -243,7 +276,7 @@ const EmailDesigner = () => {
         onSave={handleSave}
         onExport={handleExport}
         onPreview={() => setIsPreviewOpen(true)}
-        onContinue={handleContinue}
+        onSendEmail={handleSendEmail}
         canUndo={history.past.length > 0}
         canRedo={history.future.length > 0}
         gridEnabled={gridEnabled}
