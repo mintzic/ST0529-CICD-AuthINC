@@ -391,17 +391,6 @@ async function handleDisconnection(io, socket) {
       const user_id = parseInt(socket.userId);
       await model.disconnectSupport(user_id);
       console.log('Support Disconnected');
-    } else if (socket.userType === 'user') {
-      const user_id = parseInt(socket.userId);
-      const chat = await model.getChatByUserId(user_id);
-      console.log('Chat: ', chat);
-
-      if (chat) {
-        await model.updateChatStatus(chat.chat_id, chat_status.closed);
-        console.log('Chat Closed');
-      } else {
-        throw new Error('No chat found for user');
-      }
     } else {
       const chat = await model.getChatByUserId(socket.userId);
       console.log('Chat: ', chat);
