@@ -5,14 +5,15 @@ function messagePlaceholder(message) {
     senderType: message.sender_type,
     contentId: message.message_id,
     content: message.content,
-    senderId: message.sender_id,
-    timestamp: new Date().toISOString(),
+    senderId: message.sender_id || message.socket_id,
+    timestamp: message.created_at || new Date().toISOString(),
     ...(message.um_ticket_asset && {
       file: {
-        uri: `/assets/${message.um_ticket_asset.asset_id}`,
-        name: message.um_ticket_asset.file_name,
+        name: message.um_ticket_asset.metadata.originalName,
         type: message.um_ticket_asset.file_type,
         size: message.um_ticket_asset.file_size,
+        path: message.um_ticket_asset.file_path,
+        metadata: message.um_ticket_asset.metadata,
       },
     }),
   };

@@ -1,7 +1,7 @@
 const model = require('../models/ticketModel');
+const { handleSocketFileUpload, cleanupOnError } = require('../middleware/uploadMiddleware');
 const { ticket_status, socket_rooms, socket_events } = require('../lib/ws_events');
 const { messagePlaceholder, ticketPlaceholder } = require('../lib/ws_helpers');
-const messageStore = require('../shared/messageStore');
 
 // handle connection
 async function handleConnection(io, socket) {
@@ -27,7 +27,6 @@ async function handleConnection(io, socket) {
 async function supportTicketInit(io, socket) {
   try {
     socket.join(socket_rooms.support);
-    socket.join(`${socket_rooms.support}:${socket.userId}`);
 
     const activeTickets = await model.getActiveSupportTickets(parseInt(socket.userId));
     socket.emit(
@@ -67,31 +66,36 @@ async function handleTicketMessage(io, socket, message) {
   try {
     console.log('Ticket message:', message);
 
-    if (!message.content || !message.ticketId) {
-      throw new Error('Invalid message format');
+    if (!message.ticketId && (!message.content || !message.file)) {
+      throw new Error('Message must contain content or file');
     }
 
-    let ticketMessage;
-    if (message.content !== 'file') {
-      ticketMessage = await model.addTicketMessage({
-        ticketId: message.ticketId,
-        content: message.content,
-        senderId: socket.userId,
-        senderType: socket.userType,
-      });
-    } else if (message.content === 'file') {
-      ticketMessage = await model.addTicketMessage({
-        ticketId: message.ticketId,
-        content: message.content,
-        senderId: socket.userId,
-        senderType: socket.userType,
-      });
-
-      messageStore.setCurrentMessageId(ticketMessage.message_id);
-      new Promise((r) => setTimeout(r, 3000));
-      ticketMessage = await model.getTicketMessageById(ticketMessage.message_id);
+    const newMessage = {
+      ticketId: message.ticketId,
+      content: message.content || '',
+      senderId: socket.userId,
+      senderType: socket.userType,
+    };
+    if (message.file) {
+      const file = await handleSocketFileUpload(message.file);
+      newMessage['file'] = {
+        name: file.filename,
+        type: file.mimetype,
+        size: file.size,
+        path: file.path,
+        metaData: {
+          uniqueName: file.filename,
+          originalName: file.originalname,
+          author: socket.handshake.address,
+        },
+      };
     }
-    socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
+
+    console.log(newMessage);
+
+    const ticketMessage = await model.addTicketMessage(newMessage);
+
+    io.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
@@ -132,9 +136,9 @@ async function handleAssignTicket(io, socket, ticketId) {
 
     if (!ticket.assigned_to) {
       await model.assignSupportToTicket(ticket_id, user_id);
-
-      socket.join(`${socket_rooms.ticket}:${ticket_id}`);
     }
+
+    socket.join(`${socket_rooms.ticket}:${ticket_id}`);
 
     const ticketHistory = await model.getTicketMessageHistory(ticket_id);
     socket.emit(
@@ -174,6 +178,8 @@ async function handleSelectTicket(io, socket, ticketId) {
       socket_events.ticket_history,
       ticketHistory.map((msg) => messagePlaceholder(msg))
     );
+
+    console.log('Socket Id:', socket.userId, 'Rooms:', socket.rooms);
   } catch (error) {
     console.error('Select ticket error:', error);
     socket.emit(socket_events.error, {
