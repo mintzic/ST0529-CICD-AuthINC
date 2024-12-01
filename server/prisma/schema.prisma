@@ -755,7 +755,7 @@ model um_ticket {
   socket_id                              String?
   assigned_to                            Int?
   created_at                             DateTime            @default(now())
-  updated_at                             DateTime
+  updated_at                             DateTime            @updatedAt
   resolved_at                            DateTime?
   um_user_um_ticket_assigned_toToum_user um_user?            @relation("um_ticket_assigned_toToum_user", fields: [assigned_to], references: [user_id])
   um_status                              um_status           @relation(fields: [status_id], references: [status_id])
@@ -772,7 +772,7 @@ model um_ticket_asset {
   file_name         String
   file_type         String
   file_size         Int
-  uploaded_at       DateTime          @updatedAt
+  uploaded_at       DateTime          @default(now()) @updatedAt
   metadata          Json
   path              String
   um_ticket_message um_ticket_message @relation(fields: [message_id], references: [message_id], onDelete: Cascade)
