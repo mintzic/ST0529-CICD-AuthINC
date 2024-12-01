@@ -2,8 +2,6 @@ import React, { useState } from "react";
 import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Home from "./pages/Home.jsx";
-// import TicketingSupport from "./pages/TicketingSupport.jsx";
-import TicketDetails from "./pages/TicketDetails.jsx";
 import SupportDashboard from "./pages/SupportDashboard.jsx";
 import ActivityPage from "./pages/ActivityPage.jsx"; // Add this import
 import AdminPage from "./pages/AdminPage.jsx";
