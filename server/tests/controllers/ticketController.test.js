@@ -1,3 +1,4 @@
+const { describe, beforeEach, test, expect } = require('@jest/globals');
 const ticketController = require('../../src/controllers/ticketController');
 const ticketModel = require('../../src/models/ticketModel');
 const { ticket_status } = require('../../src/lib/ws_events');
@@ -34,12 +35,14 @@ describe('Ticket Controller Tests', () => {
 
       await ticketController.createTicket(mockReq, mockRes);
 
-      expect(ticketModel.createTicket).toHaveBeenCalledWith(expect.objectContaining({
-        title: 'Test',
-        description: 'Test Description',
-        priority: 'HIGH',
-        userId: 1,
-      }));
+      expect(ticketModel.createTicket).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Test',
+          description: 'Test Description',
+          priority: 'HIGH',
+          userId: 1,
+        })
+      );
       expect(mockRes.status).toHaveBeenCalledWith(201);
       expect(mockRes.json).toHaveBeenCalledWith(mockTicket);
     });
