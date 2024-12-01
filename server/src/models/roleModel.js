@@ -1,47 +1,108 @@
 const prisma = require('./prisma');
 
-module.exports.getRolePermissionByUserId = async (user_id, site_id) => {
+// Role keywords to check for admin privileges
+const ADMIN_KEYWORDS = Object.freeze({
+  ADMIN: 'admin',
+  OWNER: 'owner',
+  SUPER: 'super',
+  MANAGER: 'manager',
+});
+
+/**
+ * Custom error class for role-related errors
+ */
+class RoleError extends Error {
+  constructor(message, code = 'ROLE_ERROR') {
+    super(message);
+    this.name = 'RoleError';
+    this.code = code;
+  }
+}
+
+/**
+ * Validates and parses ID inputs
+ * @param {string|number} id - The ID to validate
+ * @param {string} fieldName - Name of the field for error messages
+ * @returns {number} Parsed ID
+ * @throws {RoleError} If ID is invalid
+ */
+const validateId = (id, fieldName) => {
+  const parsedId = parseInt(id);
+  if (isNaN(parsedId) || parsedId <= 0) {
+    throw new RoleError(`Invalid ${fieldName}: ${id}`, 'INVALID_ID');
+  }
+  return parsedId;
+};
+
+/**
+ * Checks if a role name contains any administrative keywords
+ * @param {string} roleName - The role name to check
+ * @returns {boolean} Whether the role has admin privileges
+ */
+const hasAdminPrivileges = (roleName) => {
+  if (!roleName) return false;
+  const lowercaseRole = roleName.toLowerCase();
+  return Object.values(ADMIN_KEYWORDS).some((keyword) => lowercaseRole.includes(keyword));
+};
+
+/**
+ * Checks if a user has admin permissions for a site
+ * @param {string|number} userId - User ID to check
+ * @param {string|number} [siteId] - Optional site ID to check permissions for
+ * @returns {Promise<boolean>} Whether user has admin permissions
+ * @throws {RoleError} If there's an error checking permissions
+ */
+const getRolePermissionByUserId = async (userId, siteId = null) => {
   try {
-    const getRolePermission = await prisma.um_user_site_role_permission.findFirst({
+    const parsedUserId = validateId(userId, 'user_id');
+    const parsedSiteId = siteId ? validateId(siteId, 'site_id') : undefined;
+
+    const rolePermission = await prisma.um_user_site_role_permission.findFirst({
       where: {
-        user_id: parseInt(user_id),
-        site_id: site_id ? site_id : undefined,
+        user_id: parsedUserId,
+        site_id: parsedSiteId,
       },
       include: {
-        um_role_permission: true,
+        um_role_permission: {
+          include: {
+            um_role: true,
+          },
+        },
       },
     });
 
-    if (!getRolePermission) {
+    if (!rolePermission?.um_role_permission?.um_role?.role_name) {
       return false;
     }
 
-    const isAdmin = await prisma.um_role.findFirst({
-      where: {
-        role_id: getRolePermission.um_role_permission.role_id,
-      },
-    });
-
-    if (!isAdmin) {
-      return false;
-    }
-
-    return ['User_SuperAdmin', 'User_SiteOwner', 'User_SiteAdmin', 'User_SiteManager'].some((role) =>
-      isAdmin.role_name.includes(role)
-    );
+    return hasAdminPrivileges(rolePermission.um_role_permission.um_role.role_name);
   } catch (error) {
-    console.error('Error getting user role:', error);
-    throw error;
+    if (error instanceof RoleError) {
+      throw error;
+    }
+    throw new RoleError(`Error checking role permissions: ${error.message}`, 'PERMISSION_CHECK_ERROR');
   }
 };
 
-module.exports.getUserRolePermissionByUserId = async (data) => {
-  const { site_id, user_id } = data;
+/**
+ * Gets a user's role permission details for a specific site
+ * @param {{site_id: string|number, user_id: string|number}} data - Input data
+ * @returns {Promise<{user_site_role_permission_id: number, role_permission_id: number}|null>}
+ * @throws {RoleError} If there's an error fetching role permissions
+ */
+const getUserRolePermissionByUserId = async (data) => {
   try {
-    const getRolePermission = await prisma.um_user_site_role_permission.findFirst({
+    if (!data?.site_id || !data?.user_id) {
+      throw new RoleError('Missing required parameters: site_id and user_id', 'MISSING_PARAMS');
+    }
+
+    const parsedUserId = validateId(data.user_id, 'user_id');
+    const parsedSiteId = validateId(data.site_id, 'site_id');
+
+    const rolePermission = await prisma.um_user_site_role_permission.findFirst({
       where: {
-        user_id: parseInt(user_id),
-        site_id: parseInt(site_id),
+        user_id: parsedUserId,
+        site_id: parsedSiteId,
       },
       select: {
         user_site_role_permission_id: true,
@@ -49,13 +110,20 @@ module.exports.getUserRolePermissionByUserId = async (data) => {
       },
     });
 
-    if (!getRolePermission) {
-      return null;
-    }
-
-    return getRolePermission;
+    return rolePermission || null;
   } catch (error) {
-    console.error('Error getting user role:', error);
-    throw error;
+    if (error instanceof RoleError) {
+      throw error;
+    }
+    throw new RoleError(`Error fetching role permissions: ${error.message}`, 'FETCH_PERMISSION_ERROR');
   }
+};
+
+module.exports = {
+  getRolePermissionByUserId,
+  getUserRolePermissionByUserId,
+  ADMIN_KEYWORDS,
+  RoleError,
+  // Exported for testing purposes
+  hasAdminPrivileges,
 };

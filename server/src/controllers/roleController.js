@@ -1,122 +1,87 @@
 const roleModel = require('../models/roleModel');
-const logger = require('../logger.js');
 
-module.exports.checkAdmin = async (req, res, next) => {
+/**
+ * Middleware to check if user has admin privileges
+ */
+const checkAdmin = async (req, res, next) => {
   try {
-    console.log('IN CONTROLLER');
-    const user_id = res.locals.user_id;
-    const site_id = req.query.site_id;
-    const result = await roleModel.getRolePermissionByUserId(user_id, site_id);
-    console.log('Result:', result);
-    if (!result) {
-      logger.warning('Request logged', {
-        request_method: req.method,
-        api_requested: req.originalUrl,
-        body: req.body,
-        headers: req.headers,
-        user_ip: req.headers['x-forwarded-for'] || req.ip,
-        user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-        error_message: 'Missing Parameters!',
-        site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-        user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
+    const userId = res.locals.user_id;
+    const siteId = req.query.site_id;
+
+    if (!userId) {
+      return res.status(400).json({
+        message: 'User ID is required',
+        isAdmin: false,
       });
-
-      res.status(404).json({ message: 'User Not Admin', isAdmin: false });
-    } else {
-      next();
     }
+
+    const isAdmin = await roleModel.getRolePermissionByUserId(userId, siteId);
+
+    if (!isAdmin) {
+      return res.status(403).json({
+        message: 'User Not Admin',
+        isAdmin: false,
+      });
+    }
+
+    next();
   } catch (error) {
-    console.error('Error checking super admin:', error);
-
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
+    console.error('Error checking admin:', error);
+    return res.status(500).json({
+      message: 'Internal server error',
+      isAdmin: false,
     });
-
-    return res.status(500).json({ message: 'Internal server error', isAdmin: false });
   }
 };
-module.exports.getResult = async (req, res) => {
-  logger.info('Request logged', {
-    request_method: req.method,
-    api_requested: req.originalUrl,
-    body: req.body,
-    headers: req.headers,
-    user_ip: req.headers['x-forwarded-for'] || req.ip,
-    user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-    error_message: 'UNCHECKED',
-    site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-    user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-  });
 
+/**
+ * Endpoint to get admin status result
+ */
+const getResult = async (req, res) => {
   res.status(200).json({ isAdmin: true });
 };
 
-module.exports.checkSuperAdmin = async (req, res, next) => {
+/**
+ * Middleware to check if user is a super admin
+ */
+const checkSuperAdmin = async (req, res, next) => {
   try {
-    const user_id = res.locals.user_id;
-    const temp_site_id = res.locals.site_id;
+    const userId = res.locals.user_id;
+
+    if (!userId) {
+      return res.status(400).json({
+        message: 'User ID is required',
+      });
+    }
+
     const result = await roleModel.getUserRolePermissionByUserId({
       site_id: 1,
-      user_id,
+      user_id: userId,
     });
 
-    console.log('result:', result);
     if (!result) {
-      logger.warning('Request logged', {
-        request_method: req.method,
-        api_requested: req.originalUrl,
-        body: req.body,
-        headers: req.headers,
-        user_ip: req.headers['x-forwarded-for'] || req.ip,
-        user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-        error_message: 'User Not Found!',
-        site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-        user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
+      return res.status(404).json({
+        message: 'User Not Found',
       });
-
-      return res.status(404).json({ message: 'User Not Found' });
-    } else {
-      if (result.role_permission_id !== 1) {
-        logger.critical('Request logged', {
-          request_method: req.method,
-          api_requested: req.originalUrl,
-          body: req.body,
-          headers: req.headers,
-          user_ip: req.headers['x-forwarded-for'] || req.ip,
-          user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-          error_message: 'Unauthorized Access!',
-          site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-          user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-        });
-
-        return res.status(401).json({ message: 'Unauthorized' });
-      } else {
-        next();
-      }
     }
+
+    if (result.role_permission_id !== 1) {
+      return res.status(403).json({
+        message: 'Unauthorized',
+      });
+    }
+
+    next();
   } catch (error) {
     console.error('Error checking super admin:', error);
-
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
+    return res.status(500).json({
+      message: 'Internal server error',
     });
-
-    return res.status(500).json({ message: 'Internal server error' });
   }
+};
+
+module.exports = {
+  checkAdmin,
+  getResult,
+  checkSuperAdmin,
 };
