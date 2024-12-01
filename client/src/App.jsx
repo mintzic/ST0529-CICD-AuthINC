@@ -16,12 +16,16 @@ function App() {
     "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE3MzE0MzQ2MjcsImV4cCI6MTc2Mjk3MDYyNywiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiI1In0.RXMN5VuoWE_vxNq8IoqIJBDPRWrHMrPWFd7FP7RTKIU"
   );
 
+  const [token1] = useState(
+    "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE3MzEzMjM0OTMsImV4cCI6MTc2Mjg1OTQ5MywiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiIxIiwic2l0ZV9pZCI6IjEifQ.rGUaU67qXzkWpWOukA4MAxCuNe-Xk-XJifJwZr1wbr0"
+  );
+
   return (
     <Router>
       <Routes>
         <Route path="/" element={<Navigate to="/home" />} />
         <Route path="/home" element={<Home />} />
-        <Route path="/sp" element={<SupportDashboard />} />
+        <Route path="/sp" element={<SupportDashboard token={token1} />} />
         <Route path="/activity" element={<ActivityPage />} /> {/* Add this route */}
         <Route path="/admin" element={<AdminPage />} /> {/* Add this route */}
         <Route path="e" element={<EmailPage />} />

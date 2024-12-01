@@ -1,6 +1,7 @@
 require('dotenv').config();
 const jwt = require('jsonwebtoken');
-const checkUserP = require('../lib/check_user_permission');
+const roleModel = require('../models/roleModel');
+const model = require('../models/userSessionModel');
 
 module.exports.authMiddleware = async (socket, next) => {
   try {
@@ -16,15 +17,19 @@ module.exports.authMiddleware = async (socket, next) => {
     try {
       // Verify JWT token
       const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET_KEY);
-      socket.userId = parseInt(decoded.user_id);
-      socket.siteId = parseInt(decoded.site_id);
+      if (decoded.user_id || decoded.site_id) {
+        socket.userId = parseInt(decoded.user_id);
+        socket.siteId = parseInt(decoded.site_id);
+      } else {
+        const userData = await model.findUserSession(token);
+        socket.userId = userData.user_id;
+        socket.siteId = userData.site_id;
+      }
 
       // Check user permissions and set user type
-      // socket.userType = checkUserP(socket.userId, socket.siteId, [], ['superadmin', 'admin'], 'ANY')
-      //   ? 'support'
-      //   : 'user';
+      socket.userType = roleModel.getRolePermissionByUserId(socket.userId, socket.siteId) ? 'support' : 'user';
 
-      socket.userType = socket.userId === 1 ? 'support' : 'user';
+      // socket.userType = socket.userId === 1 ? 'support' : 'user';
     } catch (error) {
       console.error('Token verification failed:', error.message);
       socket.userId = socket.id;

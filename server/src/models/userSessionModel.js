@@ -1,17 +1,16 @@
 const prisma = require('../models/prisma');
 
-module.exports.findUserSession = async (userId, siteId) => {
-  console.log('Finding session with params:', { userId, siteId });
-  const session = await prisma.um_session.findFirst({
+module.exports.findUserSession = async (token) => {
+  try {
+    const session = await prisma.um_session.findFirst({
       where: {
-        user_id: userId,
-        site_id: siteId
-      },
-      include: {
-        um_site: true,
-        um_user: true,
+        refresh_token: token,
       },
     });
-  console.log('Found session:', session);
-  return session;
+
+    return session;
+  } catch (error) {
+    console.error('Error finding session:', error);
+    return null;
+  }
 };
