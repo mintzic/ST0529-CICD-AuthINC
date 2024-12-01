@@ -110,7 +110,8 @@ module.exports.addTicketMessage = async function ({ ticketId, senderId, content,
           file_name: file.name,
           file_type: file.type,
           file_size: file.size,
-          metadata: file.metadata,
+          metadata: file.metaData,
+          path: file.path,
         },
       });
 
