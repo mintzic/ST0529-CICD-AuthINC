@@ -1,9 +1,23 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Email Designer Drag and Export', () => {
+test.describe('Email Export', () => {
     test('should drag text element and export', async ({ page }) => {
-      await page.goto('http://localhost:5173/e');
-  
+      await page.goto('http://localhost:5173/template');
+    
+    // Click create new template
+    await page.locator('text=Create New').click();
+
+    // Fill in recipient email
+    await page.getByPlaceholder('Enter recipient\'s email').fill('cifuasada79@gmail.com');
+
+    // Fill in email subject
+    await page.getByPlaceholder('Enter email subject').fill('Playwright Test');
+
+    // Click continue to editor button
+    await page.getByRole('button', { name: 'Continue to Editor' }).click();
+
+    await expect(page).toHaveURL(/.*\/e/);
+
       // Find the text tool and canvas
       const textTool = page.locator('div').filter({ hasText: /^Text$/ }).first();
       const canvas = page.locator('.bg-white.rounded-lg.shadow.mx-auto');
@@ -20,6 +34,7 @@ test.describe('Email Designer Drag and Export', () => {
       
       // Enter template name
       const nameInput = page.getByPlaceholder('Enter template name *');
+      await page.getByPlaceholder('Enter template name *').clear();
       await nameInput.fill('My Email Template');
   
       // Setup download listener
@@ -34,30 +49,117 @@ test.describe('Email Designer Drag and Export', () => {
     });
   });
 
-test.describe('Email Designer Initial State', () => {
-    test('verify initial designer state', async ({ page }) => {
-      // Navigate to email designer
-      await page.goto('http://localhost:5173/e');
+
+
+
+  test.describe('Email Save on GitHub', () => {
+    test('complete text editing flow', async ({ page }) => {
+      await page.goto('http://localhost:5173/template');
+      
+      // Click create new template
+      await page.locator('text=Create New').click();
   
-      // Check for empty canvas text
-      const dropContent = page.getByText('Drop content here');
-      await expect(dropContent).toBeVisible();
+      // Fill in recipient email
+      await page.getByPlaceholder('Enter recipient\'s email').fill('cifuasada79@gmail.com');
   
-      // Check required template name message
-      const templateRequired = page.getByText('Template name is required');
-      await expect(templateRequired).toBeVisible();
+      // Fill in email subject
+      await page.getByPlaceholder('Enter email subject').fill('Playwright Test');
+  
+      // Click continue to editor button
+      await page.getByRole('button', { name: 'Continue to Editor' }).click();
+  
+      await expect(page).toHaveURL(/.*\/e/);
+  
+      // Find the text tool and canvas
+      const textTool = page.locator('div').filter({ hasText: /^Text$/ }).getByRole('img');
+      const canvas = page.locator('.bg-white.rounded-lg.shadow.mx-auto');
+  
+      // Wait for elements to be ready
+      await textTool.waitFor({ state: 'visible' });
+      await canvas.waitFor({ state: 'visible' });
+  
+      // Perform drag and drop
+      await textTool.hover();
+      await textTool.dragTo(canvas);
+  
+      // Wait for element to be added
+      await page.waitForTimeout(1000);
+  
+  
+      // Enter template name
+      const nameInput = page.getByPlaceholder('Enter template name *');
+      await nameInput.clear();
+      await nameInput.fill('gittest5');
+      
+      await page.getByRole('switch').click();
+
+      // Click save button
+      await page.getByRole('button', { name: 'Save' }).click();
+  
+      await page.waitForTimeout(2000);
+      await page.goto('https://github.com/Cifuuuu/HTMLMarket/tree/main/templates/gittest5.html');
+      await page.waitForTimeout(1000);
+      const readOnlyTextArea = page.getByTestId('read-only-cursor-text-area');
+
+      // Check if the element is visible
+      await expect(readOnlyTextArea).toBeVisible();
+
+
     });
   });
 
-  test.describe('Email Designer Input Test', () => {
-    test('should display typed template name', async ({ page }) => {
-      await page.goto('http://localhost:5173/e');
+
+
+
+test.describe('Email Sending Confirmation', () => {
+    test('complete text editing flow', async ({ page }) => {
+      await page.goto('http://localhost:5173/template');
+      
+      // Click create new template
+      await page.locator('text=Create New').click();
   
-      // Find input and type test name
-      const input = page.getByPlaceholder('Enter template name *');
-      await input.fill('Test Email');
+      // Fill in recipient email
+      await page.getByPlaceholder('Enter recipient\'s email').fill('cifuasada79@gmail.com');
   
-      // Verify the input value
-      await expect(input).toHaveValue('Test Email');
+      // Fill in email subject
+      await page.getByPlaceholder('Enter email subject').fill('Playwright Test');
+  
+      // Click continue to editor button
+      await page.getByRole('button', { name: 'Continue to Editor' }).click();
+  
+      await expect(page).toHaveURL(/.*\/e/);
+  
+      // Find the text tool and canvas
+      const textTool = page.locator('div').filter({ hasText: /^Text$/ }).getByRole('img');
+      const canvas = page.locator('.bg-white.rounded-lg.shadow.mx-auto');
+  
+      // Wait for elements to be ready
+      await textTool.waitFor({ state: 'visible' });
+      await canvas.waitFor({ state: 'visible' });
+  
+      // Perform drag and drop
+      await textTool.hover();
+      await textTool.dragTo(canvas);
+  
+      // Wait for element to be added
+      await page.waitForTimeout(1000);
+  
+  
+      // Enter template name
+      const nameInput = page.getByPlaceholder('Enter template name *');
+      await nameInput.clear();
+      await nameInput.fill('MYO');
+
+      // Click save button
+      await page.getByRole('button', { name: 'Send' }).click();
+  
+      await page.waitForTimeout(2000);
+
+      await expect(page).toHaveURL(/.*\/template/);
+
     });
   });
+
+
+
+
