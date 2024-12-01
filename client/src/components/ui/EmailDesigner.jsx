@@ -167,7 +167,7 @@ const EmailDesigner = () => {
       }
 
       alert("Email sent successfully!");
-      navigate("/templates");
+      navigate("/template");
     } catch (error) {
       console.error("Error sending email:", error);
       alert(`Failed to send email: ${error.message}`);

@@ -4,7 +4,7 @@ const validator = require('validator');
 require('dotenv').config();
 const taskModel = require('../models/tasks');
 
-const emailController = {
+const templateController = {
   async createTemplate(req, res) {
     try {
       const { userId, siteId, template_url, visibility, template_name } = req.body;
@@ -12,7 +12,7 @@ const emailController = {
       if (!template_name) {
         return res.status(400).json({ error: 'Template name is required' });
       }
-
+      console.log(userId, siteId, template_url, visibility, template_name);
       const template = await prisma.um_email_template.create({
         data: {
           user_id: parseInt(userId),
@@ -146,4 +146,4 @@ const emailController = {
   },
 };
 
-module.exports = emailController;
+module.exports = templateController;
