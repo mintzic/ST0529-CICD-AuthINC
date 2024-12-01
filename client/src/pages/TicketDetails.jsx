@@ -1,6 +1,18 @@
 import { useState, useRef, useEffect } from "react";
 import { Send, Paperclip, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { FileAttachmentDisplay, FileIcon } from "../components/FileAttachmentDisplay";
+
+const MAX_ATTACHMENTS = 5;
+const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB
+const ALLOWED_FILE_TYPES = {
+  "image/jpeg": true,
+  "image/png": true,
+  "application/pdf": true,
+  "application/msword": true,
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": true,
+  "text/plain": true,
+};
 
 const STATUS_BADGES = {
   ticket_open: "text-orange-500 bg-white border border-orange-200",
@@ -41,35 +53,17 @@ const Message = ({ message, formattedTimestamp }) => {
     <div className={`flex ${isSupport ? "justify-end" : "justify-start"} mb-3`}>
       <div
         className={`max-w-[75%] rounded-lg px-4 py-2 ${
-          isSupport
-            ? "bg-blue-500 text-white"
-            : "bg-white border border-gray-200"
+          isSupport ? "bg-blue-500 text-white" : "bg-white border border-gray-200"
         }`}
       >
         <p className="whitespace-pre-wrap text-sm">{message.content}</p>
-        {message.attachments?.map((attachment, index) => (
-          <div
-            key={index}
-            className={`mt-2 p-2 ${
-              isSupport ? "bg-blue-400" : "bg-gray-50"
-            } rounded`}
-          >
-            <a
-              href={attachment.url}
-              className={`text-xs flex items-center gap-2 ${
-                isSupport ? "text-white" : "text-gray-700"
-              }`}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Paperclip className="h-3 w-3" />
-              {attachment.name}
-            </a>
-          </div>
-        ))}
-        <span className="text-[10px] opacity-70 mt-1 block">
-          {getFormattedTime(message.timestamp)}
-        </span>
+        {message.file && (
+          <FileAttachmentDisplay attachment={message.file} isSupport={message.senderType === "support"} />
+        )}
+        <span
+          className={`text-xs ${message.senderType !== "support" ? "text-blue-100" : "text-gray-500"} mt-1 block`}
+        ></span>
+        <span className="text-[10px] opacity-70 mt-1 block">{getFormattedTime(message.timestamp)}</span>
       </div>
     </div>
   );
@@ -81,40 +75,54 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
   const [attachments, setAttachments] = useState([]);
   const [ticketDetails, setTicketDetails] = useState(ticket);
   const messagesEndRef = useRef(null);
+  const assignedRef = useRef(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
-    if (socket && ticket.ticketId) {
-      socket.emit("assign_ticket", ticket.ticketId);
+    if (!socket || !ticket.ticketId) return;
 
-      const handleTicketMessage = (message) => {
-        if (message.ticketId === ticket.ticketId) {
-          setMessages((prev) => [...prev, message]);
-          setTimeout(scrollToBottom, 100);
-        }
-      };
+    // Set up event listeners first
+    const handleTicketMessage = (message) => {
+      console.log(message);
 
-      const handleTicketHistory = (messageHistory) => {
-        setMessages(messageHistory);
+      if (message.ticketId === ticket.ticketId) {
+        setMessages((prev) => [...prev, message]);
         setTimeout(scrollToBottom, 100);
-      };
+      }
+    };
 
-      const handleTicketUpdate = (updatedTicket) => {
-        if (updatedTicket.ticketId === ticket.ticketId) {
-          setTicketDetails(updatedTicket);
-        }
-      };
+    const handleTicketHistory = (messageHistory) => {
+      console.log("Received ticket history:", messageHistory);
+      setMessages(messageHistory);
+      setTimeout(scrollToBottom, 100);
+    };
 
-      socket.on("ticket_message", handleTicketMessage);
-      socket.on("ticket_history", handleTicketHistory);
-      socket.on("ticket_updated", handleTicketUpdate);
+    const handleTicketUpdate = (updatedTicket) => {
+      if (updatedTicket.ticketId === ticket.ticketId) {
+        setTicketDetails(updatedTicket);
+      }
+    };
 
-      return () => {
-        socket.off("ticket_message", handleTicketMessage);
-        socket.off("ticket_history", handleTicketHistory);
-        socket.off("ticket_updated", handleTicketUpdate);
-      };
+    // Set up listeners
+    socket.on("ticket_message", handleTicketMessage);
+    socket.on("ticket_history", handleTicketHistory);
+    socket.on("ticket_updated", handleTicketUpdate);
+
+    // Then handle assignment if needed
+    if (!assignedRef.current) {
+      console.log("Assigning ticket:", ticket.ticketId);
+      socket.emit("assign_ticket", ticket.ticketId);
+      assignedRef.current = true;
     }
-  }, [socket, ticket]);
+
+    // Cleanup function
+    return () => {
+      console.log("Cleaning up socket listeners");
+      socket.off("ticket_message", handleTicketMessage);
+      socket.off("ticket_history", handleTicketHistory);
+      socket.off("ticket_updated", handleTicketUpdate);
+    };
+  }, [socket, ticket.ticketId]);
 
   const scrollToBottom = () => {
     if (messagesEndRef.current) {
@@ -125,37 +133,71 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
     }
   };
 
-  const handleSendMessage = () => {
+  const handleSendMessage = async () => {
     if (!input.trim() && attachments.length === 0) return;
 
-    const messageData = {
-      ticketId: ticket.ticketId,
-      senderType: "support",
-      content: input.trim(),
-    };
-
     if (attachments.length > 0) {
-      messageData.file = attachments.map((file) => ({
-        name: file.name,
+      for (const file of attachments) {
+        const buffer = await file.arrayBuffer();
+        const messageData = {
+          ticketId: ticket.ticketId,
+          senderType: "support",
+          timestamp: new Date().toISOString(),
+          file: {
+            name: file.name,
+            type: file.type,
+            size: file.size,
+            buffer: buffer,
+          },
+        };
+
+        socket.emit("ticket_message", messageData);
+        // setMessages((prev) => [...prev, messageData]);
+      }
+
+      setAttachments([]);
+    } else {
+      const messageData = {
+        ticketId: ticket.ticketId,
+        content: input.trim(),
         senderType: "support",
-        url: URL.createObjectURL(file),
-      }));
+        timestamp: new Date().toISOString(),
+      };
+
+      socket.emit("ticket_message", messageData);
+      // setMessages((prev) => [...prev, messageData]);
     }
 
-    socket.emit("ticket_message", messageData);
     setInput("");
-    setMessages((prev) => [...prev, messageData]);
   };
 
   const handleFileUpload = (e) => {
-    const files = Array.from(e.target.files || []).filter(
-      (file) => file.size <= 5 * 1024 * 1024
-    );
-    setAttachments((prev) => [...prev, ...files]);
+    const files = Array.from(e.target.files || [])
+      .filter((file) => {
+        if (file.size > MAX_FILE_SIZE) {
+          console.warn(`File ${file.name} exceeds size limit of ${MAX_FILE_SIZE / 1024 / 1024}MB`);
+          return false;
+        }
+        if (!ALLOWED_FILE_TYPES[file.type]) {
+          console.warn(`File type ${file.type} not allowed for ${file.name}`);
+          return false;
+        }
+        return true;
+      })
+      .slice(0, MAX_ATTACHMENTS - attachments.length);
+
+    if (files.length > 0) {
+      setAttachments((prev) => [...prev, ...files]);
+    }
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
 
   const handleCloseTicket = () => {
-    socket.emit("ticket_closed", ticket.ticketId);
+    socket.emit("close_ticket", ticket.ticketId);
+    onClose();
   };
 
   useEffect(() => {
@@ -168,17 +210,13 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
       <div className="bg-white overflow-y-auto">
         <div className="p-6 space-y-6">
           <div>
-            <h2 className="text-xl font-medium text-gray-900">
-              {ticketDetails.title}
-            </h2>
+            <h2 className="text-xl font-medium text-gray-900">{ticketDetails.title}</h2>
           </div>
           <div className="space-y-6">
             <div>
               <p className="text-sm text-gray-600 mb-2">Ticket Status</p>
               <div
-                className={`inline-block px-3 py-1 rounded-md text-sm uppercase ${
-                  STATUS_BADGES[ticketDetails.status]
-                }`}
+                className={`inline-block px-3 py-1 rounded-md text-sm uppercase ${STATUS_BADGES[ticketDetails.status]}`}
               >
                 {ticketDetails.status.replace("ticket_", "").replace("_", " ")}
               </div>
@@ -197,18 +235,12 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
 
             <div>
               <p className="text-sm text-gray-600 mb-2">Description</p>
-              <p className="text-sm text-gray-800 bg-gray-50 p-3 rounded-md">
-                {ticketDetails.description}
-              </p>
+              <p className="text-sm text-gray-800 bg-gray-50 p-3 rounded-md">{ticketDetails.description}</p>
             </div>
 
             <div className="space-y-1">
-              <p className="text-sm text-gray-600">
-                Ticket ID: {ticketDetails.ticketId}
-              </p>
-              <p className="text-sm text-gray-600">
-                Created: {new Date(ticketDetails.created_at).toLocaleString()}
-              </p>
+              <p className="text-sm text-gray-600">Ticket ID: {ticketDetails.ticketNumber}</p>
+              <p className="text-sm text-gray-600">Created: {new Date(ticketDetails.createdAt).toLocaleString()}</p>
             </div>
 
             {ticketDetails.status !== "ticket_resolved" && (
@@ -235,9 +267,7 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
               {ticketDetails.email ? ticketDetails.email[0].toUpperCase() : "A"}
             </div>
             <div>
-              <h2 className="font-medium text-gray-900">
-                {ticketDetails.email || "Anonymous"}
-              </h2>
+              <h2 className="font-medium text-gray-900">{ticketDetails.email || "Anonymous"}</h2>
               <span className="text-sm text-gray-500 uppercase">
                 {ticketDetails.status.replace("ticket_", "").replace("_", " ")}
               </span>
@@ -250,28 +280,21 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
               <Message
                 key={index}
                 message={message}
-                formattedTimestamp={new Date(
-                  message.timestamp
-                ).toLocaleTimeString()}
+                formattedTimestamp={new Date(message.timestamp).toLocaleTimeString()}
               />
             ))}
             <div ref={messagesEndRef} />
           </div>
         </div>
 
-        <div className="p-2 bg-white border-t border-gray-200"> 
+        <div className="p-2 bg-white border-t border-gray-200">
           {attachments.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-2 px-2">
               {attachments.map((file, index) => (
-                <div
-                  key={index}
-                  className="flex items-center gap-2 bg-gray-50 px-2 py-1 rounded-md"
-                >
-                  <span className="text-xs text-gray-600 truncate max-w-[150px]">
-                    {file.name}
-                  </span>
+                <div key={index} className="flex items-center gap-2 bg-gray-50 px-2 py-1 rounded-md">
+                  <span className="text-xs text-gray-600 truncate max-w-[150px]">{file.name}</span>
                   <button
-                    onClick={() => setAttachments(prev => prev.filter((_, i) => i !== index))}
+                    onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== index))}
                     className="text-gray-400 hover:text-gray-600"
                   >
                     <X className="h-3 w-3" />
@@ -289,6 +312,7 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
                 onChange={handleFileUpload}
                 multiple
                 accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
+                disabled={ticket.status === "ticket_resolved"}
               />
               <Paperclip className="h-5 w-5 text-gray-400 hover:text-gray-600" />
             </label>
@@ -298,6 +322,7 @@ const TicketDetails = ({ ticket, token, onClose, socket }) => {
               onChange={(e) => setInput(e.target.value)}
               onKeyPress={(e) => e.key === "Enter" && !e.shiftKey && handleSendMessage()}
               placeholder="Type a message..."
+              disabled={ticket.status === "ticket_resolved"}
               className="flex-1 rounded-lg"
             />
             <button

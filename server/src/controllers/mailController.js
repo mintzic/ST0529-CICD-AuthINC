@@ -4,7 +4,6 @@ const ExcelJS = require('exceljs');
 const validator = require('validator');
 const fs = require('fs');
 const path = require('path');
-const logger = require('../logger.js');
 
 const templates = {
   invite: fs.readFileSync(path.join(__dirname, '../templates/inviteTemplate/invite.html'), 'utf-8'),
@@ -257,7 +256,7 @@ module.exports.createEmailTask = async (req, res, next) => {
  */
 module.exports.createInviteTask = async (req, res, next) => {
   if (res.locals.error) {
-    return next();
+    return res.status(500).json({ error: 'Failed to invite task' });
   }
 
   try {
@@ -267,8 +266,7 @@ module.exports.createInviteTask = async (req, res, next) => {
 
     if (email) {
       if (!validator.isEmail(email)) {
-        res.locals.error = [400, 'Invalid email address', 'Invalid email address'];
-        return next();
+        return res.status(400).json({ error: 'Invalid email address' });
       }
     }
 
@@ -285,11 +283,9 @@ module.exports.createInviteTask = async (req, res, next) => {
     // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.locals.success = 'Invite Task created successfully';
-    next();
+    res.status(200).json({ message: 'Invite Task created successfully' });
   } catch (error) {
-    res.locals.error = [500, 'Error creating Invite Task', error];
-    next();
+    res.status(500).json({ error: `Error creating Invite Task ${error}` });
   }
 };
 
@@ -302,8 +298,7 @@ module.exports.createVerificationTask = async (req, res, next) => {
 
     if (email) {
       if (!validator.isEmail(email)) {
-        res.locals.error = [400, 'Invalid email address', 'Invalid email address'];
-        return next();
+        return res.status(400).json({ error: 'Invalid email address' });
       }
     }
 
@@ -324,12 +319,9 @@ module.exports.createVerificationTask = async (req, res, next) => {
     // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.locals.success = 'Verification Task created successfully';
-    next();
+    res.status(200).json({ message: 'Verification Task created successfully' });
   } catch (error) {
-    console.error('Error creating Verification Task');
-    res.locals.error = [500, 'Error creating Verification Task', error];
-    next();
+    res.status(500).json({ error: 'Error creating Verification Task ' + error });
   }
 };
 
@@ -340,8 +332,7 @@ module.exports.createResetPasswordTask = async (req, res, next) => {
 
     if (email) {
       if (!validator.isEmail(email)) {
-        res.locals.error = [400, 'Invalid email address', 'Invalid email address'];
-        return next();
+        return res.status(400).json({ error: 'Invalid email address' });
       }
     }
 
@@ -362,11 +353,9 @@ module.exports.createResetPasswordTask = async (req, res, next) => {
     // console.log("Received: ", data);
 
     await taskModel.createTaskModel(...Object.values(data));
-    res.locals.success = 'Reset Password Task created successfully';
-    next();
+    res.status(200).json({ message: 'Reset Password Task created successfully' });
   } catch (error) {
-    res.locals.error = [500, 'Error creating Reset Password Task', error];
-    next();
+    res.status(500).json({ error: 'Error creating Reset Password Task ' + error });
   }
 };
 
@@ -447,18 +436,6 @@ module.exports.getEmails = async function (req, res, next) {
     });
     console.log(columnMappings);
     if (!columnMappings['email']) {
-      logger.warning('Request logged', {
-        request_method: req.method,
-        api_requested: req.originalUrl,
-        body: req.body,
-        headers: req.headers,
-        user_ip: req.headers['x-forwarded-for'] || req.ip,
-        user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-        error_message: 'No emails found in column!',
-        site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-        user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-      });
-
       return res.status(400).send('No email column found in the file.');
     }
 
@@ -489,23 +466,11 @@ module.exports.getEmails = async function (req, res, next) {
     });
 
     if (result.validContacts.length === 0) {
-      logger.warning('Request logged', {
-        request_method: req.method,
-        api_requested: req.originalUrl,
-        body: req.body,
-        headers: req.headers,
-        user_ip: req.headers['x-forwarded-for'] || req.ip,
-        user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-        error_message: 'No Valid Email Address Found!',
-        site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-        user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-      });
       return res.status(400).send('No valid email addresses found in the file.');
     }
     res.locals.contact = result;
     next();
   } catch (error) {
-    res.locals.error = [500, 'Error processing file', error];
-    next();
+    res.status(500).send({ error: 'Error processing file', details: error.message });
   }
 };

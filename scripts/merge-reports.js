@@ -10,9 +10,32 @@ const __dirname = dirname(__filename);
 async function findReportFiles(directory) {
   try {
     const files = await fs.readdir(directory, { recursive: true });
-    return files.filter((file) => file.endsWith(".html") || file.endsWith(".json"));
-  } catch {
-    return [];
+    const reportFiles = files.filter((file) => {
+      return file === "index.html" || file.endsWith(".html") || file.endsWith(".json") || file === "results.json";
+    });
+
+    if (reportFiles.length > 0) {
+      console.log(`Found ${reportFiles.length} report files in ${directory}:`);
+      reportFiles.forEach((file) => console.log(` - ${file}`));
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.error(`Error scanning directory ${directory}:`, error);
+    return false;
+  }
+}
+
+async function copyDirectory(src, dest) {
+  try {
+    if (!existsSync(dest)) {
+      mkdirSync(dest, { recursive: true });
+    }
+    await fs.cp(src, dest, { recursive: true });
+    return true;
+  } catch (error) {
+    console.error(`Error copying directory from ${src} to ${dest}:`, error);
+    return false;
   }
 }
 
@@ -33,66 +56,81 @@ async function mergeReports() {
     }
   });
 
-  // Find valid report directories
-  const validDirs = [];
-
-  if (existsSync(playwrightDir)) {
-    const playwrightFiles = await findReportFiles(playwrightDir);
-    if (playwrightFiles.length > 0) {
-      console.log(`Found Playwright reports in: ${playwrightDir}`);
-      validDirs.push(playwrightDir);
-    }
-  }
-
-  if (existsSync(jestDir)) {
-    const jestFiles = await findReportFiles(jestDir);
-    if (jestFiles.length > 0) {
-      console.log(`Found Jest reports in: ${jestDir}`);
-      validDirs.push(jestDir);
-    }
-  }
-
-  if (validDirs.length === 0) {
-    console.log("No test reports found. Please run the tests first:");
-    console.log("1. npm run test:client  - for frontend tests");
-    console.log("2. npm run test:server  - for backend tests");
-    return;
-  }
+  // Create separate directories in combined for each type of report
+  const combinedPlaywrightDir = join(combinedDir, "playwright");
+  const combinedJestDir = join(combinedDir, "jest");
 
   try {
-    console.log("Merging reports from:", validDirs);
-    console.log("Output directory:", combinedDir);
+    // Clear the combined directory first
+    if (existsSync(combinedDir)) {
+      await fs.rm(combinedDir, { recursive: true, force: true });
+    }
+    mkdirSync(combinedDir);
+    mkdirSync(combinedPlaywrightDir);
+    mkdirSync(combinedJestDir);
 
-    await mergeHTMLReports({
-      inputDirectories: validDirs,
-      outputDirectory: combinedDir,
-    });
+    let hasPlaywright = false;
+    let hasJest = false;
 
-    // Copy coverage reports if they exist
-    const combinedCoverageDir = join(combinedDir, "coverage");
-    if (!existsSync(combinedCoverageDir)) {
-      mkdirSync(combinedCoverageDir, { recursive: true });
+    // Copy Playwright reports if they exist
+    if (existsSync(playwrightDir) && (await findReportFiles(playwrightDir))) {
+      console.log("Copying Playwright reports...");
+      await copyDirectory(playwrightDir, combinedPlaywrightDir);
+      hasPlaywright = true;
     }
 
-    // Copy Playwright coverage if it exists
-    const playwrightCoverage = join(playwrightDir, "coverage");
-    if (existsSync(playwrightCoverage)) {
-      console.log("Copying Playwright coverage reports...");
-      await fs.cp(playwrightCoverage, join(combinedCoverageDir, "frontend"), { recursive: true });
+    // Copy Jest reports if they exist
+    if (existsSync(jestDir) && (await findReportFiles(jestDir))) {
+      console.log("Copying Jest reports...");
+      await copyDirectory(jestDir, combinedJestDir);
+      hasJest = true;
     }
 
-    // Copy Jest coverage if it exists
-    const jestCoverage = join(jestDir, "coverage");
-    if (existsSync(jestCoverage)) {
-      console.log("Copying Jest coverage reports...");
-      await fs.cp(jestCoverage, join(combinedCoverageDir, "backend"), { recursive: true });
+    if (!hasPlaywright && !hasJest) {
+      console.log("No test reports found. Please run the tests first:");
+      console.log("1. npm run test:client  - for frontend tests");
+      console.log("2. npm run test:server  - for backend tests");
+      return;
     }
 
-    console.log("\nReports merged successfully! 🎉");
-    console.log(`View the combined report by running: npm run test:view`);
-    console.log(`Or open: ${join(combinedDir, "index.html")}`);
+    // Create an index.html in the combined directory that links to both reports
+    const indexHtml = `
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Combined Test Reports</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; }
+        h1 { color: #333; }
+        .report-link { 
+            display: block; 
+            margin: 20px 0; 
+            padding: 15px; 
+            background: #f5f5f5; 
+            border-radius: 5px; 
+            text-decoration: none;
+            color: #333;
+        }
+        .report-link:hover { background: #e5e5e5; }
+    </style>
+</head>
+<body>
+    <h1>Combined Test Reports</h1>
+    ${
+      hasPlaywright
+        ? '<a class="report-link" href="./playwright/index.html">View Frontend (Playwright) Test Report</a>'
+        : ""
+    }
+    ${hasJest ? '<a class="report-link" href="./jest/index.html">View Backend (Jest) Test Report</a>' : ""}
+</body>
+</html>`;
+
+    await fs.writeFile(join(combinedDir, "index.html"), indexHtml);
+
+    console.log("\nReports processed successfully! 🎉");
+    console.log(`View the combined reports at: ${join(combinedDir, "index.html")}`);
   } catch (error) {
-    console.error("Error merging reports:", error);
+    console.error("Error processing reports:", error);
     process.exit(1);
   }
 }

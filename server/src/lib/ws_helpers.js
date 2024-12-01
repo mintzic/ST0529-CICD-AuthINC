@@ -9,9 +9,10 @@ function messagePlaceholder(message) {
     timestamp: message.created_at || new Date().toISOString(),
     ...(message.um_ticket_asset && {
       file: {
-        name: message.um_ticket_asset.file_name,
+        name: message.um_ticket_asset.metadata.originalName,
         type: message.um_ticket_asset.file_type,
         size: message.um_ticket_asset.file_size,
+        path: message.um_ticket_asset.file_path,
         metadata: message.um_ticket_asset.metadata,
       },
     }),

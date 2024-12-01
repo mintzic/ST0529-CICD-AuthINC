@@ -70,51 +70,36 @@ async function handleTicketMessage(io, socket, message) {
       throw new Error('Message must contain content or file');
     }
 
-    const ticketMessage = model.addTicketMessage({
+    const newMessage = {
       ticketId: message.ticketId,
       content: message.content || '',
       senderId: socket.userId,
       senderType: socket.userType,
-    });
+    };
+    if (message.file) {
+      const file = await handleSocketFileUpload(message.file);
+      newMessage['file'] = {
+        name: file.filename,
+        type: file.mimetype,
+        size: file.size,
+        path: file.path,
+        metaData: {
+          uniqueName: file.filename,
+          originalName: file.originalname,
+          author: socket.handshake.address,
+        },
+      };
+    }
 
-    socket.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
+    console.log(newMessage);
+
+    const ticketMessage = await model.addTicketMessage(newMessage);
+
+    io.to(`ticket:${message.ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(ticketMessage));
   } catch (error) {
     console.error('Ticket message error:', error);
     socket.emit(socket_events.error, {
       message: 'Error sending ticket message',
-    });
-  }
-}
-
-async function handleTicketAttachment(io, socket, message) {
-  try {
-    console.log('Ticket attachment:', message);
-
-    if (!message.ticketId || !message.file) {
-      throw new Error('Message must contain ticketId and file');
-    }
-
-    const file = await handleSocketFileUpload(message.file);
-
-    const ticketAttachment = model.addTicketMessage({
-      ticketId: message.ticketId,
-      content: message.content || '',
-      senderId: socket.userId,
-      senderType: socket.userType,
-      file: {
-        name: file.name,
-        type: file.type,
-        size: file.size,
-        metadata: file.metadata,
-      },
-    });
-
-    socket.to(`ticket:${message.ticketId}`).emit(socket_events.file_uploaded, ticketAttachment);
-  } catch (error) {
-    cleanupOnError(message.file);
-    console.error('Ticket attachment error:', error);
-    socket.emit(socket_events.file_upload_error, {
-      message: 'Error sending ticket attachment',
     });
   }
 }
@@ -149,11 +134,11 @@ async function handleAssignTicket(io, socket, ticketId) {
       throw new Error('Invalid ticket or already assigned');
     }
 
-    if (!ticket.assigned_to) {
+    if (!ticket.assigned_to && ticket.um_status.status_name !== ticket_status.resolved) {
       await model.assignSupportToTicket(ticket_id, user_id);
-
-      socket.join(`${socket_rooms.ticket}:${ticket_id}`);
     }
+
+    socket.join(`${socket_rooms.ticket}:${ticket_id}`);
 
     const ticketHistory = await model.getTicketMessageHistory(ticket_id);
     socket.emit(
@@ -193,6 +178,8 @@ async function handleSelectTicket(io, socket, ticketId) {
       socket_events.ticket_history,
       ticketHistory.map((msg) => messagePlaceholder(msg))
     );
+
+    console.log('Socket Id:', socket.userId, 'Rooms:', socket.rooms);
   } catch (error) {
     console.error('Select ticket error:', error);
     socket.emit(socket_events.error, {
@@ -203,9 +190,11 @@ async function handleSelectTicket(io, socket, ticketId) {
 
 // handle ticket closed
 async function handleTicketClosed(io, socket, ticketId) {
+  console.log('Ticket close');
+
   try {
     const ticket = await model.getTicketById(parseInt(ticketId));
-    if (!ticket || ticket.um_status.status_name === ticket_status.closed) {
+    if (!ticket || ticket.um_status.status_name === ticket_status.resolved) {
       throw new Error('Invalid ticket or already closed');
     }
 
@@ -213,17 +202,22 @@ async function handleTicketClosed(io, socket, ticketId) {
       ticketId: ticketId,
       content: 'Ticket has been closed',
       senderType: 'system',
+      senderId: socket.userId,
     });
 
     io.to(`${socket_rooms.ticket}:${ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(systemMessage));
 
-    await model.updateTicketStatus(ticketId, ticket_status.closed);
-
-    io.to(`ticket:${ticketId}`).emit(socket_events.ticket_closed, { ticketId });
+    const updated = await model.updateTicketStatus(parseInt(ticketId), ticket_status.resolved);
+    // io.to(`ticket:${ticketId}`).emit(socket_events.ticket_closed, { ticketId });
 
     const activeTickets = await model.getActiveSupportTickets();
+    const ticketsByUser = await model.getTicketsByUserId(parseInt(updated.user_id));
+    io.to(`${socket_rooms.ticket}:${updated.ticket_id}`).emit(
+      socket_events.ticket_list,
+      ticketsByUser.map((c) => ticketPlaceholder(c))
+    );
     io.to(socket_rooms.support).emit(
-      socket_events.active_chats,
+      socket_events.ticket_list,
       activeTickets.map((c) => ticketPlaceholder(c))
     );
   } catch (error) {
@@ -254,7 +248,6 @@ async function handleTicketDisconnection(io, socket) {
 
 module.exports = {
   handleSelectTicket,
-  handleTicketAttachment,
   handleAssignTicket,
   handleConnection,
   handleTicketMessage,

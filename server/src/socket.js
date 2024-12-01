@@ -3,6 +3,7 @@ const { Server } = require('socket.io');
 const ticketHandler = require('./handlers/ticketHandlers');
 const chatHandler = require('./handlers/chatHandlers');
 const middleware = require('./middleware/socketMiddleware');
+const logSocketMiddleware = require('./middleware/logSocketMiddleware');
 const { socket_events } = require('./lib/ws_events');
 
 function main(server) {
@@ -23,6 +24,8 @@ function main(server) {
   // Authentication Middleware
   chatNamespace.use(middleware.authMiddleware);
   ticketNamespace.use(middleware.authMiddleware);
+  // chatNamespace.use(logSocketMiddleware);
+  ticketNamespace.use(logSocketMiddleware);
 
   // Chat Namespace Handlers
   chatNamespace.on(socket_events.connect, async (socket) => {
@@ -78,11 +81,6 @@ function main(server) {
       );
 
       socket.on(
-        socket_events.file_upload,
-        async (fileData) => await ticketHandler.handleTicketAttachment(ticketNamespace, socket, fileData)
-      );
-
-      socket.on(
         socket_events.ticket_history,
         async (ticketId) => await ticketHandler.handleTicketHistory(ticketNamespace, socket, ticketId)
       );
@@ -103,7 +101,7 @@ function main(server) {
       );
 
       socket.on(
-        socket_events.ticket_closed,
+        socket_events.close_ticket,
         async (ticketId) => await ticketHandler.handleTicketClosed(ticketNamespace, socket, ticketId)
       );
 

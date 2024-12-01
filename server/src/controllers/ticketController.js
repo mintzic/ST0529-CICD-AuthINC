@@ -1,5 +1,6 @@
 const ticketModel = require('../models/ticketModel');
 const { ticket_status } = require('../lib/ws_events');
+const path = require('path');
 
 // REST API controllers
 module.exports.createTicket = async (req, res) => {

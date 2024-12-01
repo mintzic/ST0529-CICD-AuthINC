@@ -17,6 +17,7 @@ const socket_events = {
   ticket_connect: 'ticket_connect',
   ticket_message: 'ticket_message',
   ticket_history: 'ticket_history',
+  close_ticket: 'close_ticket',
   new_ticket: 'new_ticket',
   create_ticket: 'create_ticket',
   ticket_created: 'ticket_created',
@@ -29,6 +30,7 @@ const socket_events = {
   file_upload: 'file_upload',
   file_uploaded: 'file_uploaded',
   file_upload_error: 'file_upload_error',
+  ticket_disconnect: 'disconnect',
 };
 
 const socket_rooms = {
@@ -47,9 +49,7 @@ const chat_status = {
 const ticket_status = {
   open: 'ticket_open',
   in_progress: 'ticket_in_progress',
-  pending_user: 'ticket_pending_user',
   resolved: 'ticket_resolved',
-  closed: 'ticket_closed',
 };
 
 const ticket_priority = {
