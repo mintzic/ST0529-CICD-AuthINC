@@ -6,17 +6,27 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import Navbar from "../Common/Navbar.jsx";
+import { FileAttachmentDisplay, FileIcon } from "../components/FileAttachmentDisplay";
 
 const SOCKET_URL = "http://localhost:3000";
 const TICKETS_PER_PAGE = 5;
 const MAX_ATTACHMENTS = 5;
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB
 
 const FILTER_BUTTONS = [
   { id: "all", label: "All" },
   { id: "unread", label: "Unread" },
   { id: "resolved", label: "Resolved" },
 ];
+
+const ALLOWED_FILE_TYPES = {
+  "image/jpeg": true,
+  "image/png": true,
+  "application/pdf": true,
+  "application/msword": true,
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": true,
+  "text/plain": true,
+};
 
 const SearchBar = ({ value, onChange }) => (
   <div className="p-4 border-b border-gray-200">
@@ -57,21 +67,8 @@ const Message = ({ message }) => (
           : "bg-white border border-gray-200 text-gray-700"
       }`}
     >
-      <p>{message.content}</p>
-      {message.attachments?.length > 0 &&
-        message.attachments.map((attachment, index) => (
-          <div key={index} className="mt-2 p-2 bg-gray-100 rounded">
-            <a
-              href={attachment.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-500 hover:underline flex items-center gap-2"
-            >
-              <Paperclip className="h-4 w-4" />
-              {attachment.name} ({Math.round(attachment.size / 1024)}KB)
-            </a>
-          </div>
-        ))}
+      <p className="whitespace-pre-wrap">{message.content}</p>
+      {message.file && <FileAttachmentDisplay attachment={message.file} isSupport={message.senderType === "support"} />}
       <span className={`text-xs ${message.senderType !== "support" ? "text-blue-100" : "text-gray-500"} mt-1 block`}>
         {new Date(message.timestamp).toLocaleTimeString()}
       </span>
@@ -81,7 +78,9 @@ const Message = ({ message }) => (
 
 const FileAttachment = ({ file, onRemove, index }) => (
   <div className="bg-gray-100 rounded-lg px-2 py-1 text-xs flex items-center border border-gray-200">
+    <FileIcon fileType={file.type} />
     <span className="truncate max-w-[150px]">{file.name}</span>
+    <span className="text-gray-500">({Math.round(file.size / (1024 * 1024))}MB)</span>
     <button className="ml-2 text-gray-500 hover:text-gray-700" onClick={() => onRemove(index)}>
       <X className="h-4 w-4" />
     </button>
@@ -90,7 +89,7 @@ const FileAttachment = ({ file, onRemove, index }) => (
 
 const ClientSupportDashboard = ({ token }) => {
   const [activeFilter, setActiveFilter] = useState("all");
-  const [selectedTicket, setSelectedTicket] = useState({});
+  const [selectedTicket, setSelectedTicket] = useState(null);
   const [tickets, setTickets] = useState([]);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -98,8 +97,10 @@ const ClientSupportDashboard = ({ token }) => {
   const [attachments, setAttachments] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isConnecting, setIsConnecting] = useState(true);
+  const [selectedTicketId, setSelectedTicketId] = useState(null);
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   const filteredTickets = useMemo(() => {
     return tickets
@@ -115,6 +116,9 @@ const ClientSupportDashboard = ({ token }) => {
       );
   }, [tickets, activeFilter, searchQuery]);
 
+  const unreadCount = tickets.filter((ticket) => ticket.unread).length;
+  const resolvedCount = tickets.filter((ticket) => ticket.status === "ticket_resolved").length;
+
   useEffect(() => {
     socketRef.current = io(`${SOCKET_URL}/tk`, {
       auth: { token },
@@ -125,17 +129,13 @@ const ClientSupportDashboard = ({ token }) => {
       transports: ["websocket", "polling"],
     });
 
+    // Handle socket events
     socketRef.current.on("connect", () => {
       console.log("Connected to Ticket Socket.IO server");
       setIsConnecting(false);
     });
 
-    socketRef.current.on("disconnect", () => {
-      setIsConnecting(true);
-    });
-
     socketRef.current.on("ticket_list", (ticketList) => {
-      console.log("Received tickets:", ticketList);
       setTickets(
         ticketList.map((ticket) => ({
           ...ticket,
@@ -143,26 +143,6 @@ const ClientSupportDashboard = ({ token }) => {
           unread: ticket.status === "ticket_open",
         }))
       );
-    });
-
-    socketRef.current.on("ticket_message", (message) => {
-      console.log("Received message:", message);
-      console.log("Selected Ticket: ", selectedTicket);
-      if (message.ticketId === selectedTicket?.ticketId) {
-        setMessages((prev) => [...prev, message]);
-        if (messagesEndRef.current) {
-          messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
-        }
-      }
-    });
-
-    socketRef.current.on("ticket_history", (messageArray) => {
-      console.log(messageArray);
-
-      setMessages(messageArray);
-      if (messagesEndRef.current) {
-        messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
-      }
     });
 
     socketRef.current.on("error", (error) => {
@@ -176,48 +156,133 @@ const ClientSupportDashboard = ({ token }) => {
     };
   }, [token]);
 
-  const handleSendMessage = () => {
-    if (!input.trim() && attachments.length === 0) return;
-    if (!selectedTicket || selectedTicket.status === "ticket_resolved") return;
+  useEffect(() => {
+    if (!socketRef.current) return;
 
-    const messageData = {
-      ticketId: selectedTicket.ticketId,
-      content: input.trim(),
-      senderType: "user",
-      timestamp: new Date().toISOString(),
+    const handleTicketMessage = (message) => {
+      console.log("Received message:", message);
+      setMessages((prev) => [...prev, message]);
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+      }
     };
 
+    const handleTicketHistory = (messageHistory) => {
+      console.log("Received history:", messageHistory);
+      setMessages(messageHistory);
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+      }
+    };
+
+    socketRef.current.on("ticket_message", handleTicketMessage);
+    socketRef.current.on("ticket_history", handleTicketHistory);
+
+    return () => {
+      socketRef.current.off("ticket_message", handleTicketMessage);
+      socketRef.current.off("ticket_history", handleTicketHistory);
+    };
+  }, []);
+
+  const handleSendMessage = async () => {
+    if (!input.trim() && attachments.length === 0) return;
+    if (!selectedTicket || selectedTicket.status === "ticket_closed") return;
+
     if (attachments.length > 0) {
-      messageData.file = attachments.map((file) => ({
-        name: file.name,
-        size: file.size,
-        type: file.type,
-      }));
+      for (const file of attachments) {
+        const buffer = await file.arrayBuffer();
+        const messageData = {
+          ticketId: selectedTicket.ticketId,
+          senderType: "user",
+          timestamp: new Date().toISOString(),
+          file: {
+            name: file.name,
+            type: file.type,
+            size: file.size,
+            buffer: buffer,
+          },
+        };
+
+        socketRef.current.emit("ticket_message", messageData);
+        // setMessages((prev) => [...prev, messageData]);
+      }
+
+      setAttachments([]);
+    } else {
+      const messageData = {
+        ticketId: selectedTicket.ticketId,
+        content: input.trim(),
+        senderType: "user",
+        timestamp: new Date().toISOString(),
+      };
+
+      socketRef.current.emit("ticket_message", messageData);
+      // setMessages((prev) => [...prev, messageData]);
     }
 
-    socketRef.current.emit("ticket_message", messageData);
     setInput("");
-    setAttachments([]);
-    setMessages((prev) => [...prev, messageData]);
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   };
 
   const handleTicketSelect = (ticket) => {
+    if (selectedTicketId === ticket.ticketId) {
+      return;
+    }
+
     setSelectedTicket(ticket);
-    socketRef.current.emit("ticket_history", ticket.ticketId);   
+    setSelectedTicketId(ticket.ticketId);
+    setMessages([]);
+
+    console.log("Selecting ticket:", ticket.ticketId);
+    socketRef.current.emit("select_ticket", ticket.ticketId);
+    socketRef.current.emit("ticket_history", ticket.ticketId);
+
+    if (ticket.unread) {
+      setTickets((prevTickets) =>
+        prevTickets.map((t) => (t.ticketId === ticket.ticketId ? { ...t, unread: false } : t))
+      );
+    }
+    scrollToBottom();
   };
 
   const handleFileUpload = (e) => {
     const files = Array.from(e.target.files || [])
-      .filter((file) => file.size <= MAX_FILE_SIZE)
+      .filter((file) => {
+        if (file.size > MAX_FILE_SIZE) {
+          console.warn(`File ${file.name} exceeds size limit of ${MAX_FILE_SIZE / 1024 / 1024}MB`);
+          return false;
+        }
+        if (!ALLOWED_FILE_TYPES[file.type]) {
+          console.warn(`File type ${file.type} not allowed for ${file.name}`);
+          return false;
+        }
+        return true;
+      })
       .slice(0, MAX_ATTACHMENTS - attachments.length);
 
     if (files.length > 0) {
       setAttachments((prev) => [...prev, ...files]);
     }
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   };
+
+  const scrollToBottom = () => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
+    }
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   const paginatedTickets = useMemo(() => {
     const startIndex = (currentPage - 1) * TICKETS_PER_PAGE;
@@ -239,7 +304,7 @@ const ClientSupportDashboard = ({ token }) => {
     <div className="p-6 max-w-7xl mx-auto">
       <Navbar />
       <Card className="flex h-[80vh] bg-gray-50">
-        {/* Ticket List Panel */}
+        {/* ticket list panel */}
         <div className="w-96 bg-white border-r border-gray-200 flex flex-col">
           <SearchBar value={searchQuery} onChange={setSearchQuery} />
 
@@ -248,7 +313,9 @@ const ClientSupportDashboard = ({ token }) => {
               <FilterButton
                 key={button.id}
                 id={button.id}
-                label={button.label}
+                label={`${button.label} (${
+                  button.id === "unread" ? unreadCount : button.id === "resolved" ? resolvedCount : tickets.length
+                })`}
                 activeFilter={activeFilter}
                 onClick={setActiveFilter}
               />
@@ -281,7 +348,7 @@ const ClientSupportDashboard = ({ token }) => {
             ))}
           </div>
 
-          <div className="p-4 border-t border-gray-200">
+          <div className="p-3 border-t border-gray-200">
             <Pagination
               currentPage={currentPage}
               totalItems={filteredTickets.length}
@@ -291,7 +358,7 @@ const ClientSupportDashboard = ({ token }) => {
           </div>
         </div>
 
-        {/* Message Panel */}
+        {/* message panel */}
         <div className="flex-1 flex flex-col">
           {selectedTicket ? (
             <>
@@ -301,7 +368,9 @@ const ClientSupportDashboard = ({ token }) => {
                     {selectedTicket.ticket_uuid?.charAt(0) || "T"}
                   </div>
                   <div>
-                    <h2 className="font-medium text-gray-800">Ticket #{selectedTicket.ticket_uuid || selectedTicket.ticket_id }</h2>
+                    <h2 className="font-medium text-gray-800">
+                      Ticket #{selectedTicket.ticket_uuid || selectedTicket.ticket_id}
+                    </h2>
                     <p className="text-sm text-gray-500">{selectedTicket.title}</p>
                   </div>
                 </div>

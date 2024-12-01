@@ -161,6 +161,10 @@ async function handleMessage(io, socket, message) {
 
 async function notifySupportMember(io, socket, message) {
   try {
+    const chat = await model.getChatById(message.chatId);
+    if (chat.support_id) {
+      return;
+    }
     // update chat status
     await model.updateChatStatus(message.chatId, chat_status.pending_support);
 
@@ -202,8 +206,6 @@ async function suggestTicketCreation(io, socket, message) {
     // Listen for user's response to ticket suggestion
     const handleTicketResponse = async (response) => {
       if (response.content.toLowerCase() === 'yes') {
-        console.log('User response: ', response);
-
         // Clear the previous content
         await ticketCore.handleTicketCreation(io, socket, message);
       } else {
@@ -237,15 +239,26 @@ async function suggestTicketCreation(io, socket, message) {
  */
 async function handleNewTicket(io, socket, ticketData) {
   try {
+    console.log(ticketData);
+
     const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
+    const userId = !isNaN(ticketData.userId) ? parseInt(ticketData.userId) : null;
+    const socketId = typeof ticketData.userId === 'string' ? ticketData.userId : null;
+
+    let userData;
+    if (userId) {
+      userData = await model.getUserData(parseInt(userId));
+    }
 
     const ticket = await ticketModel.createTicket({
       ticket_uuid: uniqueIdentifier,
-      email: ticketData.email,
+      email: userData.email || ticketData.email,
       title: ticketData.title,
       description: ticketData.description,
       priority: ticketData.priority.toUpperCase(),
       status_name: ticket_status.open,
+      userId: userId,
+      socketId: socketId,
     });
 
     // Notify support about new ticket
@@ -255,9 +268,10 @@ async function handleNewTicket(io, socket, ticketData) {
     });
 
     const botMessage = await model.addMessage({
-      chatId: socket,
+      chatId: ticketData.chatId,
       content: `Ticket created successfully!\nTicket ID: ${ticket.ticket_uuid}\nWe'll get back to you soon. How else can I help you?`,
       senderType: 'bot',
+      senderId: socket.userId,
     });
 
     socket.emit('chat_message', messagePlaceholder(botMessage));
@@ -276,7 +290,7 @@ async function handlePickChat(io, socket, chatId) {
 
     const chat = await model.getChatById(chat_id);
 
-    if (!chat || chat.support_id) {
+    if (!chat || chat?.support_id) {
       throw new Error(chat.support_id ? 'Chat already picked by another support member' : 'Invalid chat ID');
     }
 
@@ -389,17 +403,6 @@ async function handleDisconnection(io, socket) {
       const user_id = parseInt(socket.userId);
       await model.disconnectSupport(user_id);
       console.log('Support Disconnected');
-    } else if (socket.userType === 'user') {
-      const user_id = parseInt(socket.userId);
-      const chat = await model.getChatByUserId(user_id);
-      console.log('Chat: ', chat);
-
-      if (chat) {
-        await model.updateChatStatus(chat.chat_id, chat_status.closed);
-        console.log('Chat Closed');
-      } else {
-        throw new Error('No chat found for user');
-      }
     } else {
       const chat = await model.getChatByUserId(socket.userId);
       console.log('Chat: ', chat);

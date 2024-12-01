@@ -50,6 +50,9 @@ module.exports.getTicketsByUserId = async function (userId) {
       where: {
         user_id: userId,
       },
+      include: {
+        um_status: true,
+      },
     });
 
     return tickets;
@@ -68,6 +71,7 @@ module.exports.updateTicketStatus = async function (ticketId, status) {
       where: { ticket_id: ticketId },
       data: {
         status_id: statusId.status_id,
+        resolved_at: new Date().toISOString(),
       },
     });
   } catch (error) {
@@ -90,20 +94,40 @@ module.exports.getTicketMessageById = async function (id) {
   }
 };
 
-// add ticket message
-module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType }) {
+// Socket-related models
+module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType, file }) {
   try {
-    return await prisma.um_ticket_message.create({
+    const message = await prisma.um_ticket_message.create({
       data: {
         ticket_id: ticketId,
         sender_type: senderType,
         sender_id: senderId,
         content: content,
       },
-      include: {
-        um_ticket_asset: true,
-      },
     });
+
+    // If files exist, create assets for them
+    if (file) {
+      await prisma.um_ticket_asset.create({
+        data: {
+          message_id: message.message_id,
+          file_name: file.name,
+          file_type: file.type,
+          file_size: file.size,
+          metadata: file.metaData,
+          path: file.path,
+        },
+      });
+
+      return await prisma.um_ticket_message.findUnique({
+        where: { message_id: message.message_id },
+        include: {
+          um_ticket_asset: true,
+        },
+      });
+    }
+
+    return message;
   } catch (error) {
     throw new Error(`Failed to add ticket message: ${error.message}`);
   }
@@ -221,13 +245,17 @@ module.exports.createTicketMessage = async function (ticketId, senderId, content
  */
 module.exports.getActiveSupportTickets = async function (user_id) {
   try {
-    const status = await getOrCreateStatus(ticket_status.open);
     let userTickets = [];
+
+    const resolved = await getOrCreateStatus(ticket_status.resolved);
 
     if (user_id) {
       userTickets = await prisma.um_ticket.findMany({
         where: {
           assigned_to: user_id,
+          NOT: {
+            status_id: resolved.status_id,
+          },
         },
         include: {
           um_status: true,
@@ -244,10 +272,7 @@ module.exports.getActiveSupportTickets = async function (user_id) {
       });
     }
 
-    const openTickets = await prisma.um_ticket.findMany({
-      where: {
-        status_id: status?.status_id,
-      },
+    const AllTickets = await prisma.um_ticket.findMany({
       include: {
         um_status: true,
         um_ticket_message: {
@@ -262,7 +287,7 @@ module.exports.getActiveSupportTickets = async function (user_id) {
       },
     });
 
-    return [...userTickets, ...openTickets];
+    return [...userTickets, ...AllTickets];
   } catch (error) {
     console.error('Error fetching active support tickets:', error);
   }
@@ -270,19 +295,45 @@ module.exports.getActiveSupportTickets = async function (user_id) {
 
 module.exports.disconnectSupport = async function (user_id) {
   try {
-    const status = await getOrCreateStatus(ticket_status.open);
+    // Get the status objects for 'open' and 'resolved'
+    const openStatus = await getOrCreateStatus(ticket_status.open);
+    const resolvedStatus = await getOrCreateStatus(ticket_status.resolved);
 
-    await prisma.um_ticket.updateMany({
+    if (!openStatus || !resolvedStatus) {
+      throw new Error('Failed to retrieve ticket statuses.');
+    }
+
+    // Check if there are any tickets assigned to the user that are not resolved
+    const unresolvedTickets = await prisma.um_ticket.findMany({
       where: {
         assigned_to: user_id,
+        status_id: {
+          not: resolvedStatus.status_id,
+        },
+      },
+    });
+
+    if (unresolvedTickets.length === 0) {
+      console.log('No unresolved tickets found for user:', user_id);
+      return;
+    }
+
+    const updateResult = await prisma.um_ticket.updateMany({
+      where: {
+        assigned_to: user_id,
+        status_id: {
+          not: resolvedStatus.status_id,
+        },
       },
       data: {
         assigned_to: null,
-        status_id: status?.status_id,
+        status_id: openStatus.status_id,
       },
     });
+
+    console.log('Updated Tickets:', updateResult.count);
   } catch (error) {
-    console.error('Error disconnectSupport: ', error);
+    console.error('Error disconnectSupport: ', error.stack || error);
     throw error;
   }
 };
@@ -329,7 +380,6 @@ module.exports.updateTicket = async function (ticketId, data) {
       },
       data: {
         ...data,
-        updated_at: new Date(),
       },
     });
   } catch (error) {

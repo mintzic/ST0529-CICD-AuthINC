@@ -3,8 +3,11 @@ const express = require('express');
 const taskController = require('../controllers/taskController');
 const roleController = require('../controllers/roleController');
 const jwtMiddleware = require('../middleware/jwtMiddleware');
+const logRestMiddleware = require('../middleware/logRestMiddleware');
 
 const router = express.Router();
+
+router.use(logRestMiddleware);
 
 router.get('/t', jwtMiddleware.verifyToken, roleController.checkSuperAdmin, taskController.getAllTasks);
 // router.get("/p", taskController.getTaskLength);

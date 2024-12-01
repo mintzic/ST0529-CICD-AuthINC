@@ -1,8 +1,8 @@
 const winston = require('winston');
-const { PrismaClient } = require('@prisma/client');
 const axios = require('axios');
 const dotenv = require('dotenv');
-const prisma = new PrismaClient();
+
+const prisma = require('./models/prisma');
 
 dotenv.config();
 const IPDATA_API_KEY = process.env.IPDATA_API_KEY;
@@ -10,15 +10,15 @@ const IPDATA_API_KEY = process.env.IPDATA_API_KEY;
 // Winston custom level set up
 const customLevels = {
   levels: {
-    critical: 0,    // Most critical
+    critical: 0, // Most critical
     error: 1,
     warn: 2,
     info: 3,
     http: 4,
     debug: 5,
-    trace: 6,    // Least critical
-  }
-}
+    trace: 6, // Least critical
+  },
+};
 
 function sanitizeIPAddress(ipAddress) {
   if (ipAddress === '::1') {
@@ -50,8 +50,8 @@ class PrismaTransport extends winston.transports.Stream {
 
     setImmediate(() => this.emit('logged', info));
 
-    console.log('This is the error message: ', error_message);
-    
+    // console.log('This is the error message: ', error_message);
+
     let errorData = null;
     if (error_message && typeof error_message === 'object') {
       errorData = JSON.stringify({
@@ -61,7 +61,7 @@ class PrismaTransport extends winston.transports.Stream {
     } else if (error_message) {
       errorData = JSON.stringify({ message: error_message });
     }
-  
+
     // Sanitize the IP address to remove ports
     const sanitizedIP = sanitizeIPAddress(user_ip);
 
@@ -71,22 +71,20 @@ class PrismaTransport extends winston.transports.Stream {
 
     if (sanitizedIP && sanitizedIP !== 'UNKNOWN_IP') {
       try {
-        const response = await axios.get(
-          `https://api.ipdata.co/${user_ip}?api-key=${IPDATA_API_KEY}`
-        );
+        const response = await axios.get(`https://api.ipdata.co/${user_ip}?api-key=${IPDATA_API_KEY}`);
         country_name = response.data.country_name || 'UNKNOWN_COUNTRY';
         carrier_name = response.data.carrier?.name || 'UNKNOWN_CARRIER';
       } catch (error) {
-        console.error('Failed to fetch IP details:', error.message);
+        // console.error('Failed to fetch IP details:', error.message);
       }
     } else {
-      console.log('There is no IP address');
+      // console.log('There is no IP address');
     }
 
-    console.log('--- Ip data ---');
-    console.log('Country: ', country_name);
-    console.log('Carrier: ', carrier_name);
-    console.log('Log level: ', info.level);
+    // console.log('--- Ip data ---');
+    // console.log('Country: ', country_name);
+    // console.log('Carrier: ', carrier_name);
+    // console.log('Log level: ', info.level);
 
     // Use Prisma to insert log data into the database
     prisma.um_request_log
@@ -108,7 +106,7 @@ class PrismaTransport extends winston.transports.Stream {
         },
       })
       .catch((error) => {
-        console.error('Failed to log request to database:', error);
+        // console.error('Failed to log request to database:', error);
       });
 
     callback();
@@ -119,10 +117,7 @@ class PrismaTransport extends winston.transports.Stream {
 const logger = winston.createLogger({
   levels: customLevels.levels,
   level: 'info',
-  format: winston.format.combine(
-    winston.format.timestamp(),
-    winston.format.json()
-  ),
+  format: winston.format.combine(winston.format.timestamp(), winston.format.json()),
   transports: [
     new PrismaTransport({ stream: process.stdout }), // Configure PrismaTransport
   ],
