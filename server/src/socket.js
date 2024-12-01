@@ -78,11 +78,6 @@ function main(server) {
       );
 
       socket.on(
-        socket_events.file_upload,
-        async (fileData) => await ticketHandler.handleTicketAttachment(ticketNamespace, socket, fileData)
-      );
-
-      socket.on(
         socket_events.ticket_history,
         async (ticketId) => await ticketHandler.handleTicketHistory(ticketNamespace, socket, ticketId)
       );

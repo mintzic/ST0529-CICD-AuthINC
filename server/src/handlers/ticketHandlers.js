@@ -104,39 +104,6 @@ async function handleTicketMessage(io, socket, message) {
   }
 }
 
-async function handleTicketAttachment(io, socket, message) {
-  try {
-    console.log('Ticket attachment:', message);
-
-    if (!message.ticketId || !message.file) {
-      throw new Error('Message must contain ticketId and file');
-    }
-
-    const file = await handleSocketFileUpload(message.file);
-
-    const ticketAttachment = model.addTicketMessage({
-      ticketId: message.ticketId,
-      content: message.content || '',
-      senderId: socket.userId,
-      senderType: socket.userType,
-      file: {
-        name: file.name,
-        type: file.type,
-        size: file.size,
-        metadata: file.metadata,
-      },
-    });
-
-    socket.to(`ticket:${message.ticketId}`).emit(socket_events.file_uploaded, messagePlaceholder(ticketAttachment));
-  } catch (error) {
-    cleanupOnError(message.file);
-    console.error('Ticket attachment error:', error);
-    socket.emit(socket_events.file_upload_error, {
-      message: 'Error sending ticket attachment',
-    });
-  }
-}
-
 // handle ticket history
 async function handleTicketHistory(io, socket, ticketId) {
   try {
@@ -274,7 +241,6 @@ async function handleTicketDisconnection(io, socket) {
 
 module.exports = {
   handleSelectTicket,
-  handleTicketAttachment,
   handleAssignTicket,
   handleConnection,
   handleTicketMessage,
