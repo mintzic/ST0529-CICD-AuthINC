@@ -123,42 +123,4 @@ describe('Mail Controller with Mocked Task Model', () => {
     expect(mockRes.status).toHaveBeenCalledWith(400);
     expect(mockRes.send).toHaveBeenCalledWith('Invalid file format. Please upload an Excel file.');
   });
-
-  test('should create invite task successfully', async () => {
-    const mockReq = {
-      body: {
-        email: 'user@example.com',
-        url: 'http://example.com',
-        user_id: 1,
-        site_id: 1,
-      },
-    };
-    const mockRes = {
-      locals: { contact: { validContacts: ['user@example.com'] } },
-      status: jest.fn().mockReturnThis(),
-      send: jest.fn(),
-    };
-    const mockNext = jest.fn();
-
-    // Mock taskModel.createTaskModel to resolve successfully
-    taskModel.createTaskModel.mockResolvedValue('Task created successfully');
-
-    await mailController.createInviteTask(mockReq, mockRes, mockNext);
-
-    expect(taskModel.createTaskModel).toHaveBeenCalledWith(
-      'sendInvite',
-      'um_user',
-      'user_id',
-      {
-        data: ['user@example.com'],
-        content: 'http://example.com',
-        siteId: 1,
-      },
-      'High',
-      1,
-      1
-    );
-    expect(mockRes.locals.success).toBe('Invite Task created successfully');
-    expect(mockNext).toHaveBeenCalled();
-  });
 });

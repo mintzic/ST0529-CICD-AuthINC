@@ -228,34 +228,31 @@ module.exports.sendCustomEmail = async (email, template, subject, callback) => {
     let imageCounter = 0;
 
     // Process all images in the template
-    modifiedTemplate = modifiedTemplate.replace(
-      /<img[^>]*src="data:image\/[^"]+;base64,[^"]*"[^>]*>/g,
-      (match) => {
-        try {
-          // Extract base64 data
-          const base64Match = match.match(/src="data:image\/([^;]+);base64,([^"]+)"/);
-          if (!base64Match) return match;
+    modifiedTemplate = modifiedTemplate.replace(/<img[^>]*src="data:image\/[^"]+;base64,[^"]*"[^>]*>/g, (match) => {
+      try {
+        // Extract base64 data
+        const base64Match = match.match(/src="data:image\/([^;]+);base64,([^"]+)"/);
+        if (!base64Match) return match;
 
-          const [_, imageType, base64Data] = base64Match;
-          const cid = `image_${imageCounter}`;
+        const [_, imageType, base64Data] = base64Match;
+        const cid = `image_${imageCounter}`;
 
-          // Add to attachments
-          attachments.push({
-            filename: `image_${imageCounter}.${imageType}`,
-            content: Buffer.from(base64Data, 'base64'),
-            cid: cid,
-            contentType: `image/${imageType}`,
-            contentDisposition: 'inline'
-          });
+        // Add to attachments
+        attachments.push({
+          filename: `image_${imageCounter}.${imageType}`,
+          content: Buffer.from(base64Data, 'base64'),
+          cid: cid,
+          contentType: `image/${imageType}`,
+          contentDisposition: 'inline',
+        });
 
-          imageCounter++;
-          return match.replace(/src="data:image\/[^"]+;base64,[^"]*"/, `src="cid:${cid}"`);
-        } catch (err) {
-          console.error('Error processing image:', err);
-          return match;
-        }
+        imageCounter++;
+        return match.replace(/src="data:image\/[^"]+;base64,[^"]*"/, `src="cid:${cid}"`);
+      } catch (err) {
+        console.error('Error processing image:', err);
+        return match;
       }
-    );
+    });
 
     // Prepare email template with proper styling
     const finalTemplate = `
@@ -292,7 +289,7 @@ module.exports.sendCustomEmail = async (email, template, subject, callback) => {
       subject: subject,
       text: 'Please view this email with an HTML email client',
       html: finalTemplate,
-      attachments: attachments.length > 0 ? attachments : null
+      attachments: attachments.length > 0 ? attachments : null,
     };
 
     transporter.sendMail(mailOptions, (error, info) => {
@@ -309,7 +306,6 @@ module.exports.sendCustomEmail = async (email, template, subject, callback) => {
     callback(error);
   }
 };
-
 
 module.exports.sendEmail = async (email, payload, callback) => {
   const mailOptions = {
@@ -332,7 +328,6 @@ module.exports.createEmailTask = async (req, res, next) => {
       if (!validator.isEmail(email)) {
         res.locals.error = [400, 'Invalid email address', 'Invalid email address'];
         return next();
-
       }
     }
 
@@ -519,18 +514,6 @@ module.exports.getEmails = async function (req, res, next) {
   }
 
   if (!req.file || req.file.mimetype !== 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') {
-    logger.warning('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'Invalid File Format, Excel only!',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     return res.status(400).send('Invalid file format. Please upload an Excel file.');
   }
 
