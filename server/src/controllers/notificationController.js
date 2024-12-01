@@ -1,6 +1,5 @@
 const model = require('../models/notification');
 const taskModel = require('../models/tasks');
-const logger = require('../logger.js');
 
 module.exports.createNotificationTask = async function (req, res, next) {
   try {
@@ -51,32 +50,8 @@ module.exports.getAllTypes = async function (req, res) {
   try {
     const types = await model.getAllTypes();
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(types);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching types');
   }
 };
@@ -85,32 +60,8 @@ module.exports.getAllCategories = async function (req, res) {
   try {
     const categories = await model.getAllCategories();
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(categories);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching categories');
   }
 };
@@ -119,32 +70,8 @@ module.exports.getNotificationLength = async function (req, res) {
   try {
     const length = await model.getNotificationLength();
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(length);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching notification length');
   }
 };
@@ -215,32 +142,8 @@ module.exports.getAllNotifications = async function (req, res) {
 
     const notifications = await model.getAllNotifications(parseInt(cursor), parseInt(take));
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(notifications);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching notifications');
   }
 };
@@ -251,32 +154,8 @@ module.exports.getNotificationById = async function (req, res) {
 
     const notification = await model.getNotificationById(parseInt(notification_id));
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(notification);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching notification');
   }
 };
@@ -287,32 +166,8 @@ module.exports.getNotificationByType = async function (req, res) {
 
     const notification = await model.getNotificationByType(type, parseInt(cursor), parseInt(take));
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(notification);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching notification');
   }
 };
@@ -323,32 +178,8 @@ module.exports.getNotificationByCategory = async function (req, res) {
 
     const notification = await model.getNotificationByCategory(category, parseInt(cursor), parseInt(take));
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(notification);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching notification');
   }
 };
@@ -359,32 +190,8 @@ module.exports.getNotificationByTypeCategory = async function (req, res) {
 
     const notification = await model.getNotificationByTypeCategory(type, category, parseInt(cursor), parseInt(take));
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(notification);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching notification');
   }
 };
@@ -396,32 +203,8 @@ module.exports.getNotificationBySite = async function (req, res) {
 
     const notification = await model.getNotificationBySite(parseInt(site_id), parseInt(cursor), parseInt(take));
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(notification);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching notification');
   }
 };
@@ -438,32 +221,8 @@ module.exports.getNotificationBySiteType = async function (req, res) {
       parseInt(take)
     );
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(notification);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching notification');
   }
 };
@@ -480,32 +239,8 @@ module.exports.getNotificationBySiteCategory = async function (req, res) {
       parseInt(take)
     );
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(notification);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching notification');
   }
 };
@@ -521,18 +256,6 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
     // Validation and sanitization
     const site_id = res.locals.site_id;
     if (!site_id) {
-      logger.warning('Request logged', {
-        request_method: req.method,
-        api_requested: req.originalUrl,
-        body: req.body,
-        headers: req.headers,
-        user_ip: req.headers['x-forwarded-for'] || req.ip,
-        user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-        error_message: 'Site ID is missing!',
-        site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-        user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-      });
-
       return res.status(400).send('Site ID is missing');
     }
 
@@ -542,18 +265,6 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
     const parsedTake = parseInt(take, 10);
 
     if (isNaN(parsedTake)) {
-      logger.warning('Request logged', {
-        request_method: req.method,
-        api_requested: req.originalUrl,
-        body: req.body,
-        headers: req.headers,
-        user_ip: req.headers['x-forwarded-for'] || req.ip,
-        user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-        error_message: 'Invalid Take Parameter!',
-        site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-        user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-      });
-
       return res.status(400).send('Invalid take parameter');
     }
 
@@ -566,33 +277,9 @@ module.exports.getNotificationBySiteTypeCategory = async function (req, res) {
       parsedTake
     );
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(notifications);
   } catch (error) {
     console.error('Error fetching notifications:', error.message);
-
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
 
     res.status(500).send('Error fetching notifications');
   }
@@ -604,32 +291,8 @@ module.exports.getAllUsersFromSite = async function (req, res) {
 
     const users = await model.getAllUsersFromSite(parseInt(site_id));
 
-    logger.info('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: 'UNCHECKED',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(200).json(users);
   } catch (error) {
-    logger.error('Request logged', {
-      request_method: req.method,
-      api_requested: req.originalUrl,
-      body: req.body,
-      headers: req.headers,
-      user_ip: req.headers['x-forwarded-for'] || req.ip,
-      user_os: req.headers['user-agent'] || 'UNKNOWN_USER_OS',
-      error_message: error || 'Internal server error',
-      site_id: req.body.site_id !== undefined ? parseInt(req.body.site_id, 10) : null,
-      user_id: req.body.user_id !== undefined ? parseInt(req.body.user_id, 10) : null,
-    });
-
     res.status(500).send('Error fetching users');
   }
 };
