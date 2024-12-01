@@ -9,8 +9,9 @@ function main(server) {
   console.log('Socket server started');
 
   const io = new Server(server, {
+    maxHttpBufferSize: 1e8, // 100MB
     cors: {
-      origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CUSTOM_DOMAIN_FRONTEND_URL],
+      origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CONSOLE_FRONTEND_URL],
       methods: ['GET', 'POST'],
       credentials: true,
     },
@@ -20,8 +21,8 @@ function main(server) {
   const ticketNamespace = io.of('/tk');
 
   // Authentication Middleware
-  chatNamespace.use(middleware.authMiddlewareChatbot);
-  ticketNamespace.use(middleware.authMiddleWareTicket);
+  chatNamespace.use(middleware.authMiddleware);
+  ticketNamespace.use(middleware.authMiddleware);
 
   // Chat Namespace Handlers
   chatNamespace.on(socket_events.connect, async (socket) => {

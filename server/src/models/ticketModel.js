@@ -90,20 +90,40 @@ module.exports.getTicketMessageById = async function (id) {
   }
 };
 
-// add ticket message
-module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType }) {
+// Socket-related models
+module.exports.addTicketMessage = async function ({ ticketId, senderId, content, senderType, file }) {
   try {
-    return await prisma.um_ticket_message.create({
+    const message = await prisma.um_ticket_message.create({
       data: {
         ticket_id: ticketId,
         sender_type: senderType,
         sender_id: senderId,
         content: content,
       },
-      include: {
-        um_ticket_asset: true,
-      },
     });
+
+    // If files exist, create assets for them
+    if (file) {
+      await prisma.um_ticket_asset.create({
+        data: {
+          message_id: message.message_id,
+          file_name: file.name,
+          file_type: file.type,
+          file_size: file.size,
+          metadata: file.metaData,
+          path: file.path,
+        },
+      });
+
+      return await prisma.um_ticket_message.findUnique({
+        where: { message_id: message.message_id },
+        include: {
+          um_ticket_asset: true,
+        },
+      });
+    }
+
+    return message;
   } catch (error) {
     throw new Error(`Failed to add ticket message: ${error.message}`);
   }
@@ -329,7 +349,6 @@ module.exports.updateTicket = async function (ticketId, data) {
       },
       data: {
         ...data,
-        updated_at: new Date(),
       },
     });
   } catch (error) {

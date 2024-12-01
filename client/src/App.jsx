@@ -22,7 +22,6 @@ function App() {
         <Route path="/" element={<Navigate to="/home" />} />
         <Route path="/home" element={<Home />} />
         <Route path="/sp" element={<SupportDashboard />} />
-        <Route path="/td/:ticket_id" element={<TicketDetails />} />
         <Route path="/activity" element={<ActivityPage />} /> {/* Add this route */}
         <Route path="/admin" element={<AdminPage />} /> {/* Add this route */}
         <Route path="e" element={<EmailPage />} />

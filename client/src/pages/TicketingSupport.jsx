@@ -1,23 +1,9 @@
 import { useState, useEffect, useRef } from "react";
-import {
-  Filter,
-  CheckCircle2,
-  AlertCircle,
-  Clock4,
-  Inbox,
-  Search,
-  X,
-} from "lucide-react";
+import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, Search, X } from "lucide-react";
 import { io } from "socket.io-client";
 import Pagination from "../Common/Components/Pagination";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import TicketDetails from "./TicketDetails";
 
 const SOCKET_URL = "http://localhost:3000";
@@ -31,10 +17,8 @@ const TICKET_STATUS = {
 
 const STATUS_COLORS = {
   [TICKET_STATUS.OPEN]: "bg-amber-50 text-amber-600 border border-amber-100",
-  [TICKET_STATUS.IN_PROGRESS]:
-    "bg-blue-50 text-blue-600 border border-blue-100",
-  [TICKET_STATUS.RESOLVED]:
-    "bg-emerald-50 text-emerald-600 border border-emerald-100",
+  [TICKET_STATUS.IN_PROGRESS]: "bg-blue-50 text-blue-600 border border-blue-100",
+  [TICKET_STATUS.RESOLVED]: "bg-emerald-50 text-emerald-600 border border-emerald-100",
 };
 
 const PRIORITY_COLORS = {
@@ -55,36 +39,15 @@ const StatusCard = ({ title, count, icon: Icon, iconColor }) => (
   </div>
 );
 
-const FilterButton = ({ filter, selectedFilter, onClick }) => (
-  <button
-    onClick={() => onClick(filter)}
-    className={`px-3 py-1.5 rounded-md capitalize transition-colors ${
-      selectedFilter === filter
-        ? "bg-blue-50 text-blue-600 border border-blue-100"
-        : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
-    }`}
-  >
-    {filter.replace("-", " ")}
-  </button>
-);
-
 const TicketCard = ({ ticket, onViewDetails }) => (
   <div className="border border-gray-200 rounded-lg p-4 hover:bg-gray-50 transition-colors">
     <div className="flex justify-between items-center">
       <div className="flex items-center gap-2">
         <h3 className="font-medium text-gray-800">{ticket.title}</h3>
-        <span
-          className={`px-2 py-1 rounded-md text-xs ${
-            STATUS_COLORS[ticket.status] || "bg-gray-100"
-          }`}
-        >
-          {ticket.status?.replace("ticket_", "").replace("_", " ")}
+        <span className={`px-2 py-1 rounded-md text-xs ${STATUS_COLORS[ticket.status] || "bg-gray-100"}`}>
+          {ticket.status?.replace("ticket_", "").replace("_", " ").toUpperCase()}
         </span>
-        <span
-          className={`px-2 py-1 rounded-md text-xs ${
-            PRIORITY_COLORS[ticket.priority] || "bg-gray-100"
-          }`}
-        >
+        <span className={`px-2 py-1 rounded-md text-xs ${PRIORITY_COLORS[ticket.priority] || "bg-gray-100"}`}>
           {ticket.priority}
         </span>
       </div>
@@ -98,16 +61,54 @@ const TicketCard = ({ ticket, onViewDetails }) => (
     </div>
     <p className="text-gray-600 mt-2">{ticket.description}</p>
     <div className="mt-3 space-y-1">
-      <p className="text-sm text-gray-500">Ticket UUID: {ticket.ticket_uuid}</p>
-      <p className="text-sm text-gray-500">
-        Customer: {ticket.email || "Anonymous"}
-      </p>
-      <p className="text-sm text-gray-500">
-        Created: {new Date(ticket.created_at).toLocaleString()}
-      </p>
+      <p className="text-sm text-gray-500">Ticket UUID: {ticket.ticketNumber}</p>
+      <p className="text-sm text-gray-500">Customer: {ticket.userId || "Anonymous"}</p>
+      <p className="text-sm text-gray-500">Created: {new Date(ticket.createdAt).toLocaleString()}</p>
     </div>
   </div>
 );
+
+const FilterAndSearchSection = ({ selectedFilter, onFilterChange, searchQuery, onSearchChange }) => {
+  const filters = [
+    { id: "all", label: "ALL" },
+    { id: "open", label: "OPEN" },
+    { id: "in-progress", label: "IN PROGRESS" },
+    { id: "resolved", label: "RESOLVED" },
+  ];
+
+  return (
+    <div className="w-full flex items-center gap-4 px-2 py-1 bg-white rounded-lg">
+      <div className="flex items-center gap-3">
+        <Filter className="h-4 w-4 text-gray-500" />
+        <div className="flex gap-2">
+          {filters.map(({ id, label }) => (
+            <button
+              key={id}
+              onClick={() => onFilterChange(id)}
+              className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${
+                selectedFilter === id
+                  ? "bg-blue-50 text-blue-600 border border-blue-100"
+                  : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-50"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex items-center flex-1 max-w-2xl mx-auto relative gap-2">
+        <Search className="h-4 w-4 text-gray-400" />
+        <Input
+          type="text"
+          value={searchQuery}
+          onChange={onSearchChange}
+          placeholder="Search tickets..."
+          className="w-full pl-3 pr-3 py-1.5 h-9 text-sm border border-gray-200 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        />
+      </div>
+    </div>
+  );
+};
 
 const TicketingSupport = ({ token }) => {
   const [tickets, setTickets] = useState([]);
@@ -120,7 +121,7 @@ const TicketingSupport = ({ token }) => {
   const socketRef = useRef(null);
 
   useEffect(() => {
-    const socket = io(`${SOCKET_URL}/tk`, {
+    socketRef.current = io(`${SOCKET_URL}/tk`, {
       auth: { token },
       reconnection: true,
       reconnectionAttempts: 5,
@@ -129,17 +130,17 @@ const TicketingSupport = ({ token }) => {
       transports: ["websocket", "polling"],
     });
 
-    socket.on("connect", () => {
+    socketRef.current.on("connect", () => {
       console.log("Connected to ticket server");
       setIsLoading(false);
     });
 
-    socket.on("connect_error", (error) => {
+    socketRef.current.on("connect_error", (error) => {
       console.error("Connection error:", error);
       setIsLoading(false);
     });
 
-    socket.on("ticket_list", (newTickets) => {
+    socketRef.current.on("ticket_list", (newTickets) => {
       const formattedTickets = newTickets.map((ticket) => ({
         ...ticket,
         status: ticket.status_name || ticket.status,
@@ -152,7 +153,7 @@ const TicketingSupport = ({ token }) => {
       setIsLoading(false);
     });
 
-    socket.on("ticket_updated", (updatedTicket) => {
+    socketRef.current.on("ticket_updated", (updatedTicket) => {
       setTickets((prevTickets) =>
         prevTickets.map((ticket) =>
           ticket.ticket_id === updatedTicket.ticket_id
@@ -166,7 +167,7 @@ const TicketingSupport = ({ token }) => {
       );
     });
 
-    socket.on("new_ticket", (newTicket) => {
+    socketRef.current.on("new_ticket", (newTicket) => {
       setTickets((prevTickets) => [
         {
           ...newTicket,
@@ -177,19 +178,16 @@ const TicketingSupport = ({ token }) => {
       ]);
     });
 
-    socketRef.current = socket;
-
     return () => {
-      socket.disconnect();
-      socketRef.current = null;
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+      }
     };
   }, [token]);
 
   const filteredAndSearchedTickets = tickets.filter((ticket) => {
     const matchesFilter =
-      selectedFilter === "all" ||
-      ticket.status ===
-        TICKET_STATUS[selectedFilter.toUpperCase().replace("-", "_")];
+      selectedFilter === "all" || ticket.status === TICKET_STATUS[selectedFilter.toUpperCase().replace("-", "_")];
 
     const searchLower = searchQuery.toLowerCase();
     const matchesSearch =
@@ -210,8 +208,7 @@ const TicketingSupport = ({ token }) => {
   const stats = {
     total: tickets.length,
     open: tickets.filter((t) => t.status === TICKET_STATUS.OPEN).length,
-    inProgress: tickets.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS)
-      .length,
+    inProgress: tickets.filter((t) => t.status === TICKET_STATUS.IN_PROGRESS).length,
     resolved: tickets.filter((t) => t.status === TICKET_STATUS.RESOLVED).length,
   };
 
@@ -235,68 +232,28 @@ const TicketingSupport = ({ token }) => {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Stats Cards */}
+      {/* statistic cards*/}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <StatusCard
-          title="Total Tickets"
-          count={stats.total}
-          icon={Inbox}
-          iconColor="text-indigo-500"
-        />
-        <StatusCard
-          title="Open"
-          count={stats.open}
-          icon={AlertCircle}
-          iconColor="text-amber-500"
-        />
-        <StatusCard
-          title="In Progress"
-          count={stats.inProgress}
-          icon={Clock4}
-          iconColor="text-sky-500"
-        />
-        <StatusCard
-          title="Resolved"
-          count={stats.resolved}
-          icon={CheckCircle2}
-          iconColor="text-emerald-500"
-        />
+        <StatusCard title="Total Tickets" count={stats.total} icon={Inbox} iconColor="text-indigo-500" />
+        <StatusCard title="Open" count={stats.open} icon={AlertCircle} iconColor="text-amber-500" />
+        <StatusCard title="In Progress" count={stats.inProgress} icon={Clock4} iconColor="text-sky-500" />
+        <StatusCard title="Resolved" count={stats.resolved} icon={CheckCircle2} iconColor="text-emerald-500" />
       </div>
 
-      {/* Filters and Search */}
+      {/* filters and search */}
       <div className="flex flex-col sm:flex-row justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <Filter className="h-5 w-5 text-gray-500" />
-          <div className="space-x-2">
-            {["all", "open", "in-progress", "resolved"].map((filter) => (
-              <FilterButton
-                key={filter}
-                filter={filter}
-                selectedFilter={selectedFilter}
-                onClick={setSelectedFilter}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="relative w-full sm:w-64">
-          <Input
-            type="text"
-            placeholder="Search tickets..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
-          <Search className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" />
-        </div>
+        <FilterAndSearchSection
+          selectedFilter={selectedFilter}
+          onFilterChange={setSelectedFilter}
+          searchQuery={searchQuery}
+          onSearchChange={(e) => setSearchQuery(e.target.value)}
+        />
       </div>
 
-      {/* Tickets List */}
+      {/* ticket list */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200">
         <div className="p-4 border-b border-gray-200">
-          <h2 className="text-xl font-semibold text-gray-800">
-            Support Tickets
-          </h2>
+          <h2 className="text-xl font-semibold text-gray-800">Support Tickets</h2>
         </div>
         <div className="p-4">
           {currentTickets.length > 0 ? (
@@ -310,14 +267,12 @@ const TicketingSupport = ({ token }) => {
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-gray-500">
-              No tickets found
-            </div>
+            <div className="text-center py-8 text-gray-500">No tickets found</div>
           )}
         </div>
       </div>
 
-      {/* Pagination */}
+      {/* pagination */}
       <Pagination
         currentPage={currentPage}
         totalItems={filteredAndSearchedTickets.length}
@@ -325,14 +280,11 @@ const TicketingSupport = ({ token }) => {
         onPageChange={setCurrentPage}
       />
 
-      {/* Replace the existing Dialog in TicketingSupport.jsx */}
       <Dialog open={showTicketModal} onOpenChange={setShowTicketModal}>
         <DialogContent className="max-w-6xl h-[90vh] p-0">
           <DialogHeader className="sr-only">
             <DialogTitle>Ticket Details</DialogTitle>
-            <DialogDescription>
-              View and manage support ticket details
-            </DialogDescription>
+            <DialogDescription>View and manage support ticket details</DialogDescription>
           </DialogHeader>
           {selectedTicket && (
             <TicketDetails
@@ -340,6 +292,7 @@ const TicketingSupport = ({ token }) => {
               token={token}
               onClose={handleCloseModal}
               socket={socketRef.current}
+              key={selectedTicket.ticketId}
             />
           )}
         </DialogContent>
