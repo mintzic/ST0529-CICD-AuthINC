@@ -239,15 +239,26 @@ async function suggestTicketCreation(io, socket, message) {
  */
 async function handleNewTicket(io, socket, ticketData) {
   try {
+    console.log(ticketData);
+
     const uniqueIdentifier = `TLK-${Math.random().toString(36).substring(2, 4).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${Date.now()}`;
+    const userId = !isNaN(ticketData.userId) ? parseInt(ticketData.userId) : null;
+    const socketId = typeof ticketData.userId === 'string' ? ticketData.userId : null;
+
+    let userData;
+    if (userId) {
+      userData = await model.getUserData(parseInt(userId));
+    }
 
     const ticket = await ticketModel.createTicket({
       ticket_uuid: uniqueIdentifier,
-      email: ticketData.email,
+      email: userData.email || ticketData.email,
       title: ticketData.title,
       description: ticketData.description,
       priority: ticketData.priority.toUpperCase(),
       status_name: ticket_status.open,
+      userId: userId,
+      socketId: socketId,
     });
 
     // Notify support about new ticket
@@ -257,9 +268,10 @@ async function handleNewTicket(io, socket, ticketData) {
     });
 
     const botMessage = await model.addMessage({
-      chatId: socket,
+      chatId: ticketData.chatId,
       content: `Ticket created successfully!\nTicket ID: ${ticket.ticket_uuid}\nWe'll get back to you soon. How else can I help you?`,
       senderType: 'bot',
+      senderId: socket.userId,
     });
 
     socket.emit('chat_message', messagePlaceholder(botMessage));
