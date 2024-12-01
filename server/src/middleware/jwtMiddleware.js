@@ -349,23 +349,29 @@ module.exports.verifyRecoveryEmailVerificationToken = (req, res, next) => {
   }
 };
 
-module.exports.verifyTokenUserIdSiteId = (req, res, next) => { // Added '=' here
+module.exports.verifyTokenUserIdSiteId = (req, res, next) => {
   console.log('Verify Token Middleware User Id Site Id');
-  let refresh_token;
+  
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1]; 
 
-  if (!refresh_token) {
-    console.log('No refresh token');
+  if (!token) {
+    console.log('No token');
     return res.status(401).json({ message: 'Not Authenticated' });
   }
 
   try {
-    const decoded = jwt.verify(refresh_token, process.env.JWT_REFRESH_SECRET_KEY);
+    const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET_KEY);
+    console.log('Decoded token:', decoded); // Add this log
+    
     req.user = {
-      userId: decoded.user_id,
-      siteId: decoded.site_id,
+      userId: parseInt(decoded.user_id),
+      siteId: parseInt(decoded.site_id)
     };
+    console.log('Extracted user data:', req.user); // Add this log
     next();
   } catch (error) {
+    console.error('Token verification error:', error);
     return res.status(403).json({ message: 'Invalid token' });
   }
 };

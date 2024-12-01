@@ -4,7 +4,9 @@ const notificationController = require('../controllers/notificationController');
 const roleController = require('../controllers/roleController');
 const jwtMiddleware = require('../middleware/jwtMiddleware');
 const siteMiddleware = require('../middleware/siteMiddleware');
-const logRequestMiddleware = require('../middleware/logRequestMiddleware');
+const logRestMiddleware = require('../middleware/logRestMiddleware');
+
+router.use(logRestMiddleware);
 
 router.get('/', notificationController.getAllNotifications);
 router.get('/i', notificationController.getNotificationById);
@@ -21,48 +23,27 @@ router.get('/s/t', siteMiddleware.getSiteIdBySiteApiKey, notificationController.
 router.get('/s/c', siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteCategory);
 router.get('/s/t/c', siteMiddleware.getSiteIdBySiteApiKey, notificationController.getNotificationBySiteTypeCategory);
 
-router.post(
-  '/',
-  jwtMiddleware.verifyToken,
-  notificationController.createNotificationTask,
-  logRequestMiddleware.logRequestMiddleware
-);
+router.post('/', jwtMiddleware.verifyToken, notificationController.createNotificationTask);
 
 router.get('/a/c', jwtMiddleware.verifyToken, roleController.checkAdmin, roleController.getResult);
 
-router.post(
-  '/s/n',
-  jwtMiddleware.verifyToken,
-  notificationController.createNotificationTask,
-  logRequestMiddleware.logRequestMiddleware
-);
-
-router.post(
-  '/s',
-  jwtMiddleware.verifyToken,
-  notificationController.createNotificationTask,
-  logRequestMiddleware.logRequestMiddleware
-);
 router.delete(
   '/',
   jwtMiddleware.verifyToken,
   siteMiddleware.getSiteIdBySiteApiKey,
-  notificationController.deleteNotification,
-  logRequestMiddleware.logRequestMiddleware
+  notificationController.deleteNotification
 );
 router.delete(
   '/c',
   jwtMiddleware.verifyToken,
   siteMiddleware.getSiteIdBySiteApiKey,
-  notificationController.deleteNotificationCategory,
-  logRequestMiddleware.logRequestMiddleware
+  notificationController.deleteNotificationCategory
 );
 router.delete(
   '/t',
   jwtMiddleware.verifyToken,
   siteMiddleware.getSiteIdBySiteApiKey,
-  notificationController.deleteNotificationType,
-  logRequestMiddleware.logRequestMiddleware
+  notificationController.deleteNotificationType
 );
 
 module.exports = router;

@@ -3,14 +3,16 @@ const { Server } = require('socket.io');
 const ticketHandler = require('./handlers/ticketHandlers');
 const chatHandler = require('./handlers/chatHandlers');
 const middleware = require('./middleware/socketMiddleware');
+const logSocketMiddleware = require('./middleware/logSocketMiddleware');
 const { socket_events } = require('./lib/ws_events');
 
 function main(server) {
   console.log('Socket server started');
 
   const io = new Server(server, {
+    maxHttpBufferSize: 1e8, // 100MB
     cors: {
-      origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CUSTOM_DOMAIN_FRONTEND_URL],
+      origin: [process.env.LOCAL_FRONTEND_URL, process.env.RENDER_FRONTEND_URL, process.env.CONSOLE_FRONTEND_URL],
       methods: ['GET', 'POST'],
       credentials: true,
     },
@@ -20,8 +22,10 @@ function main(server) {
   const ticketNamespace = io.of('/tk');
 
   // Authentication Middleware
-  chatNamespace.use(middleware.authMiddlewareChatbot);
-  ticketNamespace.use(middleware.authMiddleWareTicket);
+  chatNamespace.use(middleware.authMiddleware);
+  ticketNamespace.use(middleware.authMiddleware);
+  // chatNamespace.use(logSocketMiddleware);
+  ticketNamespace.use(logSocketMiddleware);
 
   // Chat Namespace Handlers
   chatNamespace.on(socket_events.connect, async (socket) => {
@@ -97,7 +101,7 @@ function main(server) {
       );
 
       socket.on(
-        socket_events.ticket_closed,
+        socket_events.close_ticket,
         async (ticketId) => await ticketHandler.handleTicketClosed(ticketNamespace, socket, ticketId)
       );
 

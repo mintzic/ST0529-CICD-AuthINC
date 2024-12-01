@@ -120,6 +120,7 @@ const handleTicketCreation = async (io, socket, message) => {
         console.log('UserId in ticketCore: ', socket.userId);
         const userData = await chatModel.getUserData(parseInt(socket.userId));
         if (userData && userData.email) {
+          console.log('User has email. Skipping step', session.getCurrentStep());
           session.ticketData.email = userData.email;
           session.currentStep = TICKET_CREATION_STEPS.EMAIL;
         }
@@ -130,6 +131,7 @@ const handleTicketCreation = async (io, socket, message) => {
       return;
     }
 
+    // Skip the yes / no as title
     if (session.getCurrentStep() === TICKET_CREATION_STEPS.INIT && ['yes', 'no'].includes(message.content)) {
       console.log('Skipped');
       return;
