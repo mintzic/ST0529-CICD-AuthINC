@@ -9,7 +9,7 @@ const router = express.Router();
 
 router.use(logRestMiddleware);
 
-router.get('/t', jwtMiddleware.verifyToken, roleController.checkSuperAdmin, taskController.getAllTasks);
+router.get('/t', taskController.getAllTasks);
 // router.get("/p", taskController.getTaskLength);
 // router.get("/t/p", taskController.getTaskPages);
 // router.delete("/t", taskController.deleteTask);
