@@ -27,7 +27,8 @@ module.exports.authMiddleware = async (socket, next) => {
       }
 
       // Check user permissions and set user type
-      socket.userType = roleModel.getRolePermissionByUserId(socket.userId, socket.siteId) ? 'support' : 'user';
+      socket.userType = (await roleModel.getRolePermissionByUserId(socket.userId, socket.siteId)) ? 'support' : 'user';
+      console.log('User type:', socket.userType);
 
       // socket.userType = socket.userId === 1 ? 'support' : 'user';
     } catch (error) {
