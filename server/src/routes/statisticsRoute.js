@@ -2,9 +2,11 @@ const express = require('express');
 const router = express.Router();
 const jwtMiddleware = require('../middleware/jwtMiddleware');
 const siteMiddleware = require('../middleware/siteMiddleware');
-const logRequestMiddleware = require('../middleware/logRequestMiddleware');
+const logRestMiddleware = require('../middleware/logRestMiddleware');
 
 const statisticsController = require('../controllers/statisticsController');
+
+router.use(logRestMiddleware);
 
 router.get(
   '/s',

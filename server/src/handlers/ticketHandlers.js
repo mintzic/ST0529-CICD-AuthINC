@@ -134,7 +134,7 @@ async function handleAssignTicket(io, socket, ticketId) {
       throw new Error('Invalid ticket or already assigned');
     }
 
-    if (!ticket.assigned_to) {
+    if (!ticket.assigned_to && ticket.um_status.status_name !== ticket_status.resolved) {
       await model.assignSupportToTicket(ticket_id, user_id);
     }
 
@@ -190,9 +190,11 @@ async function handleSelectTicket(io, socket, ticketId) {
 
 // handle ticket closed
 async function handleTicketClosed(io, socket, ticketId) {
+  console.log('Ticket close');
+
   try {
     const ticket = await model.getTicketById(parseInt(ticketId));
-    if (!ticket || ticket.um_status.status_name === ticket_status.closed) {
+    if (!ticket || ticket.um_status.status_name === ticket_status.resolved) {
       throw new Error('Invalid ticket or already closed');
     }
 
@@ -200,17 +202,22 @@ async function handleTicketClosed(io, socket, ticketId) {
       ticketId: ticketId,
       content: 'Ticket has been closed',
       senderType: 'system',
+      senderId: socket.userId,
     });
 
     io.to(`${socket_rooms.ticket}:${ticketId}`).emit(socket_events.ticket_message, messagePlaceholder(systemMessage));
 
-    await model.updateTicketStatus(ticketId, ticket_status.closed);
-
-    io.to(`ticket:${ticketId}`).emit(socket_events.ticket_closed, { ticketId });
+    const updated = await model.updateTicketStatus(parseInt(ticketId), ticket_status.resolved);
+    // io.to(`ticket:${ticketId}`).emit(socket_events.ticket_closed, { ticketId });
 
     const activeTickets = await model.getActiveSupportTickets();
+    const ticketsByUser = await model.getTicketsByUserId(parseInt(updated.user_id));
+    io.to(`${socket_rooms.ticket}:${updated.ticket_id}`).emit(
+      socket_events.ticket_list,
+      ticketsByUser.map((c) => ticketPlaceholder(c))
+    );
     io.to(socket_rooms.support).emit(
-      socket_events.active_chats,
+      socket_events.ticket_list,
       activeTickets.map((c) => ticketPlaceholder(c))
     );
   } catch (error) {

@@ -202,8 +202,6 @@ async function suggestTicketCreation(io, socket, message) {
     // Listen for user's response to ticket suggestion
     const handleTicketResponse = async (response) => {
       if (response.content.toLowerCase() === 'yes') {
-        console.log('User response: ', response);
-
         // Clear the previous content
         await ticketCore.handleTicketCreation(io, socket, message);
       } else {

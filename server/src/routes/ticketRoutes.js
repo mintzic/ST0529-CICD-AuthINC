@@ -3,6 +3,9 @@ const router = express.Router();
 const ticketController = require('../controllers/ticketController');
 const uploadMiddleware = require('../middleware/uploadMiddleware');
 const jwtMiddleware = require('../middleware/jwtMiddleware');
+const logRestMiddleware = require('../middleware/logRestMiddleware');
+
+router.use(logRestMiddleware);
 
 // File routes
 router.post('/upload', jwtMiddleware.verifyToken, uploadMiddleware.upload, ticketController.handleFileUpload);
