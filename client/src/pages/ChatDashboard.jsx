@@ -71,6 +71,8 @@ const TicketDialog = ({ isOpen, onClose, onSubmit, seletedChat, userType }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit({
+      chatId: seletedChat?.chatId,
+      userId: seletedChat.userId || seletedChat.socketId,
       ...(type === "guest" && { email }),
       title,
       description,
