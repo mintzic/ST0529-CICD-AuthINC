@@ -8,8 +8,8 @@ const templateController = {
   async createTemplate(req, res) {
     try {
       const { template_url, visibility, template_name } = req.body;
-      const userId = req.locals.user_id;
-      const siteId = req.locals.site_id;
+      const userId = res.locals.user_id;
+      const siteId = res.locals.site_id;
       if (!template_name) {
         return res.status(400).json({ error: 'Template name is required' });
       }
@@ -34,8 +34,8 @@ const templateController = {
 
   async getTemplates(req, res) {
     try {
-            const userId = req.locals.user_id;
-      const siteId = req.locals.site_id;
+      const userId = res.locals.user_id;
+      const siteId = res.locals.site_id;
       const templates = await prisma.um_email_template.findMany({
         where: {
           user_id: parseInt(userId),
