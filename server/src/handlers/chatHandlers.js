@@ -161,6 +161,10 @@ async function handleMessage(io, socket, message) {
 
 async function notifySupportMember(io, socket, message) {
   try {
+    const chat = await model.getChatById(message.chatId);
+    if (chat.support_id) {
+      return;
+    }
     // update chat status
     await model.updateChatStatus(message.chatId, chat_status.pending_support);
 
