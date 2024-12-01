@@ -1,5 +1,5 @@
 const prisma = require('../models/prisma');
-const { decryptData } = require('../lib/decryptData');
+const decryptData = require('../lib/decryptData');
 
 module.exports.createTaskModel = async function (
   task_name,
