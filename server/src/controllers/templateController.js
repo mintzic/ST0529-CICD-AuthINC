@@ -116,8 +116,8 @@ const templateController = {
     }
 
     try {
-      const user_id = req.locals.user_id;
-      const site_id = req.locals.site_id;
+      const user_id = res.locals.user_id;
+      const site_id = res.locals.site_id;
       const { template } = req.body || res.locals;
       const { subject, email } = req.body;
 

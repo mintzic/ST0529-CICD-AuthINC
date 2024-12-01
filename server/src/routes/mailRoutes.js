@@ -52,9 +52,7 @@ router.post('/send', mailController.sendCustomEmail);
 router.post(
   '/sendC',
   jwtMiddleware.verifyToken,
-  // siteMiddleware.getSiteIdBySiteApiKey,
   templateController.createCustomEmailTask
-  // logRequestMiddleware.logRequestMiddleware
 );
 
 module.exports = router;
