@@ -211,10 +211,10 @@ const TicketingSupport = ({ token }) => {
   };
 
   const handleViewDetails = (ticket) => {
-    if (ticket.status !== "ticket_in_progress") {
-      setSelectedTicket(ticket);
-      setShowTicketModal(true);
-    }
+    // if (ticket.status !== "ticket_in_progress") {
+    setSelectedTicket(ticket);
+    setShowTicketModal(true);
+    // }
   };
 
   const handleCloseModal = () => {
