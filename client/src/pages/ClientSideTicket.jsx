@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Search, Send, Paperclip, X } from "lucide-react";
-import Pagination from "../Common/Components/Pagination";
 import { io } from "socket.io-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import Navbar from "../Common/Navbar.jsx";
-import { FileAttachmentDisplay, FileIcon } from "../components/FileAttachmentDisplay";
+import Navbar from "@/components/Navbar.jsx";
+import Pagination from "@/components/pagination";
+import { FileAttachmentDisplay, FileIcon } from "@/components/FileAttachmentDisplay";
+import { api } from "@/interceptors/axios";
 
 const SOCKET_URL = import.meta.env.VITE_G2_SOCKET_API_URL;
 const TICKETS_PER_PAGE = 5;
@@ -87,7 +88,7 @@ const FileAttachment = ({ file, onRemove, index }) => (
   </div>
 );
 
-const ClientSupportDashboard = ({ token }) => {
+const ClientSideTicket = () => {
   const [activeFilter, setActiveFilter] = useState("all");
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [tickets, setTickets] = useState([]);
@@ -119,69 +120,130 @@ const ClientSupportDashboard = ({ token }) => {
   const unreadCount = tickets.filter((ticket) => ticket.unread).length;
   const resolvedCount = tickets.filter((ticket) => ticket.status === "ticket_resolved").length;
 
+  const getAccessToken = async () => {
+    try {
+      const response = await api.post("/user/refresh_token");
+      return response.data.access_token;
+    } catch (error) {
+      console.error("Error getting access token:", error);
+      return null;
+    }
+  };
+
   useEffect(() => {
-    socketRef.current = io(`${SOCKET_URL}/tk`, {
-      auth: { token },
-      reconnection: true,
-      reconnectionAttempts: 5,
-      reconnectionDelay: 1000,
-      withCredentials: true,
-      transports: ["websocket", "polling"],
-    });
+    let isSubscribed = true;
 
-    // Handle socket events
-    socketRef.current.on("connect", () => {
-      console.log("Connected to Ticket Socket.IO server");
-      setIsConnecting(false);
-    });
+    const connectSocket = async () => {
+      // If socket already exists and is connected, don't reconnect
+      if (socketRef.current?.connected) {
+        setIsConnecting(false);
+        return;
+      }
 
-    socketRef.current.on("ticket_list", (ticketList) => {
-      setTickets(
-        ticketList.map((ticket) => ({
-          ...ticket,
-          name: ticket.ticketNumber,
-          unread: ticket.status === "ticket_open",
-        }))
-      );
-    });
+      try {
+        const accessToken = await getAccessToken();
+        console.log("Access Token:", accessToken);
 
-    socketRef.current.on("error", (error) => {
-      console.error("Socket error:", error);
-    });
+        if (!accessToken || !isSubscribed) {
+          setIsConnecting(false);
+          return;
+        }
 
-    return () => {
-      if (socketRef.current) {
-        socketRef.current.disconnect();
+        // Clean up existing socket if any
+        if (socketRef.current) {
+          socketRef.current.disconnect();
+          socketRef.current = null;
+        }
+
+        const socket = io(`${SOCKET_URL}/tk`, {
+          auth: { token: accessToken },
+          reconnection: true,
+          reconnectionAttempts: 5,
+          reconnectionDelay: 1000,
+          withCredentials: true,
+          transports: ["websocket", "polling"],
+        });
+
+        // Only set up event listeners if component is still mounted
+        if (isSubscribed) {
+          socket.on("connect", () => {
+            console.log("Connected to Ticket Socket.IO server");
+            setIsConnecting(false);
+          });
+
+          socket.on("ticket_list", (ticketList) => {
+            if (isSubscribed) {
+              setTickets(
+                ticketList.map((ticket) => ({
+                  ...ticket,
+                  name: ticket.ticketNumber,
+                  unread: ticket.status === "ticket_open",
+                }))
+              );
+            }
+          });
+
+          socket.on("ticket_message", (message) => {
+            if (isSubscribed) {
+              console.log("Received message:", message);
+              setMessages((prev) => [...prev, message]);
+              requestAnimationFrame(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+              });
+            }
+          });
+
+          socket.on("ticket_history", (messageHistory) => {
+            if (isSubscribed) {
+              console.log("Received history:", messageHistory);
+              setMessages(messageHistory);
+              requestAnimationFrame(() => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+              });
+            }
+          });
+
+          socket.on("error", (error) => {
+            console.error("Socket error:", error);
+          });
+
+          socketRef.current = socket;
+        } else {
+          socket.disconnect();
+        }
+      } catch (error) {
+        console.error("Socket connection error:", error);
+        if (isSubscribed) {
+          setIsConnecting(false);
+        }
       }
     };
-  }, [token]);
 
+    connectSocket();
+
+    // Cleanup function
+    return () => {
+      isSubscribed = false;
+      if (socketRef.current) {
+        socketRef.current.disconnect();
+        socketRef.current = null;
+      }
+    };
+  }, []);
+
+  // Handle token refresh on reconnection
   useEffect(() => {
     if (!socketRef.current) return;
 
-    const handleTicketMessage = (message) => {
-      console.log("Received message:", message);
-      setMessages((prev) => [...prev, message]);
-      if (messagesEndRef.current) {
-        messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    socketRef.current.on("connect_error", async (error) => {
+      if (error.message === "Invalid token" || error.message === "Token expired") {
+        const newToken = await getAccessToken();
+        if (newToken) {
+          socketRef.current.auth.token = newToken;
+          socketRef.current.connect();
+        }
       }
-    };
-
-    const handleTicketHistory = (messageHistory) => {
-      console.log("Received history:", messageHistory);
-      setMessages(messageHistory);
-      if (messagesEndRef.current) {
-        messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
-      }
-    };
-
-    socketRef.current.on("ticket_message", handleTicketMessage);
-    socketRef.current.on("ticket_history", handleTicketHistory);
-
-    return () => {
-      socketRef.current.off("ticket_message", handleTicketMessage);
-      socketRef.current.off("ticket_history", handleTicketHistory);
-    };
+    });
   }, []);
 
   const handleSendMessage = async () => {
@@ -450,4 +512,4 @@ const ClientSupportDashboard = ({ token }) => {
   );
 };
 
-export default ClientSupportDashboard;
+export default ClientSideTicket;

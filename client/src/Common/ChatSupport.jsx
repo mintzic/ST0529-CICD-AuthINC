@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import { MessageCircle, Send, X, Minimize2, AlertCircle } from "lucide-react";
 import { io } from "socket.io-client";
+import { api } from "@/interceptors/axios";
 
-const ChatSupport = ({ socketUrl, token, onCreateTicket }) => {
+const ChatSupport = ({ socketUrl }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [messages, setMessages] = useState([]);
@@ -15,14 +16,34 @@ const ChatSupport = ({ socketUrl, token, onCreateTicket }) => {
   const socketRef = useRef(null);
   const messagesEndRef = useRef(null);
 
+  const getAccessToken = async () => {
+    try {
+      const response = await api.post("/user/refresh_token");
+      return response.data.access_token;
+    } catch (error) {
+      console.error("Error getting access token:", error);
+      return null;
+    }
+  };
+
   useEffect(() => {
     if (isOpen && !socketRef.current) {
-      const connectSocket = () => {
+      const connectSocket = async () => {
         try {
+          const accessToken = await getAccessToken();
+          if (!accessToken) {
+            setSocketError(true);
+            showNotification("Authentication failed");
+            return;
+          }
+
           console.log("Attempting to connect to:", `${socketUrl}/chat`);
+          // console.log(Cookies.get("refresh_token") || localStorage.getItem("refresh_token"));
 
           socketRef.current = io(`${socketUrl}/chat`, {
-            auth: { token },
+            auth: {
+              token: accessToken,
+            },
             reconnection: true,
             reconnectionAttempts: 5,
             reconnectionDelay: 1000,
@@ -83,7 +104,7 @@ const ChatSupport = ({ socketUrl, token, onCreateTicket }) => {
         setConnectionAttempts(0);
       }
     };
-  }, [isOpen, socketUrl, token, connectionAttempts]);
+  }, [isOpen, socketUrl, connectionAttempts]);
 
   const handleIncomingMessage = (message) => {
     setSessionInfo((prev) => ({
@@ -187,14 +208,6 @@ const ChatSupport = ({ socketUrl, token, onCreateTicket }) => {
                   }`}
                 >
                   <div>{msg.content}</div>
-                  {msg.isTicketPrompt && (
-                    <button
-                      onClick={() => onCreateTicket(sessionInfo?.chatId)}
-                      className="mt-2 px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
-                    >
-                      Create Ticket
-                    </button>
-                  )}
                 </div>
               </div>
             ))}
