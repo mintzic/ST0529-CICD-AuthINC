@@ -243,36 +243,23 @@ module.exports.createTicketMessage = async function (ticketId, senderId, content
  * @param {*} user_id
  * @returns
  */
-module.exports.getActiveSupportTickets = async function (user_id) {
+module.exports.getAllSupportTickets = async function (user_id) {
   try {
-    let userTickets = [];
-
     const resolved = await getOrCreateStatus(ticket_status.resolved);
 
-    if (user_id) {
-      userTickets = await prisma.um_ticket.findMany({
-        where: {
-          assigned_to: user_id,
-          NOT: {
-            status_id: resolved.status_id,
-          },
-        },
-        include: {
-          um_status: true,
-          um_ticket_message: {
-            orderBy: {
-              created_at: 'desc',
+    const tickets = await prisma.um_ticket.findMany({
+      where: {
+        AND: [
+          {
+            NOT: {
+              status_id: resolved.status_id,
             },
-            include: {
-              um_ticket_asset: true,
-            },
-            take: 1,
           },
-        },
-      });
-    }
-
-    const AllTickets = await prisma.um_ticket.findMany({
+          {
+            OR: [...(user_id ? [{ assigned_to: user_id }] : []), { assigned_to: null }],
+          },
+        ],
+      },
       include: {
         um_status: true,
         um_ticket_message: {
@@ -285,11 +272,15 @@ module.exports.getActiveSupportTickets = async function (user_id) {
           take: 1,
         },
       },
+      orderBy: {
+        created_at: 'desc',
+      },
     });
 
-    return [...userTickets, ...AllTickets];
+    return tickets;
   } catch (error) {
     console.error('Error fetching active support tickets:', error);
+    throw error; // Rethrow the error for proper error handling
   }
 };
 

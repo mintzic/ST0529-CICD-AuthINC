@@ -81,7 +81,7 @@ module.exports.deleteTicketMessage = async (req, res) => {
 
 module.exports.getActiveTickets = async (req, res) => {
   try {
-    const tickets = await ticketModel.getActiveSupportTickets(req.user?.user_id);
+    const tickets = await ticketModel.getAllSupportTickets(req.user?.user_id);
     res.json(tickets);
   } catch (error) {
     console.error('Get active tickets error:', error);

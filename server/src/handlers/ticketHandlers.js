@@ -28,7 +28,7 @@ async function supportTicketInit(io, socket) {
   try {
     socket.join(socket_rooms.support);
 
-    const activeTickets = await model.getActiveSupportTickets(parseInt(socket.userId));
+    const activeTickets = await model.getAllSupportTickets();
     socket.emit(
       socket_events.ticket_list,
       activeTickets.map((c) => ticketPlaceholder(c))
@@ -147,7 +147,7 @@ async function handleAssignTicket(io, socket, ticketId) {
     );
 
     // Update other support members
-    const activeTickets = await model.getActiveSupportTickets(user_id);
+    const activeTickets = await model.getAllSupportTickets();
     socket.emit(
       socket_events.ticket_list,
       activeTickets.map((c) => ticketPlaceholder(c))
@@ -210,7 +210,7 @@ async function handleTicketClosed(io, socket, ticketId) {
     const updated = await model.updateTicketStatus(parseInt(ticketId), ticket_status.resolved);
     // io.to(`ticket:${ticketId}`).emit(socket_events.ticket_closed, { ticketId });
 
-    const activeTickets = await model.getActiveSupportTickets();
+    const activeTickets = await model.getAllSupportTickets();
     const ticketsByUser = await model.getTicketsByUserId(parseInt(updated.user_id));
     io.to(`${socket_rooms.ticket}:${updated.ticket_id}`).emit(
       socket_events.ticket_list,

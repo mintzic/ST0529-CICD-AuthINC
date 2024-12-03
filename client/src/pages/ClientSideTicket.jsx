@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import Navbar from "../Common/Navbar.jsx";
 import { FileAttachmentDisplay, FileIcon } from "../components/FileAttachmentDisplay";
 
-const SOCKET_URL = "http://localhost:3000";
+const SOCKET_URL = import.meta.env.VITE_G2_SOCKET_API_URL;
 const TICKETS_PER_PAGE = 5;
 const MAX_ATTACHMENTS = 5;
 const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB

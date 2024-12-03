@@ -19,7 +19,6 @@ function Home() {
 
   const navigate = useNavigate();
 
-
   // extracting mock username
   const usernameFromEmail = async (data) => {
     const email = data.email;
@@ -127,7 +126,7 @@ function Home() {
     <div className="flex flex-col min-h-screen bg-gray-100">
       <Navbar />
       <ClientChat
-        token="eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE3MzE0MzQ2MjcsImV4cCI6MTc2Mjk3MDYyNywiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiI1In0.RXMN5VuoWE_vxNq8IoqIJBDPRWrHMrPWFd7FP7RTKIU"
+        token="eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE3MzMwODQ3NjgsImV4cCI6MTc2NDYyMDc2OCwiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiI1Iiwic2l0ZV9pZCI6IjEifQ.8IyU2cXZn8cG8LH5iCnWZjj7ZYlBDlHwUkdF5Hq_EXI"
         socketUrl={import.meta.env.VITE_G2_SOCKET_API_URL}
       />
       <div className="container flex flex-col min-h-[50vh] items-center justify-center px-4 sm:px-6 lg:px-8">

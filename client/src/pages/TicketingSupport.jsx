@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, Search, X } from "lucide-react";
 import { io } from "socket.io-client";
-import Pagination from "../Common/Components/Pagination";
+import Pagination from "@/components/pagination";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import TicketDetails from "./TicketDetails";
 
-const SOCKET_URL = "http://localhost:3000";
+const SOCKET_URL = import.meta.env.VITE_G2_SOCKET_API_URL;
 const TICKETS_PER_PAGE = 5;
 
 const TICKET_STATUS = {
@@ -118,6 +118,7 @@ const TicketingSupport = ({ token }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTicket, setSelectedTicket] = useState(null);
   const [showTicketModal, setShowTicketModal] = useState(false);
+  const [userData, setUserData] = useState(null);
   const socketRef = useRef(null);
 
   useEffect(() => {
@@ -133,6 +134,9 @@ const TicketingSupport = ({ token }) => {
     socketRef.current.on("connect", () => {
       console.log("Connected to ticket server");
       setIsLoading(false);
+      socketRef.current.emit("get_user", (response) => {
+        setUserData(response);
+      });
     });
 
     socketRef.current.on("connect_error", (error) => {
@@ -211,7 +215,7 @@ const TicketingSupport = ({ token }) => {
   };
 
   const handleViewDetails = (ticket) => {
-    if (ticket.status !== "ticket_in_progress") {
+    if (userData.userId === ticket.assignedTo) {
       setSelectedTicket(ticket);
       setShowTicketModal(true);
     }

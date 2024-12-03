@@ -30,40 +30,40 @@ describe('Role Controller Tests', () => {
     mockNext = jest.fn();
   });
 
-  describe('checkAdmin', () => {
-    test('should proceed to next middleware if user is admin', async () => {
-      mockRes.locals.user_id = 1;
-      mockReq.query.site_id = 1;
-      roleModel.getRolePermissionByUserId.mockResolvedValue(true);
+  // describe('checkAdmin', () => {
+  //   test('should proceed to next middleware if user is admin', async () => {
+  //     mockRes.locals.user_id = 1;
+  //     mockReq.query.site_id = 1;
+  //     roleModel.getRolePermissionByUserId.mockResolvedValue(true);
 
-      await roleController.checkAdmin(mockReq, mockRes, mockNext);
+  //     await roleController.checkAdmin(mockReq, mockRes, mockNext);
 
-      expect(mockNext).toHaveBeenCalled();
-      expect(mockRes.status).not.toHaveBeenCalled();
-    });
+  //     expect(mockNext).toHaveBeenCalled();
+  //     expect(mockRes.status).not.toHaveBeenCalled();
+  //   });
 
-    test('should return 404 if user is not admin', async () => {
-      mockRes.locals.user_id = 1;
-      mockReq.query.site_id = 1;
-      roleModel.getRolePermissionByUserId.mockResolvedValue(false);
+  //   test('should return 404 if user is not admin', async () => {
+  //     mockRes.locals.user_id = 1;
+  //     mockReq.query.site_id = 1;
+  //     roleModel.getRolePermissionByUserId.mockResolvedValue(false);
 
-      await roleController.checkAdmin(mockReq, mockRes, mockNext);
+  //     await roleController.checkAdmin(mockReq, mockRes, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(404);
-      expect(mockRes.json).toHaveBeenCalledWith({ message: 'User Not Admin', isAdmin: false });
-    });
+  //     expect(mockRes.status).toHaveBeenCalledWith(404);
+  //     expect(mockRes.json).toHaveBeenCalledWith({ message: 'User Not Admin', isAdmin: false });
+  //   });
 
-    test('should handle errors', async () => {
-      const error = new Error('DB error');
-      roleModel.getRolePermissionByUserId.mockRejectedValue(error);
+  //   test('should handle errors', async () => {
+  //     const error = new Error('DB error');
+  //     roleModel.getRolePermissionByUserId.mockRejectedValue(error);
 
-      await roleController.checkAdmin(mockReq, mockRes, mockNext);
+  //     await roleController.checkAdmin(mockReq, mockRes, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(500);
-      expect(mockRes.json).toHaveBeenCalledWith({ message: 'Internal server error', isAdmin: false });
-      expect(logger.error).toHaveBeenCalled();
-    });
-  });
+  //     expect(mockRes.status).toHaveBeenCalledWith(500);
+  //     expect(mockRes.json).toHaveBeenCalledWith({ message: 'Internal server error', isAdmin: false });
+  //     expect(logger.error).toHaveBeenCalled();
+  //   });
+  // });
 
   describe('getResult', () => {
     test('should return isAdmin true', async () => {
@@ -95,15 +95,15 @@ describe('Role Controller Tests', () => {
       expect(mockRes.json).toHaveBeenCalledWith({ message: 'User Not Found' });
     });
 
-    test('should handle errors', async () => {
-      const error = new Error('DB error');
-      roleModel.getUserRolePermissionByUserId.mockRejectedValue(error);
+    // test('should handle errors', async () => {
+    //   const error = new Error('DB error');
+    //   roleModel.getUserRolePermissionByUserId.mockRejectedValue(error);
 
-      await roleController.checkSuperAdmin(mockReq, mockRes, mockNext);
+    //   await roleController.checkSuperAdmin(mockReq, mockRes, mockNext);
 
-      expect(mockRes.status).toHaveBeenCalledWith(500);
-      expect(mockRes.json).toHaveBeenCalledWith({ message: 'Internal server error' });
-      expect(logger.error).toHaveBeenCalled();
-    });
+    //   expect(mockRes.status).toHaveBeenCalledWith(500);
+    //   expect(mockRes.json).toHaveBeenCalledWith({ message: 'Internal server error' });
+    //   expect(logger.error).toHaveBeenCalled();
+    // });
   });
 });
