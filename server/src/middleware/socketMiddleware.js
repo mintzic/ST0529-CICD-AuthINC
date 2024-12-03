@@ -11,6 +11,7 @@ const getTokenFromCookies = (socket) => {
     if (!cookies) return null;
 
     const parsedCookies = cookie.parse(cookies);
+    console.log('Parsed cookies:', parsedCookies);
     return parsedCookies.accessToken || parsedCookies.refresh_token;
   } catch (error) {
     console.error('Cookie parsing failed:', error.message);
