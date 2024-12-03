@@ -11,6 +11,7 @@ const getTokenFromCookies = (socket) => {
     if (!cookies) return null;
 
     const parsedCookies = cookie.parse(cookies);
+    console.log('Parsed cookies:', parsedCookies);
     return parsedCookies.accessToken || parsedCookies.refresh_token;
   } catch (error) {
     console.error('Cookie parsing failed:', error.message);
@@ -81,6 +82,8 @@ const resolveUserType = async (userId, siteId) => {
 module.exports.authMiddleware = async (socket, next) => {
   try {
     const token = getTokenFromCookies(socket) || getTokenFromHeaders(socket);
+
+    console.log('Token:', token);
 
     if (!token) {
       console.log('No token provided - defaulting to guest');
