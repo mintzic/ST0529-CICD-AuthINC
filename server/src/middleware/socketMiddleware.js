@@ -98,6 +98,14 @@ module.exports.authMiddleware = async (socket, next) => {
       socket.siteId = siteId;
       socket.userType = userType;
 
+      socket.on('get_user', async (callback) => {
+        callback({
+          userId: socket.userId,
+          siteId: socket.siteId,
+          userType: socket.userType,
+        });
+      });
+
       console.log(`Authentication successful - User: ${userId}, Type: ${userType}, Site: ${siteId}`);
 
       next();
