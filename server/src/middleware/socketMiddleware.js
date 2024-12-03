@@ -83,6 +83,8 @@ module.exports.authMiddleware = async (socket, next) => {
   try {
     const token = getTokenFromCookies(socket) || getTokenFromHeaders(socket);
 
+    console.log('Token:', token);
+
     if (!token) {
       console.log('No token provided - defaulting to guest');
       socket.userId = socket.id;
