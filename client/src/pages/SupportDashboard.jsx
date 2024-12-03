@@ -3,14 +3,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { MessagesSquare, Ticket } from "lucide-react";
 import ChatDashboard from "./ChatDashboard";
 import TicketSupport from "./TicketingSupport";
-import Navbar from "../Common/Navbar";
 
 const SupportDashboard = ({ token }) => {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="sticky top-0 z-50 bg-white shadow-sm">
+    <div className="flex-1 bg-gray-50 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-16 pt-16">
+      <div className="sticky top-0 z-50 bg-white shadow-sm p-4">
         <div className="flex items-center gap-4">
-          <Navbar />
           <div>
             <h1 className="text-2xl font-semibold text-gray-900">Customer Support Dashboard</h1>
             <p className="text-sm text-gray-500">Manage customer interactions and support tickets</p>
