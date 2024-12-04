@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 
 const Pagination = ({ totalItems, itemsPerPage, currentPage, onPageChange }) => {
-  const [pageGroup, setPageGroup] = useState(0); 
+  const [pageGroup, setPageGroup] = useState(0);
   const pageNumbers = [];
-  const pagesPerGroup = 3; 
+  const pagesPerGroup = 3;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
 
   for (let i = 1; i <= totalPages; i++) {

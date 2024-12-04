@@ -54,11 +54,11 @@ export const setupInterceptors = async (apiInstances, getAccessToken, updateAcce
   });
 };
 
-const api = createApiInstance(import.meta.env.VITE_G2_API_URL);
+const api = createApiInstance(import.meta.env.VITE_G4_API_URL);
 const api_group_1 = createApiInstance(import.meta.env.VITE_G1_API_URL);
+const api_group_2 = createApiInstance(import.meta.env.VITE_G2_API_URL);
 const api_group_3 = createApiInstance(import.meta.env.VITE_G3_API_URL);
-const api_group_4 = createApiInstance(import.meta.env.VITE_G4_API_URL);
 const api_group_5 = createApiInstance(import.meta.env.VITE_G5_API_URL);
 const api_group_6 = createApiInstance(import.meta.env.VITE_G6_API_URL);
 
-export { api, api_group_1, api_group_3, api_group_4, api_group_5, api_group_6 };
+export { api, api_group_1, api_group_2, api_group_3, api_group_5, api_group_6 };
