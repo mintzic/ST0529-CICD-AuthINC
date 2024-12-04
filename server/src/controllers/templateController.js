@@ -8,8 +8,8 @@ const templateController = {
   async createTemplate(req, res) {
     try {
       const { template_url, visibility, template_name } = req.body;
-      const userId = res.locals.user_id;
-      const siteId = res.locals.site_id;
+      const userId = res.locals.user_id || req.params.userId;
+      const siteId = res.locals.site_id || req.params.siteId;
       if (!template_name) {
         return res.status(400).json({ error: 'Template name is required' });
       }
