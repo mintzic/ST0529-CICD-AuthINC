@@ -24,29 +24,20 @@ test.describe("ChatSupport Component", () => {
     const minimizeBtn = page.locator(".p-1.hover\\:bg-gray-100 >> nth=0");
     await minimizeBtn.click();
 
-    await expect(
-      page.locator(".flex.items-center.space-x-2.px-4.py-2")
-    ).toBeVisible();
+    await expect(page.locator(".flex.items-center.space-x-2.px-4.py-2")).toBeVisible();
 
     await page.locator(".flex.items-center.space-x-2.px-4.py-2").click();
     await expect(page.locator(".w-96.bg-white")).toBeVisible();
   });
 
-  test('can send messages', async ({ page }) => {
-    await page.route('**/user/refresh_token', async route => {
-      await route.fulfill({
-        status: 200,
-        body: JSON.stringify({ access_token: 'mock-token' })
-      });
-    });
-  
-    await page.locator('button:has(svg.lucide-message-circle)').click();
-    await page.waitForTimeout(1000); 
-    
-    await page.locator('input[placeholder="Type your message..."]').fill('Hello Support');
-    await page.click('button:has(.lucide-send)');
-    
-    await expect(page.locator('div.bg-blue-500')).toContainText('Hello Support');
+  test("can send messages", async ({ page }) => {
+    await page.locator("button:has(svg.lucide-message-circle)").click();
+    await page.waitForTimeout(1000);
+
+    await page.locator('input[placeholder="Type your message..."]').fill("Hello Support");
+    await page.click("button:has(.lucide-send)");
+
+    await expect(page.locator("div.bg-blue-500")).toContainText("Hello Support");
   });
 
   test("closes chat window", async ({ page }) => {

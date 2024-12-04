@@ -34,7 +34,6 @@ const ChatSupport = ({ socketUrl }) => {
           if (!accessToken) {
             setSocketError(true);
             showNotification("Authentication failed");
-            return;
           }
 
           console.log("Attempting to connect to:", `${socketUrl}/chat`);
