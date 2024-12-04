@@ -41,6 +41,8 @@ const TemplateGallery = () => {
             siteId: 1,
           },
         });
+        console.log(response.data);
+
         setUserTemplates(response.data);
       } catch (error) {
         console.error("Error fetching templates:", error);
