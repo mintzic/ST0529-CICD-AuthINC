@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
-import Home from "./pages/Home.jsx";
-import SupportDashboard from "./pages/SupportDashboard.jsx";
-import ActivityPage from "./pages/ActivityPage.jsx"; // Add this import
-import AdminPage from "./pages/AdminPage.jsx";
-import ClientSideTicket from "./components/ClientSideTicket.jsx";
-import EmailPage from "./pages/EmailPage.jsx";
-import TemplateGalleryPage from "./pages/TemplateGalleryPage.jsx";
+import Home from "@/pages/Home.jsx";
+import SupportDashboard from "@/pages/SupportDashboard.jsx";
+import ActivityPage from "@/pages/ActivityPage.jsx";
+import AdminPage from "@/pages/adminPage.jsx";
+import ClientSideTicket from "@/components/ClientSideTicket.jsx";
+import EmailPage from "@/pages/EmailPage.jsx";
+import TemplateGalleryPage from "@/pages/TemplateGalleryPage.jsx";
 
 function App() {
   const [token1] = useState(
