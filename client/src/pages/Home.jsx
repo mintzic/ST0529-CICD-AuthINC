@@ -125,10 +125,7 @@ function Home() {
   return (
     <div className="flex flex-col min-h-screen bg-gray-100">
       <Navbar />
-      <ClientChat
-        token="eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJPbmxpbmUgSldUIEJ1aWxkZXIiLCJpYXQiOjE3MzMwODQ3NjgsImV4cCI6MTc2NDYyMDc2OCwiYXVkIjoid3d3LmV4YW1wbGUuY29tIiwic3ViIjoianJvY2tldEBleGFtcGxlLmNvbSIsInVzZXJfaWQiOiI1Iiwic2l0ZV9pZCI6IjEifQ.8IyU2cXZn8cG8LH5iCnWZjj7ZYlBDlHwUkdF5Hq_EXI"
-        socketUrl={import.meta.env.VITE_G2_SOCKET_API_URL}
-      />
+      <ClientChat socketUrl={import.meta.env.VITE_G2_SOCKET_API_URL} />
       <div className="container flex flex-col min-h-[50vh] items-center justify-center px-4 sm:px-6 lg:px-8">
         <div className="justify-center flex flex-col lg:flex-row w-full gap-6">
           <h1 className="text-3xl font-semibold text-gray-800 mb-6 sm:text-4xl lg:text-5xl">Welcome, {username}!</h1>
