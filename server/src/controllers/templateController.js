@@ -34,8 +34,8 @@ const templateController = {
 
   async getTemplates(req, res) {
     try {
-      const userId = res.locals.user_id || req.query.userId;
-      const siteId = res.locals.site_id || req.query.siteId;
+      const userId = res.locals.user_id;
+      const siteId = res.locals.site_id;
       const templates = await prisma.um_email_template.findMany({
         where: {
           user_id: parseInt(userId),
