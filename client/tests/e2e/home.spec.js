@@ -1,75 +1,59 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from "@playwright/test";
 
-const mockUser = {
-  email: 'test@example.com',
-  username: 'test',
-  status: 'Active'
-};
-
-const mockSites = [
-  {
-    site_id: 1,
-    um_site: {
-      site_name: 'Test Site',
-      site_description: 'Test Description'
-    },
-    um_role_permission: {
-      um_role: {
-        role_name: 'Admin'
-      }
-    }
-  }
-];
-
-const mockProfiles = [
-  {
-    profile_id: 1,
-    profile_name: 'Test Profile',
-    profile_pin: null
-  },
-  {
-    profile_id: 2,
-    profile_name: 'Protected Profile',
-    profile_pin: '1234'
-  }
-];
-
-test.describe('Home Page with Chat Support', () => {
+test.describe("ChatSupport Component", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route('**/api/u/166', async (route) => {
-      await route.fulfill({
-        status: 200,
-        body: JSON.stringify(mockUser)
-      });
-    });
-
-    await page.route('**/api/sug/cu/**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        body: JSON.stringify(mockSites)
-      });
-    });
-
-    await page.route('**/api/p/s/**', async (route) => {
-      await route.fulfill({
-        status: 200,
-        body: JSON.stringify(mockProfiles)
-      });
-    });
-
-    // navigate to home
-    await page.goto('http://localhost:5173/home');
+    await page.goto("/");
   });
 
-  test('should handle chat support socket connection', async ({ page }) => {
-    const chatButton = page.locator('.fixed.bottom-4.right-4 button');
+  test("chat button is visible and opens chat window", async ({ page }) => {
+    const chatButton = page.locator("button:has(svg.lucide-message-circle)");
+    await expect(chatButton).toBeVisible();
+
     await chatButton.click();
+    await expect(page.locator('h2:has-text("Chat Support")')).toBeVisible();
+  });
+
+  test("chat window can be minimized and maximized", async ({ page }) => {
+    await page.locator("button:has(svg.lucide-message-circle)").click();
+
+    await page.waitForSelector(".w-96.bg-white", {
+      state: "visible",
+      timeout: 5000,
+    });
+
+    const minimizeBtn = page.locator(".p-1.hover\\:bg-gray-100 >> nth=0");
+    await minimizeBtn.click();
+
+    await expect(
+      page.locator(".flex.items-center.space-x-2.px-4.py-2")
+    ).toBeVisible();
+
+    await page.locator(".flex.items-center.space-x-2.px-4.py-2").click();
+    await expect(page.locator(".w-96.bg-white")).toBeVisible();
+  });
+
+  test('can send messages', async ({ page }) => {
+    await page.route('**/user/refresh_token', async route => {
+      await route.fulfill({
+        status: 200,
+        body: JSON.stringify({ access_token: 'mock-token' })
+      });
+    });
+  
+    await page.locator('button:has(svg.lucide-message-circle)').click();
+    await page.waitForTimeout(1000); 
     
-    const notification = page.locator('.absolute.bottom-24 p');
-    await expect(notification).toBeVisible();
-    await expect(notification).toContainText('Connected to support');
+    await page.locator('input[placeholder="Type your message..."]').fill('Hello Support');
+    await page.click('button:has(.lucide-send)');
     
-    // timeout for socket connection
-    await expect(notification).not.toBeVisible({ timeout: 4000 });
+    await expect(page.locator('div.bg-blue-500')).toContainText('Hello Support');
+  });
+
+  test("closes chat window", async ({ page }) => {
+    await page.locator("button:has(svg.lucide-message-circle)").click();
+
+    await page.locator("button:has(svg.lucide-x)").click();
+
+    await expect(page.locator(".w-96.bg-white")).not.toBeVisible();
   });
 });
