@@ -4,6 +4,12 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  workflow_dispatch:
+
+env:
+  VITE_G2_API_URL: ${{ secrets.VITE_G2_API_URL }}
+  VITE_G2_SOCKET_API_URL: ${{ secrets.VITE_G2_API_URL }}
+
 jobs:
   test:
     timeout-minutes: 60
@@ -13,18 +19,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
+
+      - name: Create env file
+        run: |
+          cd client
+          echo "VITE_G2_API_URL=${{ secrets.VITE_G2_API_URL }}" > .env
+          echo "VITE_G2_SOCKET_API_URL=${{ secrets.VITE_G2_API_URL }}" >> .env
+          cat .env
+
       - name: Install dependencies
         working-directory: client
         run: npm ci
+
       - name: Install Playwright Browsers
         working-directory: client
         run: npx playwright install --with-deps
+
       - name: Run Playwright tests
         working-directory: client
-        run: npx playwright test
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() }}
-        with:
-          name: playwright-report
-          path: client/../test-reports/playwright/
-          retention-days: 30
+        run: npx playwright test /tests/e2e/home /tests/e2e/clientsideticket

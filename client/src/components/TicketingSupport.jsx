@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Filter, CheckCircle2, AlertCircle, Clock4, Inbox, Search, X } from "lucide-react";
 import { io } from "socket.io-client";
-import Pagination from "@/components/ui/pagination";
+import Pagination from "@/components/ui/Pagination";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import TicketDetails from "@/components/TicketDetails";
