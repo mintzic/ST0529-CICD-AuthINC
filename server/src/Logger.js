@@ -1,7 +1,6 @@
 const winston = require('winston');
 const axios = require('axios');
 const dotenv = require('dotenv');
-
 const prisma = require('./models/prisma');
 
 dotenv.config();
@@ -10,23 +9,32 @@ const IPDATA_API_KEY = process.env.IPDATA_API_KEY;
 // Winston custom level set up
 const customLevels = {
   levels: {
-    critical: 0, // Most critical
+    critical: 0,
     error: 1,
     warn: 2,
     info: 3,
     http: 4,
     debug: 5,
-    trace: 6, // Least critical
+    trace: 6,
+  },
+  colors: {
+    critical: 'red bold',
+    error: 'red',
+    warn: 'yellow',
+    info: 'green',
+    http: 'cyan',
+    debug: 'blue',
+    trace: 'gray',
   },
 };
 
 function sanitizeIPAddress(ipAddress) {
   if (ipAddress === '::1') {
-    return ipAddress; // Return IPv6 loopback as is
+    return ipAddress;
   }
-  const ipWithPortRegex = /^(.*?)(:\d+)?$/; // Match IP with optional port
+  const ipWithPortRegex = /^(.*?)(:\d+)?$/;
   const match = ipAddress.match(ipWithPortRegex);
-  return match ? match[1] : ipAddress; // Return IP without port
+  return match ? match[1] : ipAddress;
 }
 
 class PrismaTransport extends winston.transports.Stream {
@@ -50,8 +58,6 @@ class PrismaTransport extends winston.transports.Stream {
 
     setImmediate(() => this.emit('logged', info));
 
-    // console.log('This is the error message: ', error_message);
-
     let errorData = null;
     if (error_message && typeof error_message === 'object') {
       errorData = JSON.stringify({
@@ -62,10 +68,8 @@ class PrismaTransport extends winston.transports.Stream {
       errorData = JSON.stringify({ message: error_message });
     }
 
-    // Sanitize the IP address to remove ports
     const sanitizedIP = sanitizeIPAddress(user_ip);
 
-    // Fetch IP data from IPData API
     let country_name = 'UNKNOWN_COUNTRY';
     let carrier_name = 'UNKNOWN_CARRIER';
 
@@ -75,24 +79,16 @@ class PrismaTransport extends winston.transports.Stream {
         country_name = response.data.country_name || 'UNKNOWN_COUNTRY';
         carrier_name = response.data.carrier?.name || 'UNKNOWN_CARRIER';
       } catch (error) {
-        // console.error('Failed to fetch IP details:', error.message);
+        // Silently handle API errors
       }
-    } else {
-      // console.log('There is no IP address');
     }
 
-    // console.log('--- Ip data ---');
-    // console.log('Country: ', country_name);
-    // console.log('Carrier: ', carrier_name);
-    // console.log('Log level: ', info.level);
-
-    // Use Prisma to insert log data into the database
-    prisma.um_request_log
-      .create({
+    try {
+      await prisma.um_request_log.create({
         data: {
           request_method,
           api_requested,
-          headers: JSON.stringify(headers), // Store headers as a JSON string
+          headers: JSON.stringify(headers),
           body: JSON.stringify(body),
           user_ip: sanitizedIP,
           user_os,
@@ -104,23 +100,42 @@ class PrismaTransport extends winston.transports.Stream {
           site_id: site_id !== undefined ? parseInt(site_id, 10) : null,
           user_id: user_id !== undefined ? parseInt(user_id, 10) : null,
         },
-      })
-      .catch((error) => {
-        // console.error('Failed to log request to database:', error);
       });
+    } catch (error) {
+      // Silently handle database errors
+    }
 
     callback();
   }
 }
 
-// Initialize Winston with Prisma and Application Insights transports
+// Initialize Winston logger
 const logger = winston.createLogger({
   levels: customLevels.levels,
-  level: 'info',
+  level: process.env.LOG_LEVEL || 'info',
   format: winston.format.combine(winston.format.timestamp(), winston.format.json()),
-  transports: [
-    new PrismaTransport({ stream: process.stdout }), // Configure PrismaTransport
-  ],
+  transports: [new PrismaTransport({ stream: process.stdout })],
 });
 
-module.exports = logger;
+// Add console transport in development
+if (process.env.NODE_ENV !== 'production') {
+  winston.addColors(customLevels.colors);
+  logger.add(
+    new winston.transports.Console({
+      format: winston.format.combine(winston.format.colorize(), winston.format.simple()),
+    })
+  );
+}
+
+// Create wrapper methods to match middleware expectations
+const loggerWrapper = {
+  error: (message, meta = {}) => logger.log('error', message, meta),
+  warning: (message, meta = {}) => logger.log('warn', message, meta),
+  critical: (message, meta = {}) => logger.log('critical', message, meta),
+  info: (message, meta = {}) => logger.log('info', message, meta),
+  debug: (message, meta = {}) => logger.log('debug', message, meta),
+  http: (message, meta = {}) => logger.log('http', message, meta),
+  trace: (message, meta = {}) => logger.log('trace', message, meta),
+};
+
+module.exports = loggerWrapper;
