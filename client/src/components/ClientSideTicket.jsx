@@ -4,8 +4,8 @@ import { io } from "socket.io-client";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import Navbar from "@/components/Navbar.jsx";
-import Pagination from "@/components/pagination";
+import Navbar from "@/components/ui/Navbar.jsx";
+import Pagination from "@/components/ui/pagination";
 import { FileAttachmentDisplay, FileIcon } from "@/components/FileAttachmentDisplay";
 import { api } from "@/interceptors/axios";
 

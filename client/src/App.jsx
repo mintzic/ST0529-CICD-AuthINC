@@ -5,7 +5,7 @@ import Home from "./pages/Home.jsx";
 import SupportDashboard from "./pages/SupportDashboard.jsx";
 import ActivityPage from "./pages/ActivityPage.jsx"; // Add this import
 import AdminPage from "./pages/AdminPage.jsx";
-import ClientSideTicket from "./pages/ClientSideTicket.jsx";
+import ClientSideTicket from "./components/ClientSideTicket.jsx";
 import EmailPage from "./pages/EmailPage.jsx";
 import TemplateGalleryPage from "./pages/TemplateGalleryPage.jsx";
 
