@@ -35,7 +35,7 @@ const TemplateGallery = () => {
       try {
         setLoading(true);
         setError(null);
-        const response = await axios.get("http://localhost:3000/api/m/templates", {
+        const response = await axios.get(import.meta.env.VITE_API_URL + "/api/d/m/templates", {
           params: {
             userId: 1,
             siteId: 1,
