@@ -5,6 +5,10 @@ on:
   pull_request:
     branches: [main, master]
   workflow_dispatch:
+
+env:
+  VITE_API_URL: ${{ secrets.VITE_G2_API_URL }}
+
 jobs:
   test:
     timeout-minutes: 60
@@ -14,15 +18,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
+
+      - name: Create env file
+        run: |
+          cd client
+          echo "VITE_API_URL=${{ secrets.VITE_G2_API_URL }}" > .env
+          cat .env
+
       - name: Install dependencies
         working-directory: client
         run: npm ci
+
       - name: Install Playwright Browsers
         working-directory: client
         run: npx playwright install --with-deps
+
       - name: Run Playwright tests
         working-directory: client
+        env:
+          CI: true
+          VITE_API_URL: ${{ secrets.VITE_G2_API_URL }}
         run: npx playwright test
+
       # - uses: actions/upload-artifact@v4
       #   if: ${{ !cancelled() }}
       #   with:
