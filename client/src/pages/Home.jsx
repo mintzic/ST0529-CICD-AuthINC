@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Navbar from "../Common/Navbar.jsx";
-import ClientChat from "../Common/ChatSupport.jsx";
+import Navbar from "../components/ui/Navbar.jsx";
+import ClientChat from "../components/ChatSupport.jsx";
 import defaultImage from "../assets/images/image.png";
 import { api_group_1 } from "../interceptors/axios.js";
 

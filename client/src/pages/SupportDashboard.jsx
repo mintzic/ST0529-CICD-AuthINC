@@ -1,8 +1,8 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { MessagesSquare, Ticket } from "lucide-react";
-import ChatDashboard from "./ChatDashboard";
-import TicketSupport from "./TicketingSupport";
+import ChatDashboard from "@/components/ChatDashboard";
+import TicketSupport from "@/components/TicketingSupport";
 
 const SupportDashboard = ({ token }) => {
   return (
