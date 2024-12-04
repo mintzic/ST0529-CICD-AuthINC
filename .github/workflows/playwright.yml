@@ -8,11 +8,6 @@ on:
 
 env:
   VITE_API_URL: ${{ secrets.VITE_G2_API_URL }}
-  VITE_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  VITE_GITHUB_USERNAME: ${{ secrets.GITHUB_USERNAME }}
-  VITE_PUBLIC_REPO: ${{ secrets.PUBLIC_REPO }}
-  VITE_PRIVATE_REPO: ${{ secrets.PRIVATE_REPO }}
-  VITE_GITHUB_BRANCH: ${{ secrets.GITHUB_BRANCH }}
 
 jobs:
   test:
@@ -28,11 +23,6 @@ jobs:
         run: |
           cd client
           echo "VITE_API_URL=${{ secrets.VITE_G2_API_URL }}" > .env
-          echo "VITE_GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}" >> .env
-          echo "VITE_GITHUB_USERNAME=${{ secrets.GITHUB_USERNAME }}" >> .env
-          echo "VITE_PUBLIC_REPO=${{ secrets.PUBLIC_REPO }}" >> .env
-          echo "VITE_PRIVATE_REPO=${{ secrets.PRIVATE_REPO }}" >> .env
-          echo "VITE_GITHUB_BRANCH=${{ secrets.GITHUB_BRANCH }}" >> .env
           cat .env
 
       - name: Install dependencies
@@ -45,9 +35,6 @@ jobs:
 
       - name: Run Playwright tests
         working-directory: client
-        env:
-          CI: true
-          VITE_API_URL: ${{ secrets.VITE_G2_API_URL }}
         run: npx playwright test
 
       # - uses: actions/upload-artifact@v4
