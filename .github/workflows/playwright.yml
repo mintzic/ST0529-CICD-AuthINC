@@ -37,4 +37,4 @@ jobs:
 
       - name: Run Playwright tests
         working-directory: client
-        run: npx playwright test /tests/e2e/home /tests/e2e/clientsideticket
+        run: npx playwright test 
